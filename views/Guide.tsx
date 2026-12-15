@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ListTree, GitMerge, Sparkles, Activity, ShieldCheck, Cpu,
-  Settings2, Eye, LayoutTemplate, TrendingUp, Zap, RefreshCw, BarChart2, GitBranch, Target
+  Settings2, Eye, LayoutTemplate, TrendingUp, Zap, RefreshCw, BarChart2, GitBranch, Target, Receipt
 } from 'lucide-react';
 
 const FeatureSection = ({ title, date, color, children }: { title: string; date?: string; color: string; children?: React.ReactNode }) => (
@@ -39,7 +39,14 @@ export const GuideView: React.FC = () => {
 
       <div className="relative border-l-2 border-[#EDE4D6] space-y-12 ml-2 mt-8">
 
-        <FeatureSection title="V7.13.0 每週記帳與備份提醒" date="Latest" color="text-amber-600">
+        <FeatureSection title="V7.14.0 發票存摺 MCP 直連、數值口徑統一與架構瘦身" date="Latest" color="text-amber-600">
+            <FeatureItem icon={Receipt} title="發票存摺 MCP 本機一鍵同步" description="透過本機 Vite 代理（/api/invos-mcp）直接串接發票存摺遠端 MCP，免去收信下載 CSV 附檔步驟。支援本期／上期／近兩期自動分頁抓取、發票號碼正規化去重、內建關鍵字智慧分類，並沿用既有的發票匯入預覽與逐筆編輯流程；inv_ 唯讀金鑰僅存於本機、不寫入備份。" />
+            <FeatureItem icon={TrendingUp} title="全站數值口徑與財務圖表校正" description="統一儀表板、資產管理與股票投資的未實現損益口徑（含買賣手續費與證交稅）；修正月度／年度收支圖表重複計入已記帳貸款的問題、合併多筆房貸的多還本金估算，並修正 100% 預算誤判為超支的門檻。" />
+            <FeatureItem icon={Eye} title="預算管理、收支分頁與介面打磨" description="預算與分析完整顯示所有已設自訂類別並支援一鍵移除；修復股息入帳按鈕對比度與每股配息小數位；收支記帳加入每頁 50 筆分頁；資產管理改為依類別分組排序與金額取整；彈窗支援 Escape 與背景點擊關閉，並修正手機版分頁捲軸。" />
+            <FeatureItem icon={ShieldCheck} title="移除失效 AI 與舊 DSS 殘留程式碼" description="清除已停用的 Gemini AI 模組、孤兒頁、13 個暫存／廢棄檔與 3 個未使用套件，並精簡 stock.ts 超過 70% 的舊 DSS 死碼（完整保留 Schema 1 備份向下相容），主程式 bundle 顯著縮減。" />
+        </FeatureSection>
+
+        <FeatureSection title="V7.13.0 每週記帳與備份提醒" color="text-amber-600">
             <FeatureItem icon={RefreshCw} title="固定收支可編輯、暫停與結束" description="修改名稱、金額或日期不更動歷史帳目；暫停／結束項目不再自動入帳，也不計入固定收支預估。恢復只處理本期，不補過去月份。既有項目的頻率保留不變，如需改頻率請結束後新增。" />
             <FeatureItem icon={TrendingUp} title="股息先確認實收再入帳" description="勾選股息後，確認實收金額與日期才建立交易。未提供發放日需自行填寫，不再使用除息日代替。新股息依交易紀錄判斷入帳狀態，刪除後可重新確認；舊版已入帳標記仍保留。" />
             <FeatureItem icon={ShieldCheck} title="備份操作時間與每週提醒" description="總覽及設定提示超過 7 天未匯出／備份；區分手動匯出和雲端備份成功時間，下載後仍請確認檔案保存。匯入通知區分憑證、本機設定、停用的技術參數及未知欄位。Google Drive 明確標示為手動備份與還原，不是即時同步。" />

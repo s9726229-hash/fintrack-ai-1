@@ -185,6 +185,14 @@ export const saveFinMindToken = (token: string) => {
     localStorage.setItem('ft_finmind_token', token);
 };
 
+export const getInvosToken = (): string => {
+    return localStorage.getItem('ft_invos_token') || '';
+};
+
+export const saveInvosToken = (token: string) => {
+    localStorage.setItem('ft_invos_token', token);
+};
+
 export const getGoogleClientId = (): string => {
     return localStorage.getItem('ft_google_client_id') || '';
 };

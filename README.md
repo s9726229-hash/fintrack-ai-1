@@ -4,7 +4,7 @@
 
 **個人財務管理 × 股票庫存記錄**
 
-![Version](https://img.shields.io/badge/版本-V7.13.0-6366f1?style=for-the-badge)
+![Version](https://img.shields.io/badge/版本-V7.14.0-6366f1?style=for-the-badge)
 ![React](https://img.shields.io/badge/React-18-61dafb?style=for-the-badge&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?style=for-the-badge&logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-PWA-646cff?style=for-the-badge&logo=vite)
@@ -28,7 +28,7 @@ FinTrack AI 是**單純的個人財務管理工具**：資產總覽、收支記�
 ### 💰 個人財務管理
 - 資產與負債追蹤（含貸款寬限期計算）
 - 每月收支、固定收支、預算管理
-- AI 語音記帳、電子發票 CSV 匯入
+- 電子發票同步（本機開發模式支援發票存摺 MCP 直連，亦保留 CSV 匯入與自動去重）
 - 現金流預測與淨值趨勢圖
 
 ### 💼 股票投資（Investments）

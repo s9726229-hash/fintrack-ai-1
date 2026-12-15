@@ -1,10 +1,19 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Transaction } from '../types';
 import {
-  ScrollText, Plus, UploadCloud, FileCheck2, Loader2, AlertTriangle, Pencil, X
+  ScrollText, Plus, UploadCloud, FileCheck2, Loader2, AlertTriangle, Pencil, Receipt
 } from 'lucide-react';
 import { Button, Modal, Input, Select } from '../components/ui';
 import { EXPENSE_CATEGORIES } from '../constants';
+import { getInvosToken } from '../services/storage';
+import {
+  fetchInvosInvoices,
+  formatRocPeriodLabel,
+  guessInvoiceCategory,
+  isInvosLocalProxyAvailable,
+  normalizeInvoiceId,
+  type InvosSyncScope,
+} from '../services/invosMcp';
 
 // Import New Refactored Components
 import { TransactionStats } from '../components/transactions/TransactionStats';
@@ -56,8 +65,17 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [newInvoices, setNewInvoices] = useState<Transaction[]>([]);
   const [importStats, setImportStats] = useState<ImportStats>({ total: 0, new: 0, skipped: 0 });
+  const [importSourceLabel, setImportSourceLabel] = useState<string>('電子發票 CSV');
   const [isParsing, setIsParsing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Invos MCP Sync State
+  const [isInvosSyncOpen, setIsInvosSyncOpen] = useState(false);
+  const [invosScope, setInvosScope] = useState<InvosSyncScope>('CURRENT');
+  const [isInvosSyncing, setIsInvosSyncing] = useState(false);
+  const [invosProgress, setInvosProgress] = useState('');
+  const [invosError, setInvosError] = useState<string | null>(null);
+  const invosLocalAvailable = isInvosLocalProxyAvailable();
   
   // --- New V5.5: Inline Editing State ---
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
@@ -174,33 +192,70 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
     });
 
     const parsedInvoices = Array.from(invoiceMap.values());
-    const existingInvoiceIds = new Set(transactions.map(t => t.invoiceId));
-    
-    const newTransactions = parsedInvoices
-        .filter(p => !existingInvoiceIds.has(p.invoiceId))
-        .map((p): Transaction => {
-            let category = '購物'; // Default
+    openInvoicePreview(parsedInvoices, '電子發票 CSV');
+  };
 
-            return {
-                id: crypto.randomUUID(),
-                date: p.date,
-                amount: p.amount,
-                category,
-                item: `[發票] ${p.storeName}`,
-                note: p.items.join(', '),
-                type: 'EXPENSE',
-                invoiceId: p.invoiceId,
-                source: 'INVOICE_CSV',
-            };
-        });
-    
+  const openInvoicePreview = (parsedInvoices: ParsedInvoice[], sourceLabel: string) => {
+    const existingInvoiceIds = new Set(
+      transactions.map(t => normalizeInvoiceId(t.invoiceId)).filter(Boolean)
+    );
+
+    const newTransactions = parsedInvoices
+      .filter(p => {
+        const normId = normalizeInvoiceId(p.invoiceId);
+        return normId && !existingInvoiceIds.has(normId);
+      })
+      .map((p): Transaction => ({
+        id: crypto.randomUUID(),
+        date: p.date,
+        amount: p.amount,
+        category: guessInvoiceCategory(p.storeName, p.items),
+        item: `[發票] ${p.storeName}`,
+        note: p.items.join(', '),
+        type: 'EXPENSE',
+        invoiceId: normalizeInvoiceId(p.invoiceId),
+        source: 'INVOICE_CSV',
+      }));
+
+    setImportSourceLabel(sourceLabel);
     setNewInvoices(newTransactions);
     setImportStats({
-        total: parsedInvoices.length,
-        new: newTransactions.length,
-        skipped: parsedInvoices.length - newTransactions.length,
+      total: parsedInvoices.length,
+      new: newTransactions.length,
+      skipped: parsedInvoices.length - newTransactions.length,
     });
     setIsImportModalOpen(true);
+  };
+
+  const handleOpenInvosSync = () => {
+    setInvosError(null);
+    setInvosProgress('');
+    setIsInvosSyncOpen(true);
+  };
+
+  const handleStartInvosSync = async () => {
+    const token = getInvosToken().trim();
+    if (!token) {
+      setInvosError('尚未設定發票存摺金鑰，請先到「系統設定 → API 金鑰設定」輸入 inv_ 開頭的唯讀金鑰。');
+      return;
+    }
+    setInvosError(null);
+    setIsInvosSyncing(true);
+    try {
+      const result = await fetchInvosInvoices(token, invosScope, setInvosProgress);
+      if (result.rawCount > 0 && result.invoices.length === 0) {
+        setInvosError(`已取得 ${result.rawCount} 筆原始資料但欄位格式未對應（偵測到的欄位名稱：${result.sampleKeys.join(', ') || '無'}）。`);
+        return;
+      }
+      const periodText = result.periods.map(formatRocPeriodLabel).join('、');
+      setIsInvosSyncOpen(false);
+      openInvoicePreview(result.invoices, `發票存摺（${periodText}）`);
+    } catch (e: any) {
+      setInvosError(e?.message || '發票存摺同步失敗，請稍後再試。');
+    } finally {
+      setIsInvosSyncing(false);
+      setInvosProgress('');
+    }
   };
   
   const handleConfirmImport = () => {
@@ -260,6 +315,18 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
             <p className="text-xs text-[#A69B87] mt-1">記錄每日開銷、收入與發票管理</p>
          </div>
          <div className="flex items-center gap-2">
+            {invosLocalAvailable && (
+              <Button
+                theme="warm"
+                variant="secondary"
+                onClick={handleOpenInvosSync}
+                disabled={isInvosSyncing}
+                title="從發票存摺 MCP 直接同步雲端發票（本機模式）"
+              >
+                {isInvosSyncing ? <Loader2 size={16} className="animate-spin"/> : <Receipt size={16}/>}
+                <span className="hidden md:inline">發票存摺同步</span>
+              </Button>
+            )}
             <input
               type="file"
               ref={fileInputRef}
@@ -274,7 +341,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
               disabled={isParsing}
             >
               {isParsing ? <Loader2 size={16} className="animate-spin"/> : <UploadCloud size={16}/>}
-              <span className="hidden md:inline">{isParsing ? '解析中...' : '匯入電子發票'}</span>
+              <span className="hidden md:inline">{isParsing ? '解析中...' : '匯入發票 CSV'}</span>
             </Button>
             <Button theme="warm" onClick={() => setIsAddModalOpen(true)} className="px-4">
                 <Plus size={20}/>
@@ -316,11 +383,66 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
         editingData={editingTransaction}
       />
       
+      <Modal theme="warm" isOpen={isInvosSyncOpen} onClose={() => { if (!isInvosSyncing) setIsInvosSyncOpen(false); }} title="發票存摺雲端同步">
+          <div className="space-y-4">
+              <p className="text-xs text-[#A69B87] leading-relaxed">
+                  透過本機代理直接讀取你的「發票存摺」雲端發票明細，同步後會先進入預覽清單並自動依發票號碼去重，確認後才入帳。
+              </p>
+
+              <div className="space-y-2">
+                  <label className="text-xs font-bold text-[#8A7A63] block">同步期別範圍</label>
+                  <div className="grid grid-cols-3 gap-2">
+                      {([
+                        ['CURRENT', '本期（最新）'],
+                        ['PREVIOUS', '上一期'],
+                        ['RECENT_TWO', '近兩期'],
+                      ] as const).map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          disabled={isInvosSyncing}
+                          onClick={() => setInvosScope(value)}
+                          className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
+                            invosScope === value
+                              ? 'bg-[#FBEAEA] text-[#C4523A] border-[#C4523A]/40'
+                              : 'bg-[#FBF7F0] text-[#8A7A63] border-[#EDE4D6] hover:border-[#C4A98A]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                  </div>
+              </div>
+
+              {invosProgress && (
+                  <div className="flex items-center gap-2 text-xs text-[#8A7A63] bg-[#FBF7F0] p-3 rounded-lg border border-[#EDE4D6]">
+                      <Loader2 size={14} className="animate-spin text-[#C4523A] shrink-0" />
+                      <span>{invosProgress}</span>
+                  </div>
+              )}
+
+              {invosError && (
+                  <div className="flex items-start gap-2 text-xs text-[#C4523A] bg-[#FBEAEA] p-3 rounded-lg border border-[#C4523A]/30">
+                      <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                      <span className="break-all">{invosError}</span>
+                  </div>
+              )}
+
+              <div className="flex gap-2 pt-2 border-t border-[#EDE4D6]">
+                  <Button theme="warm" variant="secondary" onClick={() => setIsInvosSyncOpen(false)} disabled={isInvosSyncing} className="flex-1">取消</Button>
+                  <Button theme="warm" onClick={handleStartInvosSync} loading={isInvosSyncing} className="flex-1">
+                      {isInvosSyncing ? '同步中...' : '開始同步'}
+                  </Button>
+              </div>
+          </div>
+      </Modal>
+
       <Modal theme="warm" isOpen={isImportModalOpen} onClose={() => setIsImportModalOpen(false)} title="電子發票匯入預覽">
           <div className="space-y-4">
+              <p className="text-xs text-[#A69B87]">來源：{importSourceLabel}</p>
               <div className="bg-[#FBF7F0] p-4 rounded-xl border border-[#EDE4D6] grid grid-cols-3 divide-x divide-[#EDE4D6] text-center">
                   <div>
-                      <p className="text-xs text-[#A69B87]">CSV總筆數</p>
+                      <p className="text-xs text-[#A69B87]">來源總筆數</p>
                       <p className="text-xl font-bold tabular-nums text-[#3D3428]">{importStats.total}</p>
                   </div>
                   <div>
@@ -361,14 +483,15 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
                             </div>
                         </div>
                       ) : (
-                        <div key={t.id} className="bg-[#FBF7F0] p-2 rounded-lg flex justify-between items-center text-sm group hover:bg-[#F3ECDF]">
-                            <div>
-                                <p className="font-bold text-[#3D3428]">{t.item}</p>
+                        <div key={t.id} className="bg-[#FBF7F0] p-2 rounded-lg flex justify-between items-center gap-2 text-sm group hover:bg-[#F3ECDF]">
+                            <div className="min-w-0 flex-1">
+                                <p className="font-bold text-[#3D3428] truncate">{t.item}</p>
                                 <p className="text-xs text-[#A69B87]">{t.date} • {t.category}</p>
+                                {t.note && <p className="text-[11px] text-[#8A7A63] truncate mt-0.5">{t.note}</p>}
                             </div>
-                            <div className="flex items-center gap-2">
-                                <p className="tabular-nums text-[#3D3428]">${t.amount.toLocaleString()}</p>
-                                <button onClick={() => handleStartInvoiceEdit(t)} className="p-1.5 text-[#A69B87] hover:text-[#3D3428] opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-2 shrink-0">
+                                <p className="tabular-nums text-[#3D3428] font-medium">${t.amount.toLocaleString()}</p>
+                                <button onClick={() => handleStartInvoiceEdit(t)} aria-label={`編輯 ${t.item}`} className="p-1.5 text-[#A69B87] hover:text-[#3D3428] opacity-70 group-hover:opacity-100 transition-opacity">
                                     <Pencil size={12}/>
                                 </button>
                             </div>

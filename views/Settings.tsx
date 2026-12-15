@@ -1,10 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Input, Modal } from '../components/ui';
-import { clearAllData, downloadBackupFile, getGoogleClientId, saveGoogleClientId, getFeeDiscount, saveFeeDiscount } from '../services/storage';
+import { clearAllData, downloadBackupFile, getGoogleClientId, saveGoogleClientId, getFeeDiscount, saveFeeDiscount, getInvosToken, saveInvosToken } from '../services/storage';
 import { initGapi, initGis, handleAuthClick, uploadToDrive, downloadFromDrive, getBackupMetadata, checkConnection } from '../services/googleDrive';
-import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent } from 'lucide-react';
+import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent, Receipt, Copy } from 'lucide-react';
 import { fetchFinMindUsage } from '../services/stock';
+import { isInvosLocalProxyAvailable, listInvosTools, type InvosMcpInspectResult } from '../services/invosMcp';
 import { createBackupEnvelope, serializeBackup } from '../services/backup/export';
 import type { BackupPreview, ParsedBackup } from '../services/backup/model';
 import { parseBackupJson } from '../services/backup/parse';
@@ -37,6 +38,10 @@ export const Settings: React.FC<SettingsProps> = ({
 
   const [finmindToken, setFinmindToken] = useState('');
   const [apiUsage, setApiUsage] = useState<{ user_count: number, api_request_limit: number } | null>(null);
+  const [invosToken, setInvosToken] = useState('');
+  const [isTestingInvos, setIsTestingInvos] = useState(false);
+  const [invosInspectResult, setInvosInspectResult] = useState<InvosMcpInspectResult | null>(null);
+  const invosLocalAvailable = isInvosLocalProxyAvailable();
   const [googleClientId, setGoogleClientId] = useState('');
   const [isDriveConnected, setIsDriveConnected] = useState(false);
   const [isDriveLoading, setIsDriveLoading] = useState(false);
@@ -48,6 +53,7 @@ export const Settings: React.FC<SettingsProps> = ({
   useEffect(() => {
     setFeeDiscount(getFeeDiscount());
     setFinmindToken(localStorage.getItem('ft_finmind_token') || '');
+    setInvosToken(getInvosToken());
     fetchFinMindUsage().then(setApiUsage);
     const storedClientId = getGoogleClientId();
     if (storedClientId) {
@@ -109,6 +115,41 @@ export const Settings: React.FC<SettingsProps> = ({
       localStorage.setItem('ft_finmind_token', finmindToken.trim());
       showNotify('success', 'FinMind API Token Saved!');
         fetchFinMindUsage().then(setApiUsage);
+  };
+
+  const handleSaveInvosToken = () => {
+      saveInvosToken(invosToken.trim());
+      showNotify('success', '發票存摺 MCP 金鑰已儲存於本機。');
+  };
+
+  const handleTestInvosConnection = async () => {
+      const token = invosToken.trim();
+      if (!token) {
+          showNotify('error', '請先輸入發票存摺 inv_ 金鑰。');
+          return;
+      }
+      saveInvosToken(token);
+      setIsTestingInvos(true);
+      try {
+          const result = await listInvosTools(token);
+          setInvosInspectResult(result);
+          showNotify('success', `發票存摺 MCP 連線成功！共偵測到 ${result.tools.length} 個可用工具。`);
+      } catch (e: any) {
+          setInvosInspectResult(null);
+          showNotify('error', e?.message || '發票存摺 MCP 連線失敗。');
+      } finally {
+          setIsTestingInvos(false);
+      }
+  };
+
+  const handleCopyInvosSchema = async () => {
+      if (!invosInspectResult) return;
+      try {
+          await navigator.clipboard.writeText(JSON.stringify(invosInspectResult, null, 2));
+          showNotify('success', '已複製工具規格（不含金鑰與個人發票資料）。');
+      } catch {
+          showNotify('error', '複製失敗，請手動選取下方文字複製。');
+      }
   };
 
   const handleSaveClientId = () => {
@@ -306,6 +347,50 @@ export const Settings: React.FC<SettingsProps> = ({
                         </div>
                     )}
               </div>
+              <div className="pt-4 border-t border-[#EDE4D6]">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                      <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
+                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機直連）
+                      </label>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
+                          {invosLocalAvailable ? '本機代理就緒' : '僅本機模式可用'}
+                      </span>
+                  </div>
+                  <div className="flex gap-2">
+                      <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
+                      <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
+                  </div>
+                  <p className="text-xs text-[#A69B87] mt-2">
+                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。僅透過本機 <code className="font-mono">npm run dev</code> 代理連線，金鑰只存於本機、不會寫入備份檔。
+                  </p>
+                  <div className="mt-3 flex items-center gap-2 flex-wrap">
+                      <Button
+                          theme="warm"
+                          variant="secondary"
+                          onClick={handleTestInvosConnection}
+                          disabled={!invosLocalAvailable || !invosToken.trim() || isTestingInvos}
+                          loading={isTestingInvos}
+                          className="h-8 text-xs"
+                      >
+                          測試連線並檢視工具規格
+                      </Button>
+                      {invosInspectResult && (
+                          <Button theme="warm" variant="secondary" onClick={handleCopyInvosSchema} className="h-8 text-xs">
+                              <Copy size={13} /> 複製工具規格
+                          </Button>
+                      )}
+                  </div>
+                  {invosInspectResult && (
+                      <div className="mt-3 p-3 bg-white rounded-lg border border-[#EDE4D6] space-y-2">
+                          <div className="text-xs font-bold text-[#6B9080]">
+                              已連線：{invosInspectResult.serverInfo?.name || 'invoice-mcp'}（{invosInspectResult.tools.length} 個工具，以下僅含規格、不含個人發票）
+                          </div>
+                          <pre className="text-[11px] font-mono text-[#3D3428] bg-[#FBF7F0] p-2.5 rounded border border-[#EDE4D6] overflow-x-auto max-h-56">
+                              {JSON.stringify(invosInspectResult, null, 2)}
+                          </pre>
+                      </div>
+                  )}
+              </div>
           </div>
       </Card>
 
@@ -319,7 +404,7 @@ export const Settings: React.FC<SettingsProps> = ({
                 <Button theme="warm" variant="secondary" className="w-full text-xs" as="div"><Upload size={16} className="mr-2"/> 匯入備份還原</Button>
             </div>
         </div>
-        <p className="mt-3 text-xs text-[#A69B87]">備份不包含 FinMind Token 與本機設定，換裝置後需重新設定。</p>
+        <p className="mt-3 text-xs text-[#A69B87]">備份不包含 FinMind Token、發票存摺金鑰與本機設定，換裝置後需重新設定。</p>
         <div className="mt-6 pt-6 border-t border-[#EDE4D6]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-[10px] uppercase font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
       </Card>
 
@@ -356,6 +441,50 @@ export const Settings: React.FC<SettingsProps> = ({
                   </Button>
                   {isDriveConnected && (<><Button theme="warm" onClick={handleBackupToDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Upload size={18} className="mr-2"/> 雲端備份</Button><Button theme="warm" onClick={handleRestoreFromDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Cloud size={18} className="mr-2"/> 雲端還原</Button></>)}
               </div>
+              <div className="pt-4 border-t border-[#EDE4D6]">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                      <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
+                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機直連）
+                      </label>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
+                          {invosLocalAvailable ? '本機代理就緒' : '僅本機模式可用'}
+                      </span>
+                  </div>
+                  <div className="flex gap-2">
+                      <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
+                      <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
+                  </div>
+                  <p className="text-xs text-[#A69B87] mt-2">
+                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。僅透過本機 <code className="font-mono">npm run dev</code> 代理連線，金鑰只存於本機、不會寫入備份檔。
+                  </p>
+                  <div className="mt-3 flex items-center gap-2 flex-wrap">
+                      <Button
+                          theme="warm"
+                          variant="secondary"
+                          onClick={handleTestInvosConnection}
+                          disabled={!invosLocalAvailable || !invosToken.trim() || isTestingInvos}
+                          loading={isTestingInvos}
+                          className="h-8 text-xs"
+                      >
+                          測試連線並檢視工具規格
+                      </Button>
+                      {invosInspectResult && (
+                          <Button theme="warm" variant="secondary" onClick={handleCopyInvosSchema} className="h-8 text-xs">
+                              <Copy size={13} /> 複製工具規格
+                          </Button>
+                      )}
+                  </div>
+                  {invosInspectResult && (
+                      <div className="mt-3 p-3 bg-white rounded-lg border border-[#EDE4D6] space-y-2">
+                          <div className="text-xs font-bold text-[#6B9080]">
+                              已連線：{invosInspectResult.serverInfo?.name || 'invoice-mcp'}（{invosInspectResult.tools.length} 個工具，以下僅含規格、不含個人發票）
+                          </div>
+                          <pre className="text-[11px] font-mono text-[#3D3428] bg-[#FBF7F0] p-2.5 rounded border border-[#EDE4D6] overflow-x-auto max-h-56">
+                              {JSON.stringify(invosInspectResult, null, 2)}
+                          </pre>
+                      </div>
+                  )}
+              </div>
           </div>
       </Card>
 
@@ -375,6 +504,50 @@ export const Settings: React.FC<SettingsProps> = ({
                       <Button theme="warm" onClick={handleSaveFeeDiscount} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
                   <p className="text-xs text-[#A69B87] mt-2">請輸入您的券商折扣，例如 2.8 折請輸入 0.28。此設定將影響損益計算的準確性。</p>
+              </div>
+              <div className="pt-4 border-t border-[#EDE4D6]">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                      <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
+                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機直連）
+                      </label>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
+                          {invosLocalAvailable ? '本機代理就緒' : '僅本機模式可用'}
+                      </span>
+                  </div>
+                  <div className="flex gap-2">
+                      <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
+                      <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
+                  </div>
+                  <p className="text-xs text-[#A69B87] mt-2">
+                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。僅透過本機 <code className="font-mono">npm run dev</code> 代理連線，金鑰只存於本機、不會寫入備份檔。
+                  </p>
+                  <div className="mt-3 flex items-center gap-2 flex-wrap">
+                      <Button
+                          theme="warm"
+                          variant="secondary"
+                          onClick={handleTestInvosConnection}
+                          disabled={!invosLocalAvailable || !invosToken.trim() || isTestingInvos}
+                          loading={isTestingInvos}
+                          className="h-8 text-xs"
+                      >
+                          測試連線並檢視工具規格
+                      </Button>
+                      {invosInspectResult && (
+                          <Button theme="warm" variant="secondary" onClick={handleCopyInvosSchema} className="h-8 text-xs">
+                              <Copy size={13} /> 複製工具規格
+                          </Button>
+                      )}
+                  </div>
+                  {invosInspectResult && (
+                      <div className="mt-3 p-3 bg-white rounded-lg border border-[#EDE4D6] space-y-2">
+                          <div className="text-xs font-bold text-[#6B9080]">
+                              已連線：{invosInspectResult.serverInfo?.name || 'invoice-mcp'}（{invosInspectResult.tools.length} 個工具，以下僅含規格、不含個人發票）
+                          </div>
+                          <pre className="text-[11px] font-mono text-[#3D3428] bg-[#FBF7F0] p-2.5 rounded border border-[#EDE4D6] overflow-x-auto max-h-56">
+                              {JSON.stringify(invosInspectResult, null, 2)}
+                          </pre>
+                      </div>
+                  )}
               </div>
           </div>
       </Card>

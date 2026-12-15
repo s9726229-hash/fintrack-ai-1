@@ -50,6 +50,13 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.PORT) || 3000,
-    open: true
+    open: true,
+    proxy: {
+      '/api/invos-mcp': {
+        target: 'https://mdata-mcp.invos.com.tw',
+        changeOrigin: true,
+        rewrite: () => '/invoice/mcp',
+      },
+    },
   }
 });
