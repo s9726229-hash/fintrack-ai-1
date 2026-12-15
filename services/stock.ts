@@ -1,20 +1,6 @@
-import { GoogleGenAI, Type } from "@google/genai";
-import { Asset, Currency, StockPerformanceResult, StockTransaction, Transaction, TechDataResult, MarketRegime, RiskAlerts, SignalHint, TechParameters, BacktestResult, DividendEvent } from "../types";
-import { getApiKey, getFeeDiscount, getTechParameters, getFinMindToken } from "./storage";
+import { Asset, StockPerformanceResult, StockTransaction, Transaction, DividendEvent } from "../types";
+import { getFeeDiscount, getFinMindToken } from "./storage";
 import { UNSPECIFIED_STOCK_TRADE_TYPE } from "../constants";
-
-const cleanJsonString = (text: string) => {
-    if (!text) return "{}";
-    // 移除 Markdown 標記 ```json 和 ```
-    let clean = text.replace(/```json/g, "").replace(/```/g, "");
-    return clean.trim();
-};
-
-const getAI = () => {
-    const key = getApiKey();
-    if (!key) throw new Error("API Key is missing.");
-    return new GoogleGenAI({ apiKey: key });
-};
 
 // ============================================================
 // FinMind Session-Level Cache (一個 Session 只打一次 FinMind)
@@ -23,12 +9,6 @@ const FINMIND_BASE = 'https://api.finmindtrade.com/api/v4/data';
 
 // K線歷史快取 (symbol → close陣列)
 const klineCache: Record<string, { closes: number[], timestamp: number }> = {};
-
-// 融資快取 (symbol → {today, prev, 連增/連減天數})
-const marginCache: Record<string, { today: number, prev: number, marginConsecIncrease: number, marginConsecDecrease: number, timestamp: number }> = {};
-
-// TAIEX 大盤快取
-let taixCache: { closes: number[], timestamp: number } | null = null;
 
 /** 台股是否開盤中（台灣時間 09:00–13:30，週一至週五） */
 const isTWSEMarketOpen = (): boolean => {
@@ -43,17 +23,10 @@ const isTWSEMarketOpen = (): boolean => {
 const getFinMindTTL = (): number =>
     isTWSEMarketOpen() ? 24 * 60 * 60 * 1000 : 6 * 60 * 60 * 1000;
 
-// TAIEX 開盤中鎖住（24hr），收盤後 1hr TTL
-const getTAIEXTTL = (): number =>
-    isTWSEMarketOpen() ? 24 * 60 * 60 * 1000 : 60 * 60 * 1000;
-
-// 上市/上櫃分類快取，一個 Session 只打一次 FinMind
-let otcSymbolSet: Set<string> = new Set();
-let etfSymbolSet: Set<string> = new Set();
+// 股票中文名稱對照快取，一個 Session 只打一次 FinMind
 let stockNameMap: Map<string, string> = new Map();
 let stockInfoLoaded = false;
 
-/** 通用 FinMind fetch，自動帶 token（若有）*/
 // 側欄 FinMind 燈號依真實請求結果更新：連線/回應失敗才轉紅，查無資料（空結果）不算連線異常
 const dispatchFinMindStatus = (status: 'online' | 'offline') => {
     try {
@@ -61,6 +34,7 @@ const dispatchFinMindStatus = (status: 'online' | 'offline') => {
     } catch { /* SSR/測試環境無 window 時忽略 */ }
 };
 
+/** 通用 FinMind fetch，自動帶 token（若有）*/
 const finmindFetch = async (params: Record<string, string>): Promise<any[] | null> => {
     const token = getFinMindToken();
     const url = new URL(FINMIND_BASE);
@@ -81,35 +55,27 @@ const finmindFetch = async (params: Record<string, string>): Promise<any[] | nul
     }
 };
 
-/** 上市/上櫃分類表載入中的 Promise（避免多檔股票同時觸發多次重複 FinMind 請求） */
+/** 股票基本資料載入中的 Promise（避免多檔股票同時觸發多次重複 FinMind 請求） */
 let stockInfoLoadingPromise: Promise<void> | null = null;
 
-/** 載入上市/上櫃分類表（symbol → otc 判斷），一個 Session 只成功打一次 FinMind；失敗則下次呼叫會重試 */
-export const loadStockInfoMap = async (): Promise<void> => {
+/** 載入股票中文名稱表，一個 Session 只成功打一次 FinMind；失敗則下次呼叫會重試 */
+const loadStockInfoMap = async (): Promise<void> => {
     if (stockInfoLoaded) return;
-    if (stockInfoLoadingPromise) return stockInfoLoadingPromise; // 已有請求進行中，直接等它
+    if (stockInfoLoadingPromise) return stockInfoLoadingPromise;
 
     stockInfoLoadingPromise = (async () => {
         try {
             const data = await finmindFetch({ dataset: 'TaiwanStockInfo' });
-            if (!data) return; // 不標記 loaded，下次呼叫會重試
-            const otcSet = new Set<string>();
-            const etfSet = new Set<string>();
+            if (!data) return;
             const nameMap = new Map<string, string>();
             data.forEach((d: any) => {
-                const t = (d.type || '').toLowerCase();
-                const cat = (d.industry_category || '').toLowerCase();
-                if (t.includes('otc') || t.includes('tpex')) otcSet.add(d.stock_id);
-                if (cat.includes('etf')) etfSet.add(d.stock_id);
                 if (d.stock_id && d.stock_name) nameMap.set(d.stock_id, d.stock_name);
             });
-            otcSymbolSet = otcSet;
-            etfSymbolSet = etfSet;
             stockNameMap = nameMap;
-            stockInfoLoaded = true; // 確認真的拿到資料才標記完成
+            stockInfoLoaded = true;
         } catch { /* 失敗則不標記，下次呼叫會重試 */ }
         finally {
-            stockInfoLoadingPromise = null; // 不論成敗都釋放鎖，允許之後重試
+            stockInfoLoadingPromise = null;
         }
     })();
 
@@ -123,7 +89,7 @@ export const lookupStockName = async (symbol: string): Promise<string | null> =>
 };
 
 /** 抓個股近90日K線（Session快取，一天只打一次 FinMind）*/
-export const fetchFinMindHistory = async (symbol: string): Promise<number[] | null> => {
+const fetchFinMindHistory = async (symbol: string): Promise<number[] | null> => {
     const now = Date.now();
     if (klineCache[symbol] && (now - klineCache[symbol].timestamp < getFinMindTTL())) {
         return klineCache[symbol].closes;
@@ -137,61 +103,11 @@ export const fetchFinMindHistory = async (symbol: string): Promise<number[] | nu
     return closes;
 };
 
-/** 抓 TAIEX 大盤近60日（Session快取，1小時TTL）*/
-const fetchTAIEXHistory = async (): Promise<number[] | null> => {
-    const now = Date.now();
-    if (taixCache && (now - taixCache.timestamp < getTAIEXTTL())) return taixCache.closes;
-    const startDate = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const data = await finmindFetch({ dataset: 'TaiwanStockPrice', data_id: 'TAIEX', start_date: startDate });
-    if (!data) return null;
-    const closes = data.map((d: any) => Number(d.close)).filter((v: number) => v > 0);
-    if (closes.length === 0) return null;
-    taixCache = { closes, timestamp: now };
-    return closes;
-};
-
-/** 抓個股融資餘額 via FinMind（Session快取，6小時TTL）*/
-const fetchFinMindMargin = async (symbol: string): Promise<{ today: number, prev: number, marginConsecIncrease: number, marginConsecDecrease: number } | null> => {
-    const now = Date.now();
-    if (marginCache[symbol] && (now - marginCache[symbol].timestamp < getFinMindTTL())) {
-        const c = marginCache[symbol];
-        return { today: c.today, prev: c.prev, marginConsecIncrease: c.marginConsecIncrease, marginConsecDecrease: c.marginConsecDecrease };
-    }
-    const startDate = new Date(now - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const data = await finmindFetch({
-        dataset: 'TaiwanStockMarginPurchaseShortSale',
-        data_id: symbol,
-        start_date: startDate
-    });
-    if (!data || data.length < 2) return null;
-    const sorted = data.sort((a: any, b: any) => a.date.localeCompare(b.date));
-    const todayVal = Number(sorted[sorted.length - 1].MarginPurchaseTodayBalance) || 0;
-    const prevVal = Number(sorted[sorted.length - 2].MarginPurchaseTodayBalance) || 0;
-    // 計算連續增加/減少天數（最新→最舊）
-    let marginConsecIncrease = 0;
-    for (let i = sorted.length - 1; i >= 1; i--) {
-        const cur = Number(sorted[i].MarginPurchaseTodayBalance) || 0;
-        const prev = Number(sorted[i - 1].MarginPurchaseTodayBalance) || 0;
-        if (cur > prev) marginConsecIncrease++;
-        else break;
-    }
-    let marginConsecDecrease = 0;
-    for (let i = sorted.length - 1; i >= 1; i--) {
-        const cur = Number(sorted[i].MarginPurchaseTodayBalance) || 0;
-        const prev = Number(sorted[i - 1].MarginPurchaseTodayBalance) || 0;
-        if (cur < prev) marginConsecDecrease++;
-        else break;
-    }
-    marginCache[symbol] = { today: todayVal, prev: prevVal, marginConsecIncrease, marginConsecDecrease, timestamp: now };
-    return { today: todayVal, prev: prevVal, marginConsecIncrease, marginConsecDecrease };
-};
-
 /**
  * Calculates detailed performance metrics for a single stock asset.
  * Follows precise Taiwanese stock market fee and tax rules.
  */
 export const calculateStockPerformance = (stock: Asset, transactions: Transaction[] = []): StockPerformanceResult => {
-    // 確保數值至少為 0，避免出現 NaN 或 -100% 的慘劇
     const shares = Number(stock.shares) || 0;
     const avgCost = Number(stock.avgCost) || 0;
     const currentPrice = Number(stock.currentPrice) || 0;
@@ -203,20 +119,17 @@ export const calculateStockPerformance = (stock: Asset, transactions: Transactio
             .reduce((sum, t) => sum + t.amount, 0);
     }
 
-    // 增加一個防護：如果沒有買入成本或股數，損益不應計算
     if (shares === 0 || avgCost === 0) {
         return { totalCost: 0, marketValue: 0, estimatedReturn: 0, netProfit: 0, roi: 0, buyFee: 0, sellFee: 0, tax: 0, totalDividends };
     }
-    
+
     const feeDiscount = getFeeDiscount();
     const feeRate = 0.001425;
     const minFee = 20;
 
-    // Prefer the explicit boolean flag from AI, fallback to symbol check
     const isActuallyEtf = typeof stock.isEtf === 'boolean' ? stock.isEtf : (stock.symbol?.startsWith('00') || false);
     const taxRate = isActuallyEtf ? 0.001 : 0.003;
 
-    // --- Calculation Logic ---
     const calculateFee = (price: number) => {
         const fee = Math.floor(price * shares * feeRate * feeDiscount);
         return fee < minFee ? minFee : fee;
@@ -233,7 +146,7 @@ export const calculateStockPerformance = (stock: Asset, transactions: Transactio
     const estimatedReturn = marketValue - sellFee - tax;
     const netProfit = estimatedReturn - totalCost;
     const roi = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
-    
+
     return {
         totalCost,
         marketValue,
@@ -249,8 +162,6 @@ export const calculateStockPerformance = (stock: Asset, transactions: Transactio
 
 /**
  * 以 FinMind 官方日線（TaiwanStockPrice）最新收盤價 + 官方股票名稱更新庫存基本資料。
- * 原本的 Gemini 搜尋版本已隨全站 AI 停用（gemini.ts 的 AI_ENABLED=false、系統設定也不再提供金鑰欄位）而失效：
- * 沒有金鑰時 getAI() 會直接 throw，被內層 catch 吞掉後回傳 null，導致「更新全部現價」按了等於沒按。
  * 注意：FinMind 提供的是日線收盤價，不是盤中即時報價。
  */
 export const enrichStockBasicInfo = async (stock: Asset): Promise<Partial<Asset> | null> => {
@@ -280,7 +191,7 @@ const fetchFinMindDividendTTM = async (symbol: string): Promise<{ dividendPerSha
     const data = await finmindFetch({ dataset: 'TaiwanStockDividend', data_id: symbol, start_date: startDate.toISOString().split('T')[0] });
     if (!data) return null;
 
-    // FinMind 對同一次除息偶爾會有重複列（例如公告更正、補登），依除息日去重避免同一筆股息被算兩次（TTM 加總與事件清單都要用去重後的資料）
+    // FinMind 對同一次除息偶爾會有重複列（例如公告更正、補登），依除息日去重避免同一筆股息被算兩次
     const dedupedByExDate = new Map<string, any>();
     data.forEach((d: any) => {
         const exDateStr = d.CashExDividendTradingDate;
@@ -338,7 +249,6 @@ export const getSharesHeldAtDate = (symbol: string, date: string, stockTransacti
 /**
  * 抓取單一股票代號本年度所有除息事件，並與既有紀錄合併（保留已標記入帳的 recorded 狀態）。
  * 獨立於 Asset/庫存之外，即使股票已全數賣出、Asset 物件已不存在，仍可持續追蹤該年度的股息事件。
- * FinMind 完全查無資料（無 token/興櫃股票等）時回傳 null，呼叫端應保留既有資料不覆蓋。
  */
 export const fetchDividendEventsForSymbol = async (symbol: string, existingEvents: DividendEvent[] | undefined): Promise<DividendEvent[] | null> => {
     const finmindResult = await fetchFinMindDividendTTM(symbol);
@@ -348,8 +258,6 @@ export const fetchDividendEventsForSymbol = async (symbol: string, existingEvent
 
 /**
  * 以 FinMind 官方股利資料集（TaiwanStockDividend）補上近 12 個月現金股利、配息頻率與最近除息/發放日。
- * 查無資料（興櫃、從未配息等）時回傳 null，由呼叫端保留既有資料；不再退回 Gemini 搜尋估算——
- * 該備援在 AI 全域停用後只會 throw，反而讓整批更新被標記為失敗。
  */
 export const enrichStockDividendInfo = async (stock: Asset): Promise<Partial<Asset> | null> => {
     if (!stock.symbol) return null;
@@ -359,50 +267,6 @@ export const enrichStockDividendInfo = async (stock: Asset): Promise<Partial<Ass
 
     const { eventsThisYear, ...ttmInfo } = finmindResult;
     return ttmInfo;
-};
-
-/**
- * Parses free-text stock input into structured data using Gemini.
- * Example input: "2330 1張 600", "00878 5000股 22.5"
- */
-export const parseStockInput = async (input: string): Promise<Partial<Asset>[] | null> => {
-    try {
-        const ai = getAI();
-        const response = await ai.models.generateContent({
-            model: 'gemini-flash-latest', // Use Flash for speed
-            contents: `
-                Parse the following stock inventory text into a JSON array.
-                Each line represents a stock position.
-                Extract: symbol (string), shares (number, convert '張' to 1000 shares), avgCost (number).
-                
-                Input Text:
-                "${input}"
-            `,
-            config: {
-                responseMimeType: "application/json",
-                responseSchema: {
-                    type: Type.ARRAY,
-                    items: {
-                        type: Type.OBJECT,
-                        properties: {
-                            symbol: { type: Type.STRING },
-                            shares: { type: Type.NUMBER },
-                            avgCost: { type: Type.NUMBER }
-                        },
-                        required: ["symbol", "shares", "avgCost"]
-                    }
-                }
-            }
-        });
-
-        let text = cleanJsonString(response.text ?? "");
-        if (text === "{}") text = "[]"; // Handle empty default
-        
-        return JSON.parse(text);
-    } catch (error) {
-        console.error("Gemini parseStockInput error:", error);
-        return null;
-    }
 };
 
 /**
@@ -435,7 +299,7 @@ export const parseStockTransactionCSV = (csvText: string): { transactions: Stock
       const fees = columnMap.fee !== -1 ? cleanNumber(parts[columnMap.fee]) : 0;
       const tax = columnMap.tax !== -1 ? cleanNumber(parts[columnMap.tax]) : 0;
       const totalFees = fees + tax;
-      let realizedProfitValue: number | undefined = side === 'SELL' ? (columnMap.realizedProfit !== -1 ? cleanNumber(parts[columnMap.realizedProfit]) : 0) : 0;
+      const realizedProfitValue: number | undefined = side === 'SELL' ? (columnMap.realizedProfit !== -1 ? cleanNumber(parts[columnMap.realizedProfit]) : 0) : 0;
       const stockName = columnMap.name !== -1 ? parts[columnMap.name]?.trim().replace(/"/g, '') : undefined;
       const tradeType = columnMap.tradeType !== -1
         ? parts[columnMap.tradeType]?.trim().replace(/"/g, '')
@@ -468,39 +332,6 @@ export const parseStockInventoryCSV = (csvText: string): { assets: Partial<Asset
     return { assets, error: null };
 };
 
-/**
- * 取得目前大盤狀態（FinMind TAIEX），快取 1 小時
- */
-let cachedMarketRegime: { regime: MarketRegime, bias20: number, dailyChange: number, lastClose: number, changeAmount: number, timestamp: number } | null = null;
-
-export const fetchMarketRegime = async (forceRefresh: boolean = false): Promise<{ regime: MarketRegime, bias20: number, lastClose: number, dailyChange: number, changeAmount: number }> => {
-    if (!forceRefresh && cachedMarketRegime && (Date.now() - cachedMarketRegime.timestamp < getTAIEXTTL())) {
-        return { regime: cachedMarketRegime.regime, bias20: cachedMarketRegime.bias20, lastClose: cachedMarketRegime.lastClose, dailyChange: cachedMarketRegime.dailyChange, changeAmount: cachedMarketRegime.changeAmount };
-    }
-    try {
-        const closes = await fetchTAIEXHistory();
-        if (closes && closes.length >= 21) {
-            const last20 = closes.slice(-20);
-            const ma20 = last20.reduce((a, b) => a + b, 0) / 20;
-            const lastClose = closes[closes.length - 1];
-            const prevClose = closes[closes.length - 2];
-            const bias20 = ((lastClose - ma20) / ma20) * 100;
-            const changeAmount = lastClose - prevClose;
-            const dailyChange = (changeAmount / prevClose) * 100;
-            let regime = MarketRegime.NORMAL;
-            if (bias20 <= -10 || dailyChange <= -5) regime = MarketRegime.DEFENSIVE;
-            else if (bias20 <= -5 || dailyChange <= -3) regime = MarketRegime.CONSERVATIVE;
-            cachedMarketRegime = { regime, bias20, dailyChange, lastClose, changeAmount, timestamp: Date.now() };
-            return { regime, bias20, lastClose, dailyChange, changeAmount };
-        }
-    } catch (error) {
-        console.error('Error fetching market regime:', error);
-    }
-    return cachedMarketRegime
-        ? { regime: cachedMarketRegime.regime, bias20: cachedMarketRegime.bias20, lastClose: cachedMarketRegime.lastClose, dailyChange: cachedMarketRegime.dailyChange, changeAmount: cachedMarketRegime.changeAmount }
-        : { regime: MarketRegime.NORMAL, bias20: 0, lastClose: 0, dailyChange: 0, changeAmount: 0 };
-};
-
 export const fetchFinMindUsage = async (): Promise<{ user_count: number, api_request_limit: number } | null> => {
     const token = getFinMindToken();
     if (!token) return null;
@@ -520,310 +351,6 @@ export const fetchFinMindUsage = async (): Promise<{ user_count: number, api_req
     } catch {
         return null;
     }
-};
-
-let institutionalCache: Record<string, any> = {};
-export const fetchInstitutionalData = async (symbol: string) => {
-    const token = getFinMindToken();
-    if (!token) return null;
-    if (institutionalCache[symbol]) return institutionalCache[symbol];
-
-    const startDate = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    try {
-        const res = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${symbol}&start_date=${startDate}&token=${token}`);
-        if (!res.ok) {
-            console.warn(`[外資投信] ${symbol} API失敗 status=${res.status}`);
-            return null;
-        }
-        const json = await res.json();
-        if (json.status !== undefined && json.status !== 200) {
-            console.warn(`[外資投信] ${symbol} API回傳錯誤:`, json.msg || json.status);
-            return null;
-        }
-        if (json.data && Array.isArray(json.data)) {
-            if (json.data.length === 0) {
-                console.warn(`[外資投信] ${symbol} 回傳空資料，可能超過配額或該股無資料`);
-            }
-            const byDate: Record<string, any> = {};
-            json.data.forEach((item: any) => {
-                if (!byDate[item.date]) byDate[item.date] = { Foreign_Investor: 0, Investment_Trust: 0 };
-                const n = item.name || '';
-                if (n.includes("外資") || n === 'Foreign_Investor') byDate[item.date].Foreign_Investor += Math.round((item.buy - item.sell) / 1000);
-                if (n.includes("投信") || n === 'Investment_Trust') byDate[item.date].Investment_Trust += Math.round((item.buy - item.sell) / 1000);
-            });
-            const dates = Object.keys(byDate).sort();
-            const last5 = dates.slice(-5);
-
-            // 從最新日往回數連續買超/賣超天數
-            const countConsecutive = (field: 'Foreign_Investor' | 'Investment_Trust', direction: 'buy' | 'sell') => {
-                let count = 0;
-                for (let i = dates.length - 1; i >= 0; i--) {
-                    const val = byDate[dates[i]][field];
-                    if (direction === 'buy' ? val > 0 : val < 0) count++;
-                    else break;
-                }
-                return count;
-            };
-
-            const foreignConsecBuy = countConsecutive('Foreign_Investor', 'buy');
-            const foreignConsecSell = countConsecutive('Foreign_Investor', 'sell');
-            const trustConsecBuy = countConsecutive('Investment_Trust', 'buy');
-            const trustConsecSell = countConsecutive('Investment_Trust', 'sell');
-
-            const result = {
-                foreignBuy: foreignConsecBuy >= 3,
-                foreignSell: foreignConsecSell >= 3,
-                trustBuy: trustConsecBuy >= 3,
-                trustSell: trustConsecSell >= 3,
-                foreignConsecBuy,
-                foreignConsecSell,
-                trustConsecBuy,
-                trustConsecSell,
-                last5,
-                byDate
-            };
-            institutionalCache[symbol] = result;
-            return result;
-        }
-        return null;
-    } catch {
-        return null;
-    }
-};
-
-// ============================================================
-// 回測分析（Backtest）—— 歷史資料抓取 + 純 DSS 計算
-// ============================================================
-
-const fetchHistoricalKlineForBacktest = async (
-    symbol: string, startDate: string, endDate: string
-): Promise<{ date: string; close: number }[] | null> => {
-    const data = await finmindFetch({ dataset: 'TaiwanStockPrice', data_id: symbol, start_date: startDate, end_date: endDate });
-    if (!data) return null;
-    return data
-        .map((d: any) => ({ date: String(d.date), close: Number(d.close) }))
-        .filter((d: any) => d.close > 0)
-        .sort((a: any, b: any) => a.date.localeCompare(b.date));
-};
-
-export const fetchHistoricalInstForBacktest = async (
-    symbol: string, startDate: string, endDate: string
-): Promise<{ date: string; foreign: number; trust: number }[] | null> => {
-    const data = await finmindFetch({ dataset: 'TaiwanStockInstitutionalInvestorsBuySell', data_id: symbol, start_date: startDate, end_date: endDate });
-    if (!data) return null;
-    // FinMind 回傳格式是「每列一種法人類別」(date, name, buy, sell)，需依 name 分組加總，
-    // 不是每列一個日期直接帶 Foreign_Investor/Investment_Trust 欄位。
-    const byDate: Record<string, { foreign: number; trust: number }> = {};
-    data.forEach((item: any) => {
-        const date = String(item.date);
-        if (!byDate[date]) byDate[date] = { foreign: 0, trust: 0 };
-        const n = item.name || '';
-        const net = Math.round((Number(item.buy) - Number(item.sell)) / 1000);
-        if (n.includes('外資') || n === 'Foreign_Investor') byDate[date].foreign += net;
-        if (n.includes('投信') || n === 'Investment_Trust') byDate[date].trust += net;
-    });
-    return Object.entries(byDate)
-        .map(([date, v]) => ({ date, foreign: v.foreign, trust: v.trust }))
-        .sort((a, b) => a.date.localeCompare(b.date));
-};
-
-export const fetchHistoricalMarginForBacktest = async (
-    symbol: string, startDate: string, endDate: string
-): Promise<{ date: string; balance: number }[] | null> => {
-    const data = await finmindFetch({ dataset: 'TaiwanStockMarginPurchaseShortSale', data_id: symbol, start_date: startDate, end_date: endDate });
-    if (!data) return null;
-    return data
-        .map((d: any) => ({ date: String(d.date), balance: Number(d.MarginPurchaseTodayBalance) || 0 }))
-        .sort((a: any, b: any) => a.date.localeCompare(b.date));
-};
-
-export interface DSSAtDateResult {
-    techSignal: TechDataResult['techSignal'];
-    chipHint?: SignalHint;
-    bias20: number;
-    rsi: number;
-    biasSlopes: number[];
-    foreignConsecBuy: number;
-    foreignConsecSell: number;
-    trustConsecBuy: number;
-    trustConsecSell: number;
-    marginConsecIncrease: number;
-    marginConsecDecrease: number;
-    institutionalForeign: number | null;
-    institutionalTrust: number | null;
-}
-
-// 純 DSS 計算（大盤假設 NORMAL、跳過持倉相關的停損層）
-export const computeDSSForDate = (
-    klineRows: { date: string; close: number }[],
-    instRows: { date: string; foreign: number; trust: number }[],
-    marginRows: { date: string; balance: number }[],
-    tradeDate: string,
-    params: TechParameters,
-    sizeCategory: 'ETF' | 'LARGE_CAP' | 'SMALL_CAP'
-): DSSAtDateResult | null => {
-    const tradeDateKlines = klineRows.filter(r => r.date <= tradeDate);
-    if (tradeDateKlines.length < 23) return null;
-    const closes = tradeDateKlines.map(r => r.close);
-
-    // MA20 / bias20List
-    const SLOPE_WINDOW = 10;
-    const validData = closes.map(c => ({ close: c }));
-    const bias20List: number[] = [];
-    const ma20List: number[] = [];
-    for (let i = 0; i < SLOPE_WINDOW; i++) {
-        const targetIdx = validData.length - 1 - i;
-        if (targetIdx - 19 < 0) break;
-        const slice = validData.slice(targetIdx - 19, targetIdx + 1);
-        const ma20 = slice.reduce((a, b) => a + b.close, 0) / 20;
-        ma20List.unshift(ma20);
-        bias20List.unshift(((slice[19].close - ma20) / ma20) * 100);
-    }
-    if (bias20List.length < 4) return null;
-
-    const lastIdx = ma20List.length - 1;
-    const currentMa20 = ma20List[lastIdx];
-    const currentPrice = closes[closes.length - 1];
-    const currentBias20 = ((currentPrice - currentMa20) / currentMa20) * 100;
-    bias20List[lastIdx] = currentBias20;
-
-    // biasSlopes（序列計算，歷史資料無 TWSE 即時）
-    const biasSlopes: number[] = [];
-    for (let i = lastIdx; i >= 1; i--) biasSlopes.push(bias20List[i] - bias20List[i - 1]);
-    const ma20Slope = ma20List[lastIdx] - ma20List[lastIdx - 1];
-
-    // RSI 14
-    let avgGain = 0, avgLoss = 0;
-    for (let i = 1; i <= 14; i++) {
-        const diff = validData[i].close - validData[i - 1].close;
-        if (diff > 0) avgGain += diff; else avgLoss += Math.abs(diff);
-    }
-    avgGain /= 14; avgLoss /= 14;
-    for (let i = 15; i < validData.length; i++) {
-        const diff = validData[i].close - validData[i - 1].close;
-        avgGain = (avgGain * 13 + (diff > 0 ? diff : 0)) / 14;
-        avgLoss = (avgLoss * 13 + (diff < 0 ? Math.abs(diff) : 0)) / 14;
-    }
-    const rsi = 100 - 100 / (1 + avgGain / (avgLoss === 0 ? 1 : avgLoss));
-
-    // 法人連買/連賣天數
-    const filteredInst = instRows.filter(r => r.date <= tradeDate);
-    let foreignConsecBuy = 0, foreignConsecSell = 0, trustConsecBuy = 0, trustConsecSell = 0;
-    for (let i = filteredInst.length - 1; i >= 0; i--) { if (filteredInst[i].foreign > 0) foreignConsecBuy++; else break; }
-    for (let i = filteredInst.length - 1; i >= 0; i--) { if (filteredInst[i].foreign < 0) foreignConsecSell++; else break; }
-    for (let i = filteredInst.length - 1; i >= 0; i--) { if (filteredInst[i].trust > 0) trustConsecBuy++; else break; }
-    for (let i = filteredInst.length - 1; i >= 0; i--) { if (filteredInst[i].trust < 0) trustConsecSell++; else break; }
-    const institutionalForeign = filteredInst.length > 0 ? filteredInst[filteredInst.length - 1].foreign : null;
-    const institutionalTrust   = filteredInst.length > 0 ? filteredInst[filteredInst.length - 1].trust   : null;
-    const hasInst = filteredInst.length > 0;
-
-    // 融資連增/連減天數
-    const filteredMargin = marginRows.filter(r => r.date <= tradeDate);
-    let marginConsecIncrease = 0, marginConsecDecrease = 0;
-    for (let i = filteredMargin.length - 1; i >= 1; i--) { if (filteredMargin[i].balance > filteredMargin[i-1].balance) marginConsecIncrease++; else break; }
-    for (let i = filteredMargin.length - 1; i >= 1; i--) { if (filteredMargin[i].balance < filteredMargin[i-1].balance) marginConsecDecrease++; else break; }
-
-    // Track 1（大盤假設 NORMAL、跳過持倉相關訊號）
-    const checkSlopeImproved = (days: number) => {
-        if (days <= 0) return true;
-        for (let i = 0; i < Math.min(days, biasSlopes.length); i++) { if (biasSlopes[i] <= 0) return false; }
-        return true;
-    };
-    const checkSlopeDeteriorated = (days: number) => {
-        if (days <= 0) return true;
-        for (let i = 0; i < Math.min(days, biasSlopes.length); i++) { if (biasSlopes[i] >= 0) return false; }
-        return true;
-    };
-
-    const canBuy = currentBias20 <= 0;
-    let techSignal: TechDataResult['techSignal'] = 'NONE';
-
-    if (sizeCategory === 'ETF') {
-        if      (currentBias20 >= params.etfSecondPartialSellBias && checkSlopeDeteriorated(params.etfPartialSellSlopeDays)) techSignal = 'SECOND_PARTIAL_SELL';
-        else if (currentBias20 >= params.etfPartialSellBias        && checkSlopeDeteriorated(params.etfPartialSellSlopeDays)) techSignal = 'PARTIAL_SELL';
-        else if (canBuy && currentBias20 <= params.etfStrongBuyBias && checkSlopeImproved(params.etfStrongBuySlopeDays) && rsi < params.etfStrongBuyRsi) techSignal = 'STRONG_BUY';
-        else if (canBuy && currentBias20 <= params.etfBuyBias       && checkSlopeImproved(params.etfBuySlopeDays)       && rsi < params.etfBuyRsi)       techSignal = 'BUY';
-    } else if (sizeCategory === 'LARGE_CAP') {
-        if      (currentBias20 >= params.largeCapForceSellBias) techSignal = 'FORCE_SELL';
-        else if (currentBias20 >= params.largeCapPartialSellBias && checkSlopeDeteriorated(params.largeCapPartialSellSlopeDays)) techSignal = 'PARTIAL_SELL';
-        else if (canBuy && currentBias20 <= params.largeCapStrongBuyBias && checkSlopeImproved(params.largeCapStrongBuySlopeDays) && rsi < params.largeCapStrongBuyRsi) techSignal = 'STRONG_BUY';
-        else if (canBuy && currentBias20 <= params.largeCapBuyBias       && checkSlopeImproved(params.largeCapBuySlopeDays)       && rsi < params.largeCapBuyRsi)       techSignal = 'BUY';
-    } else {
-        if      (currentBias20 >= params.smallCapForceSellBias) techSignal = 'FORCE_SELL';
-        else if (currentBias20 >= params.smallCapPartialSellBias && checkSlopeDeteriorated(params.smallCapPartialSellSlopeDays)) techSignal = 'PARTIAL_SELL';
-        else if (canBuy && currentBias20 <= params.smallCapStrongBuyBias && checkSlopeImproved(params.smallCapStrongBuySlopeDays) && rsi < params.smallCapStrongBuyRsi) techSignal = 'STRONG_BUY';
-        else if (canBuy && currentBias20 <= params.smallCapBuyBias       && checkSlopeImproved(params.smallCapBuySlopeDays)       && rsi < params.smallCapBuyRsi)       techSignal = 'BUY';
-    }
-
-    // Track 2（籌碼面共振 / 背離）
-    if (hasInst) {
-        const instThresh = params.chipInstDays;
-        const instForeignBuy  = foreignConsecBuy  >= instThresh;
-        const instForeignSell = foreignConsecSell >= instThresh;
-        const instTrustBuy    = trustConsecBuy    >= instThresh;
-        const instTrustSell   = trustConsecSell   >= instThresh;
-        const isBullishSignal = ['STRONG_BUY', 'BUY'].includes(techSignal);
-        const isWeakOrNeutral = ['NONE', 'RISK_ALERT', 'PARTIAL_SELL'].includes(techSignal);
-        if      (isBullishSignal && instForeignBuy  && instTrustBuy)                                         techSignal = 'STRONG_LAYOUT';
-        else if (isBullishSignal && instForeignSell && marginConsecIncrease >= params.chipMarginDays)         techSignal = 'WATCH_DIVERGE';
-        else if (isWeakOrNeutral && instForeignSell && instTrustSell)                                        techSignal = 'SELL';
-    }
-
-    // chipHint
-    let chipHint: SignalHint | undefined = undefined;
-    if (hasInst) {
-        const fCS = foreignConsecSell, tCS = trustConsecSell;
-        const fCB = foreignConsecBuy,  tCB = trustConsecBuy;
-        const chipDays   = params.chipInstDays;
-        const marginDays = params.chipMarginDays;
-        if (fCS >= chipDays && tCS >= chipDays) {
-            chipHint = { target: '🟢 法人棄守', type: 'SELL', conditions: [{ label: `外資連賣 ≥ ${chipDays}日`, satisfied: true }, { label: `投信連賣 ≥ ${chipDays}日`, satisfied: true }] };
-        } else if (fCS >= chipDays && marginConsecIncrease >= marginDays) {
-            chipHint = { target: '🟢 籌碼疑慮', type: 'SELL', conditions: [{ label: `外資連賣 ≥ ${chipDays}日`, satisfied: true }, { label: `融資連增 ≥ ${marginDays}日`, satisfied: true }] };
-        } else {
-            const fSat = fCB >= chipDays, tSat = tCB >= chipDays;
-            const mBullish = marginConsecIncrease >= 1, mBearish = marginConsecDecrease >= 1;
-            const satCount = (fSat ? 1 : 0) + (tSat ? 1 : 0) + (mBullish ? 1 : 0);
-            const neutralTarget = satCount >= 2 ? '🔴 籌碼偏多' : satCount === 1 ? '🔵 籌碼觀察' : fCS >= 1 || tCS >= 1 || mBearish ? '🟢 籌碼偏弱' : '⚪ 籌碼中性';
-            const isBullishZone = satCount >= 1;
-            chipHint = { target: neutralTarget, type: isBullishZone ? 'BUY' : 'SELL', conditions: [
-                { label: `外資連買 ≥ ${chipDays}日`, satisfied: fSat },
-                { label: `投信連買 ≥ ${chipDays}日`, satisfied: tSat },
-                { label: isBullishZone ? '融資連增 ≥ 1日' : '融資連減 ≥ 1日', satisfied: isBullishZone ? mBullish : mBearish },
-            ]};
-        }
-    }
-
-    return { techSignal, chipHint, bias20: currentBias20, rsi, biasSlopes, foreignConsecBuy, foreignConsecSell, trustConsecBuy, trustConsecSell, marginConsecIncrease, marginConsecDecrease, institutionalForeign, institutionalTrust };
-};
-
-export const fetchKlineWindow = async (
-    symbol: string, centerDate: string, daysBefore: number, daysAfter: number
-): Promise<{ date: string; close: number }[] | null> => {
-    const start = new Date(centerDate);
-    // 多抓 35 天緩衝：涵蓋非交易日 + MA20 所需歷史資料
-    start.setDate(start.getDate() - daysBefore - 35);
-    const end = new Date(centerDate);
-    end.setDate(end.getDate() + daysAfter + 5);
-    const startStr = start.toISOString().slice(0, 10);
-    const endStr = end.toISOString().slice(0, 10);
-    return fetchHistoricalKlineForBacktest(symbol, startStr, endStr);
-};
-
-/** 給定有序 K 線陣列與目標日期，計算 Bias5 / Bias10 / Bias20（% 乖離） */
-export const computeMultiBias = (
-    kline: { date: string; close: number }[],
-    targetDate: string
-): { bias5: number | null; bias10: number | null; bias20: number | null } => {
-    const rows = kline.filter(r => r.date <= targetDate);
-    const ma = (n: number) => {
-        if (rows.length < n) return null;
-        const slice = rows.slice(-n);
-        const avg = slice.reduce((s, r) => s + r.close, 0) / n;
-        const last = rows[rows.length - 1].close;
-        return ((last - avg) / avg) * 100;
-    };
-    return { bias5: ma(5), bias10: ma(10), bias20: ma(20) };
 };
 
 /**
@@ -866,247 +393,3 @@ export const detectRecurringCandidates = (transactions: StockTransaction[]): Sto
     }
     return candidates;
 };
-
-export interface CompletedTrade {
-    symbol: string;
-    name?: string;
-    category: 'ETF' | '上市' | '上櫃';
-    buyDate: string;
-    sellDate: string;
-    buyPrice: number;
-    sellPrice: number;
-    shares: number;
-    realizedProfit: number;
-    returnPct: number;
-    holdingDays: number;
-    /** 原始買入交易 id（一對一：一筆完整交易恰好對應一筆買進 lot 的部分股數） */
-    buyTxId: string;
-    /** 原始賣出交易 id（一對多：同一筆賣出可能拆分配對到多筆不同買進 lot，因此會出現在多筆完整交易上） */
-    sellTxId: string;
-}
-
-const daysBetweenTrades = (d1: string, d2: string) => {
-    const diff = new Date(d2).getTime() - new Date(d1).getTime();
-    return Math.round(diff / 86400000);
-};
-
-const guessCategory = (symbol: string): 'ETF' | '上市' | '上櫃' => {
-    if (symbol.startsWith('00') && symbol.length >= 4) return 'ETF';
-    // OTC codes: typically 4-digit starting with 3,4,5,6,8 (rough heuristic)
-    const n = parseInt(symbol, 10);
-    if (!isNaN(n) && (n >= 3000 && n <= 6999 || n >= 8000 && n <= 8999)) return '上櫃';
-    return '上市';
-};
-
-/** 把股票交易紀錄用 FIFO 依股數配對成完整的「買進→賣出」交易，供標的勝率排行／最佳進出場分析／DSS回測分析共用 */
-export const buildCompletedTrades = (transactions: StockTransaction[]): CompletedTrade[] => {
-    const bySymbol: Record<string, StockTransaction[]> = {};
-    for (const t of transactions) {
-        if (!t.symbol) continue;
-        (bySymbol[t.symbol] = bySymbol[t.symbol] ?? []).push(t);
-    }
-
-    const result: CompletedTrade[] = [];
-    for (const [symbol, txns] of Object.entries(bySymbol)) {
-        const sorted = [...txns].sort((a, b) => a.date.localeCompare(b.date));
-        // FIFO 依股數配對，而非「一筆買進對一筆賣出」；一筆賣出可能同時平掉多筆買進，
-        // 一筆買進也可能被多筆賣出分批出清，需依實際股數拆分/合併才能算出正確的持倉天數與報酬率。
-        const lots: { date: string; price: number; name?: string; remaining: number; txId: string }[] = [];
-        for (const t of sorted) {
-            if (t.side === 'BUY') {
-                lots.push({ date: t.date, price: t.price, name: t.name, remaining: t.shares, txId: t.id });
-            } else if (t.side === 'SELL' && t.realizedProfit !== undefined) {
-                const totalSellShares = t.shares;
-                let remainingToMatch = t.shares;
-                while (remainingToMatch > 0 && lots.length > 0) {
-                    const lot = lots[0];
-                    const matchedShares = Math.min(lot.remaining, remainingToMatch);
-                    const allocatedProfit = totalSellShares > 0 ? t.realizedProfit * (matchedShares / totalSellShares) : 0;
-                    const returnPct = lot.price > 0 ? ((t.price - lot.price) / lot.price) * 100 : 0;
-                    result.push({
-                        symbol,
-                        name: t.name ?? lot.name,
-                        category: guessCategory(symbol),
-                        buyDate: lot.date,
-                        sellDate: t.date,
-                        buyPrice: lot.price,
-                        sellPrice: t.price,
-                        shares: matchedShares,
-                        realizedProfit: allocatedProfit,
-                        returnPct,
-                        holdingDays: daysBetweenTrades(lot.date, t.date),
-                        buyTxId: lot.txId,
-                        sellTxId: t.id,
-                    });
-                    lot.remaining -= matchedShares;
-                    remainingToMatch -= matchedShares;
-                    if (lot.remaining <= 0) lots.shift();
-                }
-                // remainingToMatch > 0 代表賣出股數超過已知買進紀錄（資料不完整），無買進紀錄可配對的部分直接略過
-            }
-        }
-    }
-    return result.filter(t => t.holdingDays > 0);
-};
-
-/** 買/賣動作與當天 DSS 訊號比對，判斷是否吻合。抽出為獨立函式供「實際交易回測」與「虛擬（最佳進出場）交易」共用 */
-export const computeAlignment = (side: 'BUY' | 'SELL', techSignal: TechDataResult['techSignal']): 'MATCH' | 'DIVERGE' | 'PARTIAL' => {
-    if (side === 'BUY') {
-        if (['STRONG_BUY', 'BUY', 'STRONG_LAYOUT'].includes(techSignal)) return 'MATCH';
-        if (['WATCH_DIVERGE', 'SELL', 'PARTIAL_SELL', 'SECOND_PARTIAL_SELL', 'FORCE_SELL', 'STOP_LOSS_ALERT'].includes(techSignal)) return 'DIVERGE';
-        return 'PARTIAL';
-    }
-    if (['PARTIAL_SELL', 'SECOND_PARTIAL_SELL', 'FORCE_SELL', 'STOP_LOSS_ALERT', 'SELL'].includes(techSignal)) return 'MATCH';
-    if (['STRONG_BUY', 'BUY', 'STRONG_LAYOUT'].includes(techSignal)) return 'DIVERGE';
-    return 'PARTIAL';
-};
-
-export interface DSSLabRawCacheEntry {
-    kline: { date: string; close: number }[];
-    inst: { date: string; foreign: number; trust: number }[];
-    margin: { date: string; balance: number }[];
-}
-
-export const loadDSSLabRawCache = (): Record<string, DSSLabRawCacheEntry> => {
-    try { return JSON.parse(localStorage.getItem('ft_dsslab_raw_cache') || '{}'); } catch { return {}; }
-};
-
-/** 在共用原始資料快取裡，找同一檔標的、實際資料範圍涵蓋 [requiredStart, requiredEnd] 的項目（起始日容許 ±10 天誤差） */
-export const findCachedRawData = (
-    rawCache: Record<string, DSSLabRawCacheEntry>,
-    symbol: string,
-    requiredStart: string,
-    requiredEnd: string
-): DSSLabRawCacheEntry | null => {
-    const requiredStartTolerant = new Date(new Date(requiredStart).getTime() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const cachedKey = Object.keys(rawCache).find(k => {
-        if (!k.startsWith(`${symbol}|`)) return false;
-        const entry = rawCache[k];
-        if (!entry?.kline?.length) return false;
-        return entry.kline[0].date <= requiredStartTolerant && entry.kline[entry.kline.length - 1].date >= requiredEnd;
-    });
-    return cachedKey ? rawCache[cachedKey] : null;
-};
-
-/** 只讀共用快取重算某標的在指定日期的 DSS 訊號吻合度，不打 FinMind（快取沒涵蓋就回傳 null）。給「虛擬交易」比對使用 */
-export const computeVirtualAlignment = (
-    rawCache: Record<string, DSSLabRawCacheEntry>,
-    symbol: string,
-    date: string,
-    side: 'BUY' | 'SELL',
-    sizeCategory: 'ETF' | 'LARGE_CAP' | 'SMALL_CAP',
-    params: TechParameters
-): 'MATCH' | 'DIVERGE' | 'PARTIAL' | null => {
-    const requiredStart = new Date(new Date(date).getTime() - 95 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const cached = findCachedRawData(rawCache, symbol, requiredStart, date);
-    if (!cached) return null;
-    const dss = computeDSSForDate(cached.kline, cached.inst, cached.margin, date, params, sizeCategory);
-    if (!dss) return null;
-    return computeAlignment(side, dss.techSignal);
-};
-
-export const runBacktest = async (
-    trades: StockTransaction[],
-    onProgress?: (done: number, total: number, currentSymbol: string) => void
-): Promise<BacktestResult[]> => {
-    await loadStockInfoMap();
-    const params = getTechParameters();
-
-    // 定期定額為排程扣款，非訊號驅動，排除於 DSS 訊號吻合判定之外
-    const signalDrivenTrades = trades.filter(t => !t.isRecurring);
-
-    const bySymbol = new Map<string, StockTransaction[]>();
-    for (const trade of signalDrivenTrades) {
-        if (!bySymbol.has(trade.symbol)) bySymbol.set(trade.symbol, []);
-        bySymbol.get(trade.symbol)!.push(trade);
-    }
-
-    const results: BacktestResult[] = [];
-    let doneSymbols = 0;
-    const totalSymbols = bySymbol.size;
-
-    // DSS 實驗室的原始資料快取（kline/籌碼/融資），日期範圍若涵蓋本次所需區間可直接重用，不必重打 FinMind
-    const dsslabRawCache = loadDSSLabRawCache();
-    let rawCacheDirty = false;
-
-    for (const [symbol, symbolTrades] of bySymbol.entries()) {
-        const sortedDates = symbolTrades.map(t => t.date).sort();
-        const minDate = sortedDates[0];
-        const maxDate = sortedDates[sortedDates.length - 1];
-        const klineStart = new Date(new Date(minDate).getTime() - 95 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-
-        const isETF = etfSymbolSet.size > 0 ? etfSymbolSet.has(symbol) : (symbol.startsWith('00') || symbol.toLowerCase().includes('etf'));
-        const isOtc = otcSymbolSet.has(symbol);
-        const sizeCategory: 'ETF' | 'LARGE_CAP' | 'SMALL_CAP' = isETF ? 'ETF' : (isOtc ? 'SMALL_CAP' : 'LARGE_CAP');
-
-        const buyBias  = isETF ? params.etfBuyBias  : sizeCategory === 'LARGE_CAP' ? params.largeCapBuyBias  : params.smallCapBuyBias;
-        const sellBias = isETF ? params.etfPartialSellBias : sizeCategory === 'LARGE_CAP' ? params.largeCapPartialSellBias : params.smallCapPartialSellBias;
-
-        const cached = findCachedRawData(dsslabRawCache, symbol, klineStart, maxDate);
-
-        let klineRows: { date: string; close: number }[] | null;
-        let instRows: { date: string; foreign: number; trust: number }[] | null;
-        let marginRows: { date: string; balance: number }[] | null;
-
-        if (cached) {
-            klineRows = cached.kline;
-            instRows = cached.inst;
-            marginRows = cached.margin;
-        } else {
-            [klineRows, instRows, marginRows] = await Promise.all([
-                fetchHistoricalKlineForBacktest(symbol, klineStart, maxDate),
-                fetchHistoricalInstForBacktest(symbol, klineStart, maxDate),
-                fetchHistoricalMarginForBacktest(symbol, klineStart, maxDate),
-            ]);
-            // 寫回共用原始資料快取，避免下次重新分析/回測時對同一標的重複打 FinMind
-            if (klineRows?.length) {
-                dsslabRawCache[`${symbol}|${klineStart}|${maxDate}|10`] = { kline: klineRows, inst: instRows ?? [], margin: marginRows ?? [] };
-                rawCacheDirty = true;
-            }
-        }
-
-        for (const trade of symbolTrades) {
-            const baseEntry = {
-                tradeId: trade.id, symbol, name: trade.name || stockNameMap.get(symbol) || symbol, date: trade.date,
-                side: trade.side, price: trade.price, shares: trade.shares,
-                realizedProfit: trade.realizedProfit, amount: trade.amount,
-                sizeCategory,
-            };
-
-            if (!klineRows) {
-                results.push({ ...baseEntry, techSignal: 'NONE', bias20: 0, rsi: 0, biasSlopes: [], foreignConsecBuy: 0, foreignConsecSell: 0, trustConsecBuy: 0, trustConsecSell: 0, marginConsecIncrease: 0, marginConsecDecrease: 0, alignment: 'PARTIAL', gapToBuyBias: null, gapToSellBias: null, error: 'K線資料無法取得' });
-                continue;
-            }
-            const dss = computeDSSForDate(klineRows, instRows ?? [], marginRows ?? [], trade.date, params, sizeCategory);
-            if (!dss) {
-                results.push({ ...baseEntry, techSignal: 'NONE', bias20: 0, rsi: 0, biasSlopes: [], foreignConsecBuy: 0, foreignConsecSell: 0, trustConsecBuy: 0, trustConsecSell: 0, marginConsecIncrease: 0, marginConsecDecrease: 0, alignment: 'PARTIAL', gapToBuyBias: null, gapToSellBias: null, error: 'K線不足（需 ≥ 23 筆）' });
-                continue;
-            }
-
-            results.push({
-                ...baseEntry,
-                ...dss,
-                alignment: computeAlignment(trade.side, dss.techSignal),
-                gapToBuyBias:  dss.bias20 - buyBias,
-                gapToSellBias: dss.bias20 - sellBias,
-            });
-        }
-
-        doneSymbols++;
-        onProgress?.(doneSymbols, totalSymbols, symbol);
-    }
-
-    if (rawCacheDirty) {
-        try { localStorage.setItem('ft_dsslab_raw_cache', JSON.stringify(dsslabRawCache)); } catch { /* 空間不足則不快取 */ }
-    }
-
-    return results.sort((a, b) => b.date.localeCompare(a.date));
-};
-
-
-
-
-
-
-
-

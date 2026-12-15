@@ -102,18 +102,6 @@ export interface Asset {
   riskAlerts?: RiskAlerts;
 }
 
-export interface StockPosition {
-    id: string;
-    name?: string;
-    symbol?: string;
-    shares?: number;
-    avgCost?: number;
-    currentPrice?: number;
-    marketValue?: number;
-    unrealizedPL?: number;
-    unrealizedPLPercent?: number;
-}
-
 export interface TechParameters {
     // ETF
     etfBuyBias: number;
@@ -180,70 +168,6 @@ export interface SignalHint {
     conditions: SignalCondition[];
 }
 
-export interface TechDataResult {
-    ma20: number | null;
-    ma60: number | null;
-    rsi: number | null;
-    biasSlopes: number[];
-    ma20Slope: number | null;
-    marginChangeRatio: number | null;
-    marginChange: number | null;
-    marginConsecIncrease: number;
-    marginConsecDecrease: number;
-    institutionalForeign: number | null;
-    institutionalTrust: number | null;
-    institutionalDealer: number | null;
-    foreignBuy: boolean;
-    foreignSell: boolean;
-    trustBuy: boolean;
-    trustSell: boolean;
-    foreignConsecBuy: number;
-    foreignConsecSell: number;
-    trustConsecBuy: number;
-    trustConsecSell: number;
-    priceChangeSinceLastTick?: number;
-    dailyChangeRatio: number | null;
-    dailyChange: number | null;
-    sizeCategory: 'LARGE_CAP' | 'SMALL_CAP' | 'ETF' | 'UNKNOWN';
-    techSignal: 'STRONG_BUY' | 'BUY' | 'PARTIAL_SELL' | 'FORCE_SELL' | 'STOP_LOSS' | 'NONE' | 'SECOND_PARTIAL_SELL' | 'FINAL_ADD' | 'STOP_LOSS_ALERT' | 'RISK_ALERT' | 'WATCH' | 'SELL' | 'STRONG_LAYOUT' | 'WATCH_DIVERGE';
-    currentPrice?: number;
-    marketRegime?: MarketRegime;
-    riskAlerts?: RiskAlerts;
-    signalHint?: SignalHint;
-    chipHint?: SignalHint;
-}
-
-export interface BacktestResult {
-    tradeId: string;
-    symbol: string;
-    name?: string;
-    date: string;
-    side: 'BUY' | 'SELL';
-    price: number;
-    shares: number;
-    realizedProfit?: number;
-    amount: number;
-    // DSS at trade date
-    techSignal: TechDataResult['techSignal'];
-    chipHint?: SignalHint;
-    bias20: number;
-    rsi: number;
-    biasSlopes: number[];
-    foreignConsecBuy: number;
-    foreignConsecSell: number;
-    trustConsecBuy: number;
-    trustConsecSell: number;
-    marginConsecIncrease: number;
-    marginConsecDecrease: number;
-    institutionalForeign?: number | null;
-    institutionalTrust?: number | null;
-    sizeCategory: 'ETF' | 'LARGE_CAP' | 'SMALL_CAP' | 'UNKNOWN';
-    alignment: 'MATCH' | 'DIVERGE' | 'PARTIAL';
-    gapToBuyBias: number | null;   // bias20 - buyThreshold; 負值=在買進區間
-    gapToSellBias: number | null;  // bias20 - sellThreshold; 正值=在停利區間
-    error?: string;
-}
-
 export interface Transaction {
   id: string;
   date: string; // YYYY-MM-DD
@@ -271,13 +195,6 @@ export interface RecurringItem {
 export interface BudgetConfig {
   category: string;
   limit: number;
-}
-
-export interface PurchaseAssessment {
-  score: number; // 0-100 (100 is safe)
-  status: 'SAFE' | 'WARNING' | 'DANGER';
-  analysis: string;
-  impactOnCashFlow: string;
 }
 
 export interface PortfolioSnapshot {
@@ -310,28 +227,6 @@ export interface StockPerformanceResult {
   totalDividends: number; // V6.8.0: 累積股利收益
 }
 
-export interface AIReportData {
-  healthScore: number;
-  cashFlowForecast: {
-    yearLabel: string;
-    monthlyFixedCost: number;
-    monthlyIncome: number;
-    debtToIncomeRatio: number;
-    isGracePeriodEnded: boolean;
-  }[];
-  debtAnalysis: {
-    name: string;
-    status: string;
-    suggestion: string;
-  }[];
-  summary: string;
-  investmentSuggestions?: {
-    symbol: string;
-    suggestion: 'HOLD' | 'SELL' | 'BUY_MORE';
-    reason: string;
-  }[];
-}
-
 export interface GoogleSyncConfig {
     clientId: string;
     lastSynced?: number;
@@ -351,11 +246,4 @@ export interface LocalStorageData {
   ft_stock_fee_discount: number; // New V5.9.3
 }
 
-export type ViewState = 'DASHBOARD' | 'ASSETS' | 'TRANSACTIONS' | 'RECURRING' | 'BUDGET' | 'GUIDE' | 'HISTORY' | 'SETTINGS' | 'INVESTMENTS';
-
-export type ApiKeyStatus = 'unchecked' | 'valid' | 'invalid' | 'verifying';
-
-export interface IWindow extends Window {
-  webkitSpeechRecognition: any;
-  SpeechRecognition: any;
-}
+export type ViewState = 'DASHBOARD' | 'ASSETS' | 'TRANSACTIONS' | 'RECURRING' | 'BUDGET' | 'GUIDE' | 'SETTINGS' | 'INVESTMENTS';

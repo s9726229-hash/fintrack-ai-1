@@ -155,7 +155,7 @@ describe('Settings safe backup and restore flows', () => {
     render(<Settings onDataChange={vi.fn()} />);
 
     expect(screen.getByText('FinTrack AI v7.13.0')).toBeInTheDocument();
-    expect(screen.getByText(/備份不包含 Gemini API Key 與 FinMind Token/)).toBeInTheDocument();
+    expect(screen.getByText(/備份不包含 FinMind Token 與本機設定/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('資料已加密');
   });
 

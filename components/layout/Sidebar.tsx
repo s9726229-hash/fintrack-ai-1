@@ -1,12 +1,12 @@
 
 
 import React from 'react';
-import { ViewState, ApiKeyStatus } from '../../types';
+import { ViewState } from '../../types';
 import { Theme } from '../../hooks/useTheme';
 import { APP_VERSION } from '../../services/appVersion';
 import {
   LayoutGrid, PieChart, ScrollText, Target, CalendarClock,
-  Bot, Settings, TrendingUp, Loader2, ListTree, Moon, Sun
+  Settings, TrendingUp, Loader2, ListTree, Moon, Sun
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -16,23 +16,6 @@ interface SidebarProps {
   theme: Theme;
   onToggleTheme: () => void;
 }
-
-const ApiKeyStatusIndicator = ({ status }: { status: ApiKeyStatus }) => {
-    const statusConfig = {
-        unchecked: { color: 'bg-slate-500', textColor: 'text-slate-500', pulse: false, label: '未啟用', tooltip: 'AI 未啟用：未設定 API Key' },
-        verifying: { color: 'bg-amber-500', textColor: 'text-amber-500', pulse: true, label: '驗證中', tooltip: 'AI 狀態：正在驗證...' },
-        valid: { color: 'bg-emerald-500', textColor: 'emerald-500', pulse: false, label: 'AI 上線', tooltip: 'AI 上線：金鑰有效' },
-        invalid: { color: 'bg-red-500', textColor: 'text-red-500', pulse: false, label: 'AI 離線', tooltip: 'AI 離線：金鑰無效' },
-    };
-    const { color, textColor, pulse, label, tooltip } = statusConfig[status];
-
-    return (
-        <div title={tooltip} className="flex items-center gap-1.5 ml-2 cursor-help">
-            <div className={`w-2 h-2 rounded-full ${color} ${pulse ? 'animate-pulse' : ''} transition-colors`}></div>
-            <span className={`text-[10px] font-bold ${textColor}`}>{label}</span>
-        </div>
-    );
-};
 
 const NavItem = ({ 
   view, current, icon: Icon, label, onClick, loading = false

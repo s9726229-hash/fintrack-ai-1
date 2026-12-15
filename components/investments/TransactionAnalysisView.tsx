@@ -14,10 +14,10 @@ interface TransactionAnalysisViewProps {
 }
 
 const StatCard = ({ title, value, icon: Icon, colorClass, isCurrency = true, unit = '', isHighlight = false }: { title: string, value: number, icon: any, colorClass:string, isCurrency?: boolean, unit?: string, isHighlight?: boolean }) => {
-    // Taiwan Stock Habit styling for highlighted card
+    // Taiwan Stock Habit styling for highlighted card; non-highlight currency cards stay neutral/muted so negative cashflow or fee drag isn't confused with red profit
     const valueColor = isHighlight
         ? (value >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]')
-        : (!isCurrency || value >= 0 ? 'text-[#3D3428]' : 'text-[#C4523A]');
+        : (!isCurrency || value >= 0 ? 'text-[#3D3428]' : 'text-[#8A7A63]');
 
     return (
     <Card theme="warm" className={`p-3 md:p-4 ${isHighlight ? 'shadow-sm relative overflow-hidden' : ''}`}>

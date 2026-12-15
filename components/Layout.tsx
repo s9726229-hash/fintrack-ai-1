@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { ViewState, ApiKeyStatus } from '../types';
+import { ViewState } from '../types';
 import { Theme } from '../hooks/useTheme';
 import { Sidebar } from './layout/Sidebar';
 import { MobileHeader } from './layout/MobileHeader';

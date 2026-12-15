@@ -172,16 +172,28 @@ export const Select = ({ theme = 'dark', ...props }: React.SelectHTMLAttributes<
 };
 
 export const Modal = ({ isOpen, onClose, title, children, theme = 'dark' }: { isOpen: boolean; onClose: () => void; title: string; children?: React.ReactNode; theme?: 'dark' | 'warm' }) => {
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
   const themeClass = theme === 'warm'
     ? { panel: 'bg-white border border-[#EDE4D6]', header: 'border-[#EDE4D6]', title: 'text-[#3D3428]', close: 'text-[#A69B87] hover:text-[#3D3428]' }
     : { panel: 'bg-slate-800 border border-slate-700', header: 'border-slate-700', title: 'text-white', close: 'text-slate-400 hover:text-white' };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
       <div className={`${themeClass.panel} rounded-2xl w-full max-w-lg shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] flex flex-col`}>
         <div className={`flex justify-between items-center p-6 border-b ${themeClass.header} shrink-0`}>
           <h2 className={`text-xl font-bold ${themeClass.title}`}>{title}</h2>
-          <button onClick={onClose} className={themeClass.close}>✕</button>
+          <button onClick={onClose} aria-label="關閉" className={themeClass.close}>✕</button>
         </div>
         <div className="p-6 overflow-y-auto">
           {children}

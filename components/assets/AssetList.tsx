@@ -4,6 +4,7 @@ import { Asset, AssetType, Currency } from '../../types';
 import { ASSET_TYPE_WARM_COLORS, ASSET_TYPE_LABELS } from '../../constants';
 import { Edit2, Trash2, AlertCircle, Wallet, TrendingUp, Building2, Coins, CreditCard, MoreHorizontal } from 'lucide-react';
 import { formatMoney } from '../../services/format';
+import { calculateStockPerformance } from '../../services/stock';
 
 interface AssetListProps {
   filteredAssets: Asset[];
@@ -35,12 +36,29 @@ export const AssetList: React.FC<AssetListProps> = ({
     }
   };
 
+  const TYPE_ORDER: Record<string, number> = {
+    [AssetType.CASH]: 1,
+    [AssetType.STOCK]: 2,
+    [AssetType.FUND]: 3,
+    [AssetType.REAL_ESTATE]: 4,
+    [AssetType.CRYPTO]: 5,
+    [AssetType.OTHER]: 6,
+    [AssetType.DEBT]: 7,
+  };
+
+  const sortedAssets = filterType === 'ALL'
+    ? [...filteredAssets].sort((a, b) => {
+        const typeDiff = (TYPE_ORDER[a.type] ?? 99) - (TYPE_ORDER[b.type] ?? 99);
+        return typeDiff !== 0 ? typeDiff : b.amount - a.amount;
+      })
+    : [...filteredAssets].sort((a, b) => b.amount - a.amount);
+
   const subtotalAssets = filteredAssets.filter(a => a.type !== AssetType.DEBT).reduce((sum, a) => sum + a.amount, 0);
   const subtotalDebt = filteredAssets.filter(a => a.type === AssetType.DEBT).reduce((sum, a) => sum + a.amount, 0);
   const subtotalNet = subtotalAssets - subtotalDebt;
 
   return (
-    <div className="bg-white border border-[#EDE4D6] rounded-2xl overflow-hidden max-h-[600px] flex flex-col">
+    <div className="bg-white border border-[#EDE4D6] rounded-2xl overflow-hidden max-h-[calc(100vh-230px)] min-h-[360px] flex flex-col">
          {filteredAssets.length > 0 && (
              <div className="grid grid-cols-3 gap-2 p-3 border-b border-[#EDE4D6] bg-[#FBF7F0] shrink-0">
                  {subtotalAssets > 0 ? (
@@ -70,11 +88,11 @@ export const AssetList: React.FC<AssetListProps> = ({
             {/* 統一標記：不分桌面/手機 */}
             <div className="sticky top-0 z-10 flex items-center gap-2 bg-[#FBF7F0]/95 backdrop-blur-sm px-3 py-2 border-b border-[#EDE4D6] text-xs text-[#A69B87] uppercase tracking-wider font-medium">
                 <div className="flex-1 pl-10">資產名稱</div>
-                <div className="w-24 flex-shrink-0 text-right pr-2">金額</div>
+                <div className="w-32 sm:w-40 flex-shrink-0 text-right pr-2">金額</div>
                 <div className="w-20 flex-shrink-0 text-center">操作</div>
             </div>
             <div className="divide-y divide-[#F3ECDF]">
-                {filteredAssets.map(asset => {
+                {sortedAssets.map(asset => {
                     const daysOld = calculateDaysSinceUpdate(asset.lastUpdated);
                     const isStale = daysOld > 14;
                     const warmColor = ASSET_TYPE_WARM_COLORS[asset.type] || ASSET_TYPE_WARM_COLORS.OTHER;
@@ -96,7 +114,7 @@ export const AssetList: React.FC<AssetListProps> = ({
                                 </div>
                                 {hasProgress && <DebtProgressBar asset={asset} className="mt-1" />}
                             </div>
-                            <div className="w-24 flex-shrink-0 text-right">
+                            <div className="w-32 sm:w-40 flex-shrink-0 text-right">
                                 <AssetAmountCell asset={asset} />
                             </div>
                             <div className="w-20 flex-shrink-0">
@@ -148,12 +166,20 @@ const AssetAmountCell: React.FC<{ asset: Asset }> = ({ asset }) => {
 
   const investBadge = (asset.type === AssetType.STOCK || asset.type === AssetType.FUND) && asset.avgCost && asset.shares
     ? (() => {
-        const totalCost = asset.avgCost! * asset.shares!;
-        const unrealized = asset.amount - totalCost;
-        const roi = totalCost > 0 ? (unrealized / totalCost) * 100 : 0;
+        let unrealized: number;
+        let roi: number;
+        if (asset.type === AssetType.STOCK) {
+          const perf = calculateStockPerformance(asset);
+          unrealized = perf.netProfit;
+          roi = perf.roi;
+        } else {
+          const totalCost = asset.avgCost! * asset.shares!;
+          unrealized = asset.amount - totalCost;
+          roi = totalCost > 0 ? (unrealized / totalCost) * 100 : 0;
+        }
         const isProfit = unrealized >= 0;
         return (
-          <span className={`text-[10px] px-1.5 py-0.5 rounded tabular-nums font-bold ${isProfit ? 'bg-[#FBEAEA] text-[#C4523A]' : 'bg-[#EAF1EC] text-[#6B9080]'}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded tabular-nums font-bold whitespace-nowrap ${isProfit ? 'bg-[#FBEAEA] text-[#C4523A]' : 'bg-[#EAF1EC] text-[#6B9080]'}`}>
             {isProfit ? '+$' : '-$'}{Math.abs(unrealized).toLocaleString(undefined, { maximumFractionDigits: 0 })} ({isProfit ? '+' : ''}{roi.toFixed(1)}%)
           </span>
         );
@@ -163,7 +189,7 @@ const AssetAmountCell: React.FC<{ asset: Asset }> = ({ asset }) => {
   return (
     <div>
       <span className={`tabular-nums font-bold leading-none text-sm whitespace-nowrap ${amountColor}`}>
-        {asset.type === AssetType.DEBT ? '-' : ''}${asset.amount.toLocaleString()}
+        {asset.type === AssetType.DEBT ? '-' : ''}${Math.round(asset.amount).toLocaleString()}
       </span>
       {investBadge && <div className="mt-1 flex justify-end">{investBadge}</div>}
     </div>

@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { ArrowUpCircle, ArrowDownCircle, CheckCircle2, Search, Pencil, Trash2, Coins } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ArrowUpCircle, ArrowDownCircle, CheckCircle2, Search, Pencil, Trash2, Coins, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Transaction } from '../../types';
 
 interface TransactionListProps {
@@ -9,7 +9,20 @@ interface TransactionListProps {
   onEdit: (t: Transaction) => void;
 }
 
+const PAGE_SIZE = 50;
+
 export const TransactionList: React.FC<TransactionListProps> = ({ transactions, onDelete, onEdit }) => {
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [transactions]);
+
+  const totalPages = Math.max(1, Math.ceil(transactions.length / PAGE_SIZE));
+  const pagedTransactions = useMemo(
+    () => transactions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [transactions, page]
+  );
 
   const getIcon = (type: Transaction['type']) => {
       switch(type) {
@@ -44,7 +57,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
 
 
   return (
-    <div className="max-h-[600px] flex flex-col">
+    <div className="max-h-[calc(100vh-260px)] min-h-[360px] flex flex-col">
       <h3 className="sticky top-0 z-20 bg-[#FBF7F0] py-3 text-xs font-bold text-[#8A7A63] uppercase tracking-wider flex items-center gap-2 border-b border-[#EDE4D6] px-3">
           交易歷史
           <span className="bg-white text-[#A69B87] px-2 py-0.5 rounded-full text-[10px] border border-[#EDE4D6]">{transactions.length}</span>
@@ -58,7 +71,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
       </div>
 
       <div className="overflow-y-auto flex-1 space-y-2 px-1 pt-1">
-          {transactions.map(t => (
+          {pagedTransactions.map(t => (
           <div key={t.id} className="bg-white border border-[#EDE4D6] p-3 rounded-xl flex items-center group hover:border-[#C4A98A] transition-all">
               <div className="flex-1 flex items-center gap-2 min-w-0">
                   {getIcon(t.type)}
@@ -81,10 +94,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
 
               <div className="w-20 flex-shrink-0">
                   <div className="flex items-center justify-center gap-2">
-                    <button onClick={() => onEdit(t)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#C4523A] transition-all" title="編輯">
+                    <button onClick={() => onEdit(t)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#C4523A] transition-all" title="編輯" aria-label={`編輯 ${t.item}`}>
                         <Pencil size={15}/>
                     </button>
-                    <button onClick={() => onDelete(t.id)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all" title="刪除">
+                    <button onClick={() => onDelete(t.id)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all" title="刪除" aria-label={`刪除 ${t.item}`}>
                         <Trash2 size={15}/>
                     </button>
                   </div>
@@ -99,6 +112,29 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
               </div>
           )}
         </div>
+      {transactions.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between px-3 py-2.5 border-t border-[#EDE4D6] bg-[#FBF7F0] text-xs text-[#A69B87] shrink-0">
+          <span>共 {transactions.length} 筆，第 {page} / {totalPages} 頁</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              aria-label="上一頁"
+              className="p-1.5 rounded-lg border border-[#EDE4D6] text-[#A69B87] hover:text-[#3D3428] hover:border-[#C4A98A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft size={14}/>
+            </button>
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              aria-label="下一頁"
+              className="p-1.5 rounded-lg border border-[#EDE4D6] text-[#A69B87] hover:text-[#3D3428] hover:border-[#C4A98A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronRight size={14}/>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

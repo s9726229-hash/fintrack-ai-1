@@ -1,7 +1,6 @@
 
 
 import React, { useState, useMemo } from 'react';
-import ReactMarkdown from 'react-markdown';
 import { Button, Modal, Input, Select } from '../components/ui';
 import { RecurringItem } from '../types';
 import { 
@@ -230,6 +229,8 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                         </div>
                         <button
                            onClick={() => onDelete(item.id)}
+                           aria-label={`刪除 ${item.name}`}
+                           title="刪除"
                            className="p-1 md:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all shrink-0"
                         >
                            <Trash2 size={15} className="md:hidden"/>

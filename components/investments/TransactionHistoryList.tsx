@@ -188,6 +188,7 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                         <button
                             onClick={() => setPage(p => Math.max(1, p - 1))}
                             disabled={page <= 1}
+                            aria-label="上一頁"
                             className="p-1.5 rounded-lg border border-[#EDE4D6] text-[#A69B87] hover:text-[#3D3428] hover:border-[#C4A98A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                         >
                             <ChevronLeft size={14}/>
@@ -195,6 +196,7 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                         <button
                             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                             disabled={page >= totalPages}
+                            aria-label="下一頁"
                             className="p-1.5 rounded-lg border border-[#EDE4D6] text-[#A69B87] hover:text-[#3D3428] hover:border-[#C4A98A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                         >
                             <ChevronRight size={14}/>

@@ -1,6 +1,6 @@
 import { isRecurringActive } from '../services/recurringSchedule';
 import { BackupStatusPanel } from '../components/BackupStatusPanel';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Card, Button, Input, Select } from '../components/ui';
 import { Asset, Transaction, AssetType, RecurringItem, BudgetConfig, ViewState, StockSnapshot, StockTransaction } from '../types';
 import {
@@ -272,10 +272,42 @@ export const Dashboard: React.FC<DashboardProps> = ({
       });
   }, [transactions, stockTransactions, currentMonth, currentYear, expenseCategories]);
 
+  // 計算單月尚未被記帳支出涵蓋的貸款預估金額，避免「固定收支已入帳的房貸/信貸」與「資產負債推算月付」雙重扣款
+  const estimateUnrecordedDebtPayments = useCallback((
+      debts: Asset[],
+      monthExpenseTxs: Transaction[],
+      year: number,
+      month: number
+  ): number => {
+      let scheduledDebtPayments = 0;
+      const midOfMonth = new Date(year, month, 15);
+      debts.forEach(debt => {
+          if (debt.startDate) {
+              const start = new Date(debt.startDate);
+              if (start.getFullYear() < year || (start.getFullYear() === year && start.getMonth() <= month)) {
+                  scheduledDebtPayments += Math.round(calculateMonthlyPaymentAt(debt, midOfMonth));
+              }
+          } else {
+              scheduledDebtPayments += Math.round(calculateMonthlyPaymentAt(debt, midOfMonth));
+          }
+      });
+      if (scheduledDebtPayments <= 0) return 0;
+
+      const debtBaseNames = debts
+          .map(d => (d.name || '').replace(/[（(][^）)]*[）)]/g, '').trim())
+          .filter(Boolean);
+      const recordedDebtExpense = monthExpenseTxs
+          .filter(t => t.category === '還款' || debtBaseNames.some(base => t.item.includes(base)))
+          .reduce((sum, t) => sum + t.amount, 0);
+
+      return Math.max(0, scheduledDebtPayments - recordedDebtExpense);
+  }, []);
+
   // 1.5 Historical Monthly Net Income
   const historicalMonthlyIncomeData = useMemo(() => {
       const data = [];
       const numMonths = 6; // Last 6 months
+      const debts = assets.filter(a => a.type === AssetType.DEBT);
       for (let i = numMonths - 1; i >= 0; i--) {
           const targetDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
           const year = targetDate.getFullYear();
@@ -288,7 +320,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               return d.getFullYear() === year && d.getMonth() === month;
           });
           const income = monthTxs.filter(t => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
-          const expense = monthTxs.filter(t => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
+          const monthExpenseTxs = monthTxs.filter(t => t.type === 'EXPENSE');
+          const expense = monthExpenseTxs.reduce((s, t) => s + t.amount, 0);
 
           // Stock income
           const dividend = monthTxs.filter(t => t.type === 'DIVIDEND').reduce((s, t) => s + t.amount, 0);
@@ -300,20 +333,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           const stockProfit = monthStockTxs.reduce((s, t) => s + (t.realizedProfit || 0), 0);
           const stockIncome = dividend + stockProfit;
 
-          // Debt payments for this month
-          let debtPayments = 0;
-          const midOfMonth = new Date(year, month, 15);
-          assets.filter(a => a.type === AssetType.DEBT).forEach(debt => {
-              if (debt.startDate) {
-                  const start = new Date(debt.startDate);
-                  if (start.getFullYear() < year || (start.getFullYear() === year && start.getMonth() <= month)) {
-                      debtPayments += Math.round(calculateMonthlyPaymentAt(debt, midOfMonth));
-                  }
-              } else {
-                  debtPayments += Math.round(calculateMonthlyPaymentAt(debt, midOfMonth));
-              }
-          });
-
+          const debtPayments = estimateUnrecordedDebtPayments(debts, monthExpenseTxs, year, month);
           const totalExpense = expense + debtPayments;
           const netIncome = income + stockIncome - totalExpense;
 
@@ -327,12 +347,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
           });
       }
       return data;
-  }, [transactions, stockTransactions, assets, now]);
+  }, [transactions, stockTransactions, assets, now, estimateUnrecordedDebtPayments]);
 
   // 1.6 Historical Annual Net Income
   const historicalAnnualIncomeData = useMemo(() => {
       const data = [];
       const numYears = 3; // Last 3 years
+      const debts = assets.filter(a => a.type === AssetType.DEBT);
       for (let i = numYears - 1; i >= 0; i--) {
           const year = now.getFullYear() - i;
           const yearStr = `${year}年`;
@@ -340,7 +361,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
           // Income & Expenses from transactions
           const yearTxs = transactions.filter(t => new Date(t.date).getFullYear() === year);
           const income = yearTxs.filter(t => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
-          const expense = yearTxs.filter(t => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
+          const yearExpenseTxs = yearTxs.filter(t => t.type === 'EXPENSE');
+          const expense = yearExpenseTxs.reduce((s, t) => s + t.amount, 0);
 
           // Stock income
           const dividend = yearTxs.filter(t => t.type === 'DIVIDEND').reduce((s, t) => s + t.amount, 0);
@@ -348,22 +370,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
           const stockProfit = yearStockTxs.reduce((s, t) => s + (t.realizedProfit || 0), 0);
           const stockIncome = dividend + stockProfit;
 
-          // Debt payments for this year
+          // 逐月計算尚未入帳的貸款預估，避免已記帳的固定還款重複扣除
           let debtPayments = 0;
-          assets.filter(a => a.type === AssetType.DEBT).forEach(debt => {
-              let startMonth: number;
-              if (debt.startDate) {
-                  const start = new Date(debt.startDate);
-                  startMonth = start.getFullYear() === year ? start.getMonth() : (start.getFullYear() < year ? 0 : 12);
-              } else {
-                  startMonth = 0;
-              }
-              const endMonth = now.getFullYear() === year ? now.getMonth() : 11;
-              // 逐月累加：每個月依當時是否在寬限期取實際應繳金額
-              for (let mo = startMonth; mo <= endMonth; mo++) {
-                  debtPayments += Math.round(calculateMonthlyPaymentAt(debt, new Date(year, mo, 15)));
-              }
-          });
+          const endMonth = now.getFullYear() === year ? now.getMonth() : 11;
+          for (let mo = 0; mo <= endMonth; mo++) {
+              const monthExpTxs = yearExpenseTxs.filter(t => new Date(t.date).getMonth() === mo);
+              debtPayments += estimateUnrecordedDebtPayments(debts, monthExpTxs, year, mo);
+          }
 
           const totalExpense = expense + debtPayments;
           const netIncome = income + stockIncome - totalExpense;
@@ -378,7 +391,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           });
       }
       return data;
-  }, [transactions, stockTransactions, assets, now]);
+  }, [transactions, stockTransactions, assets, now, estimateUnrecordedDebtPayments]);
 
   // 2. All Debts Overview with Grace Period
   const allDebtPayments = useMemo(() => {
@@ -525,23 +538,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
       })).sort((a, b) => a.monthsCovered - b.monthsCovered);
 
       // 多還本金回饋：固定收支項目金額 > 依利率計算的最低應繳 → 正向提示。
-      // 名稱可能一對多（「房貸」同時符合房貸(本金)/房貸(保險)），同一個固定收支項目只配給金額最接近的那筆貸款。
-      const candidates = debts.flatMap(d => {
-          const rec = (recurring || []).filter(isRecurringActive).find(r =>
-              r.type === 'EXPENSE' && r.name && d.name && (d.name.includes(r.name) || r.name.includes(d.name))
-          );
-          if (!rec) return [];
+      // 若同一筆固定收支同時涵蓋多筆貸款（如「房貸 $20,000」涵蓋房貸(本金)+房貸(保險)），合併加總最低應繳再比較，避免高估多還本金。
+      const activeExpenseRecurring = (recurring || []).filter(r => isRecurringActive(r) && r.type === 'EXPENSE' && r.name);
+      const groupedByRec = new Map<string, { recMonthly: number; debtNames: string[]; totalMinPay: number }>();
+      debts.forEach(d => {
           const minPay = Math.round(calculateMonthlyPaymentAt(d, now));
-          if (minPay <= 0) return [];
+          if (minPay <= 0 || !d.name) return;
+          const rec = activeExpenseRecurring.find(r => d.name.includes(r.name) || r.name.includes(d.name));
+          if (!rec) return;
           const recMonthly = rec.frequency === 'YEARLY' ? Math.round(rec.amount / 12) : rec.amount;
-          return [{ debtName: d.name, recId: rec.id, diff: recMonthly - minPay, gap: Math.abs(recMonthly - minPay) }];
+          const existing = groupedByRec.get(rec.id) || { recMonthly, debtNames: [], totalMinPay: 0 };
+          existing.debtNames.push(d.name);
+          existing.totalMinPay += minPay;
+          groupedByRec.set(rec.id, existing);
       });
-      const bestByRec = new Map<string, typeof candidates[number]>();
-      candidates.forEach(c => {
-          const existing = bestByRec.get(c.recId);
-          if (!existing || c.gap < existing.gap) bestByRec.set(c.recId, c);
-      });
-      const overpayments = Array.from(bestByRec.values()).filter(c => c.diff > 0);
+      const overpayments = Array.from(groupedByRec.entries())
+          .map(([recId, group]) => ({
+              recId,
+              debtName: group.debtNames.join('、'),
+              diff: group.recMonthly - group.totalMinPay,
+          }))
+          .filter(c => c.diff > 0);
 
       return {
           fixedIncome, fixedExpense, fixedBalance,
@@ -769,7 +786,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
                 {monthlySummary.savingsRate !== null && (
                     <p className="hidden md:block text-xs text-[#A69B87] mt-3">
-                        儲蓄率 <span className={`tabular-nums font-bold ${monthlySummary.savingsRate >= 20 ? 'text-[#6B9080]' : monthlySummary.savingsRate >= 0 ? 'text-amber-600' : 'text-[#C4523A]'}`}>{monthlySummary.savingsRate.toFixed(1)}%</span>
+                        儲蓄率 <span className={`tabular-nums font-bold ${monthlySummary.savingsRate >= 20 ? 'text-[#C4523A]' : monthlySummary.savingsRate >= 0 ? 'text-amber-600' : 'text-[#6B9080]'}`}>{monthlySummary.savingsRate.toFixed(1)}%</span>
                     </p>
                 )}
             </>) : (
@@ -1032,20 +1049,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                                       </div>
                                                       <div className="flex justify-between gap-4 mb-1">
                                                           <span className="text-[#A69B87]">股票收益</span>
-                                                          <span className="text-[#C4523A]">+${data.stockIncome.toLocaleString()}</span>
+                                                          <span className={data.stockIncome >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]'}>{data.stockIncome >= 0 ? '+' : '-'}${Math.abs(data.stockIncome).toLocaleString()}</span>
                                                       </div>
                                                       <div className="flex justify-between gap-4 mb-1">
                                                           <span className="text-[#A69B87]">一般支出</span>
                                                           <span className="text-[#6B9080]">-${data.expense.toLocaleString()}</span>
                                                       </div>
                                                       <div className="flex justify-between gap-4 mb-2">
-                                                          <span className="text-[#A69B87]">各項貸款預估</span>
-                                                          <span className="text-[#6B9080]">-${data.debtPayments.toLocaleString()}</span>
+                                                          <span className="text-[#A69B87]">未入帳貸款預估</span>
+                                                          <span className="text-[#6B9080]">{data.debtPayments > 0 ? `-$${data.debtPayments.toLocaleString()}` : '$0'}</span>
                                                       </div>
                                                       <div className="flex justify-between gap-4 pt-2 border-t border-[#EDE4D6] font-bold">
                                                           <span className="text-[#3D3428]">當月淨收益</span>
                                                           <span className={isPositive ? 'text-[#C4523A]' : 'text-[#6B9080]'}>
-                                                              {isPositive ? '+' : ''}${data.netIncome.toLocaleString()}
+                                                              {isPositive ? '+' : '-'}${Math.abs(data.netIncome).toLocaleString()}
                                                           </span>
                                                       </div>
                                                   </div>
@@ -1082,20 +1099,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                                       </div>
                                                       <div className="flex justify-between gap-4 mb-1">
                                                           <span className="text-[#A69B87]">股票收益</span>
-                                                          <span className="text-[#C4523A]">+${data.stockIncome.toLocaleString()}</span>
+                                                          <span className={data.stockIncome >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]'}>{data.stockIncome >= 0 ? '+' : '-'}${Math.abs(data.stockIncome).toLocaleString()}</span>
                                                       </div>
                                                       <div className="flex justify-between gap-4 mb-1">
                                                           <span className="text-[#A69B87]">一般支出</span>
                                                           <span className="text-[#6B9080]">-${data.expense.toLocaleString()}</span>
                                                       </div>
                                                       <div className="flex justify-between gap-4 mb-2">
-                                                          <span className="text-[#A69B87]">各項貸款預估</span>
-                                                          <span className="text-[#6B9080]">-${data.debtPayments.toLocaleString()}</span>
+                                                          <span className="text-[#A69B87]">未入帳貸款預估</span>
+                                                          <span className="text-[#6B9080]">{data.debtPayments > 0 ? `-$${data.debtPayments.toLocaleString()}` : '$0'}</span>
                                                       </div>
                                                       <div className="flex justify-between gap-4 pt-2 border-t border-[#EDE4D6] font-bold">
                                                           <span className="text-[#3D3428]">年度淨收益</span>
                                                           <span className={isPositive ? 'text-[#C4523A]' : 'text-[#6B9080]'}>
-                                                              {isPositive ? '+' : ''}${data.netIncome.toLocaleString()}
+                                                              {isPositive ? '+' : '-'}${Math.abs(data.netIncome).toLocaleString()}
                                                           </span>
                                                       </div>
                                                   </div>
@@ -1140,11 +1157,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
             icon={<Target size={18}/>}
             accentClass="text-amber-400"
             defaultOpen={false}
-            subtitle={`${currentMonth + 1} 月 · ${budgetProgressData.filter(b => b.percentage >= 100).length} 項已超支`}
+            subtitle={`${currentMonth + 1} 月 · ${budgetProgressData.filter(b => b.percentage > 100).length} 項已超支`}
         >
             <div className="space-y-3">
                 {budgetProgressData.map(b => {
-                    const over = b.percentage >= 100;
+                    const over = b.percentage > 100;
                     const warn = b.percentage >= 80 && !over;
                     return (
                         <div key={b.name}>

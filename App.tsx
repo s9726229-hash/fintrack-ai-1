@@ -9,7 +9,7 @@ import { Settings } from './views/Settings';
 import { GuideView } from './views/Guide';
 import { Budget } from './views/Budget';
 import { Investments } from './views/Investments';
-import { ViewState, Asset, Transaction, RecurringItem, AssetType, BudgetConfig, ApiKeyStatus, StockSnapshot, StockTransaction, Currency, DividendEvent } from './types';
+import { ViewState, Asset, Transaction, RecurringItem, AssetType, BudgetConfig, StockSnapshot, StockTransaction, Currency, DividendEvent } from './types';
 import * as storage from './services/storage';
 import { calculateLoanBalance } from './services/finance';
 import { CheckCircle2, X } from 'lucide-react';

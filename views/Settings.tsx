@@ -293,7 +293,7 @@ export const Settings: React.FC<SettingsProps> = ({
                       <Input theme="warm" type="password" value={finmindToken} onChange={(e) => setFinmindToken(e.target.value)} placeholder="輸入 FinMind Token" className="text-sm" />
                       <Button theme="warm" onClick={handleSaveFinMindToken} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
-                                      <p className="text-xs text-[#A69B87] mt-2">用於取得外資、投信等籌碼資料。若不輸入預設使用免費 Token 額度 (每小時 300 次)</p>
+                                      <p className="text-xs text-[#A69B87] mt-2">用於取得台股日線收盤價、股票名稱與官方股利資料。若不輸入預設使用免費額度 (每小時 300 次)</p>
                     {apiUsage && (
                         <div className="mt-4 p-3 bg-white rounded-lg border border-[#EDE4D6]">
                             <h4 className="text-sm font-bold text-[#3D3428] mb-2">API 使用量 (每小時重置)</h4>
@@ -319,7 +319,7 @@ export const Settings: React.FC<SettingsProps> = ({
                 <Button theme="warm" variant="secondary" className="w-full text-xs" as="div"><Upload size={16} className="mr-2"/> 匯入備份還原</Button>
             </div>
         </div>
-        <p className="mt-3 text-xs text-[#A69B87]">備份不包含 Gemini API Key 與 FinMind Token，換裝置後需重新設定。</p>
+        <p className="mt-3 text-xs text-[#A69B87]">備份不包含 FinMind Token 與本機設定，換裝置後需重新設定。</p>
         <div className="mt-6 pt-6 border-t border-[#EDE4D6]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-[10px] uppercase font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
       </Card>
 

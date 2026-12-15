@@ -1,12 +1,8 @@
-import { isRecurringActive } from '../services/recurringSchedule';
-
-
 import React, { useMemo, useState } from 'react';
 import { Transaction, BudgetConfig } from '../types';
 import { EXPENSE_CATEGORIES } from '../constants';
 import { Card, Button, Input, Modal } from '../components/ui';
 import { Target, AlertTriangle, Zap, Wallet, PlusCircle, TrendingUp, Info } from 'lucide-react';
-import { getRecurring, getAssets } from '../services/storage';
 
 interface BudgetProps {
   transactions: Transaction[];
@@ -18,8 +14,8 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState<string>('');
 
-  // 1. Calculate Monthly Spending per Category & Context for AI
-  const { categorySpend, totalBudgetLimit, trackedSpend, largeExpenses, financialContext, totalMonthExpense } = useMemo(() => {
+  // 1. Calculate Monthly Spending per Category
+  const { categorySpend, totalBudgetLimit, trackedSpend, largeExpenses, totalMonthExpense } = useMemo(() => {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     
@@ -63,18 +59,6 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
         .sort((a, b) => b.amount - a.amount)
         .slice(0, 5);
 
-    // Financial Context for Simulator
-    const assets = getAssets();
-    const recurring = getRecurring().filter(isRecurringActive);
-    
-    let monthlyIncome = recurring.filter(r => r.type === 'INCOME').reduce((sum, r) => sum + (r.frequency === 'YEARLY' ? r.amount/12 : r.amount), 0);
-    monthlyIncome += 5000; // Baseline buffer
-
-    const monthlyFixedExpenses = recurring.filter(r => r.type === 'EXPENSE').reduce((sum, r) => sum + (r.frequency === 'YEARLY' ? r.amount/12 : r.amount), 0);
-    
-    const currentCash = assets.filter(a => a.type === 'CASH').reduce((sum, a) => sum + a.amount, 0);
-    const netWorth = assets.reduce((sum, a) => a.type === 'DEBT' ? sum - a.amount : sum + a.amount, 0);
-
     const totalMonthExpense = Object.values(catSpend).reduce((sum, v) => sum + v, 0);
 
     return {
@@ -82,7 +66,6 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
         totalBudgetLimit: totalLimitSum,
         trackedSpend: trackedSpendSum,
         largeExpenses: large,
-        financialContext: { monthlyIncome, monthlyFixedExpenses, currentCash, netWorth },
         totalMonthExpense
     };
   }, [transactions, budgets]);
@@ -115,8 +98,13 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
   if (totalPercent > 80) totalStatusColor = 'bg-amber-500';
   if (totalPercent > 100) totalStatusColor = 'bg-[#B45B45]';
 
-  // Logic 2: Filter Categories (Remove '投資'/'還款' — 不可控支出不納入預算監控)
-  const DISPLAY_CATEGORIES = EXPENSE_CATEGORIES.filter(c => c !== '投資' && c !== '還款');
+  // Logic 2: 標準類別（排除投資/還款）+ 任何已設定預算的自訂／舊版類別，避免總預算分母與下方卡片對不上
+  const standardCategories = EXPENSE_CATEGORIES.filter(c => c !== '投資' && c !== '還款');
+  const standardSet = new Set(standardCategories);
+  const extraBudgetCategories = budgets
+    .filter(b => b.limit > 0 && !standardSet.has(b.category))
+    .map(b => b.category);
+  const DISPLAY_CATEGORIES = [...standardCategories, ...extraBudgetCategories];
 
   return (
     <div className="space-y-6 animate-fade-in md:p-6">
@@ -166,7 +154,7 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
               </div>
           )}
           <h3 className="text-sm font-bold text-[#A69B87] mb-3 flex items-center gap-2">
-              <Zap size={16} className="text-amber-600"/> 各類別預算監控 (排除投資/還款)
+              <Zap size={16} className="text-amber-600"/> 各類別預算監控
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-4">
               {DISPLAY_CATEGORIES.map(cat => {
@@ -177,13 +165,19 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
                   let barColor = 'bg-[#6B9080]';
                   if (percent > 80) barColor = 'bg-amber-500';
                   if (percent > 100) barColor = 'bg-[#B45B45]';
+                  const isCustomCategory = !standardSet.has(cat);
 
                   const isHighlightedOther = cat === '其他' && isOtherRatioHigh;
                   return (
                       <div key={cat} className={`bg-white p-2.5 md:p-4 rounded-xl relative overflow-hidden group transition-colors ${isHighlightedOther ? 'border-2 border-amber-500/50' : 'border border-[#EDE4D6] hover:border-[#C4A98A]'}`}>
                           <div className="flex justify-between items-start gap-1 mb-2 relative z-10">
                               <div className="min-w-0">
-                                  <h4 className="font-bold text-[#3D3428] text-sm md:text-base truncate">{cat}</h4>
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                      <h4 className="font-bold text-[#3D3428] text-sm md:text-base truncate">{cat}</h4>
+                                      {isCustomCategory && (
+                                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#FBF7F0] text-[#8A7A63] border border-[#EDE4D6] shrink-0">自訂</span>
+                                      )}
+                                  </div>
                                   <p className="text-[10px] md:text-xs text-[#A69B87] mt-0.5 truncate">已支出: ${spent.toLocaleString()}</p>
                               </div>
                               <div className="text-right shrink-0">
@@ -225,9 +219,9 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
       <div className="pt-4 border-t border-[#EDE4D6]">
 
           {/* 3.1 Large Expense Radar */}
-          <Card theme="warm" className="border-[#6B9080]/30 h-full max-w-2xl">
+          <Card theme="warm" className="border-[#6B9080]/30 h-full">
               <h3 className="text-sm font-bold text-[#6B9080] mb-4 flex items-center gap-2">
-                  <TrendingUp size={16}/> 異常大額支出雷達
+                  <TrendingUp size={16}/> 異常大額支出雷達（近 30 天）
               </h3>
               <div className="flex items-center gap-2 mb-3 bg-[#EAF1EC] p-2 rounded text-[10px] text-[#6B9080] border border-[#6B9080]/20">
                   <AlertTriangle size={12}/>
@@ -273,6 +267,19 @@ export const Budget: React.FC<BudgetProps> = ({ transactions, budgets, onUpdateB
               </div>
               <div className="flex gap-2 pt-2">
                   <Button theme="warm" variant="secondary" onClick={() => setEditingCategory(null)} className="flex-1">取消</Button>
+                  {editingCategory && budgets.some(b => b.category === editingCategory && b.limit > 0) && (
+                      <Button
+                          theme="warm"
+                          variant="danger"
+                          onClick={() => {
+                              onUpdateBudgets(budgets.filter(b => b.category !== editingCategory));
+                              setEditingCategory(null);
+                          }}
+                          className="shrink-0"
+                      >
+                          移除預算
+                      </Button>
+                  )}
                   <Button theme="warm" onClick={() => editingCategory && handleSetBudget(editingCategory)} className="flex-1">確認設定</Button>
               </div>
           </div>

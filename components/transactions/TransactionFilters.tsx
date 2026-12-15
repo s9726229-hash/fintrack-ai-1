@@ -51,11 +51,13 @@ interface TransactionFiltersProps {
   filter: string;
   setFilter: (val: string) => void;
   dateRangeLabel: string;
+  placeholder?: string;
 }
 
 export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
   filter, setFilter,
   dateRangeLabel,
+  placeholder = '搜尋交易項目、分類...',
 }) => {
   return (
     <div className="space-y-2">
@@ -65,7 +67,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
               </div>
               <Input
                  theme="warm"
-                 placeholder="搜尋交易項目、分類..."
+                 placeholder={placeholder}
                  className="pl-9 h-10 text-sm w-full"
                  value={filter}
                  onChange={e => setFilter(e.target.value)}

@@ -80,13 +80,14 @@ export const Investments: React.FC<InvestmentsProps> = ({
     }, [inventory]);
 
     const { stats, allocationData, dividendStats } = useMemo(() => {
-        let totalMarketValue = 0, totalCost = 0, estimatedAnnualDividend = 0;
+        let totalMarketValue = 0, totalCost = 0, totalPL = 0, estimatedAnnualDividend = 0;
         const allocation: { name: string; value: number; roi: number; }[] = [];
         
         inventory.forEach(stock => {
             const performance = calculateStockPerformance(stock, transactions);
             totalMarketValue += performance.marketValue;
             totalCost += performance.totalCost;
+            totalPL += performance.netProfit;
             allocation.push({ name: stock.symbol || 'N/A', value: performance.marketValue, roi: performance.roi });
             if (stock.shares && stock.dividendPerShare) {
                 estimatedAnnualDividend += stock.shares * stock.dividendPerShare;
@@ -98,7 +99,6 @@ export const Investments: React.FC<InvestmentsProps> = ({
             .filter(t => t.type === 'DIVIDEND' && new Date(t.date).getFullYear() === currentYear)
             .reduce((sum, t) => sum + t.amount, 0);
 
-        const totalPL = totalMarketValue - totalCost;
         return {
             stats: { totalMarketValue, totalPL, totalPLPercent: totalCost > 0 ? (totalPL / totalCost) * 100 : 0 },
             allocationData: allocation,
@@ -280,7 +280,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
                         </Button>
                     )}
                     {activeTab === 'DIVIDEND' && (
-                        <Button onClick={() => onUpdateDividends(null)} variant="secondary" disabled={isEnriching} loading={enrichStatus.dividend.isUpdating} className="h-8 text-xs bg-amber-500/10 text-amber-300 border-amber-500/20 hover:bg-amber-500/20">
+                        <Button onClick={() => onUpdateDividends(null)} theme="warm" variant="secondary" disabled={isEnriching} loading={enrichStatus.dividend.isUpdating} className="h-8 text-xs">
                             {!enrichStatus.dividend.isUpdating && <Landmark size={14}/>}
                             {enrichStatus.dividend.isUpdating ? `更新中...(${enrichStatus.dividend.progress.current}/${enrichStatus.dividend.progress.total})` : '更新股息資料'}
                         </Button>
@@ -376,7 +376,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
                                     onClick={handleGenerateDividendTransactions}
                                     disabled={enrichStatus.dividend.isUpdating || pendingDividendEvents.every(e => uncheckedEventKeys.has(e.key))}
                                     title={enrichStatus.dividend.isUpdating ? '股息資料掃描中，請稍候再產生交易' : undefined}
-                                    className="h-8 text-xs bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                                    className="h-8 text-xs"
                                 >
                                     {enrichStatus.dividend.isUpdating ? '掃描中，請稍候...' : `產生 ${pendingDividendEvents.filter(e => !uncheckedEventKeys.has(e.key)).length} 筆股息交易（共 $${pendingDividendEvents.filter(e => !uncheckedEventKeys.has(e.key)).reduce((s, e) => s + e.amount, 0).toLocaleString()}）`}
                                 </Button>
@@ -392,7 +392,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
                                         />
                                         <div className="min-w-0 flex-1">
                                             <p className="font-bold text-[#3D3428] truncate">{e.name} <span className="text-xs text-[#A69B87] font-mono">{e.symbol}</span></p>
-                                            <p className="text-xs text-[#A69B87] font-mono">除息 {e.exDate}{e.paymentDate ? ` · 發放 ${e.paymentDate}` : ''} · {e.shares.toLocaleString()}股 × ${e.dividendPerShare}</p>
+                                            <p className="text-xs text-[#A69B87] font-mono">除息 {e.exDate}{e.paymentDate ? ` · 發放 ${e.paymentDate}` : ''} · {e.shares.toLocaleString()}股 × ${Number(e.dividendPerShare.toFixed(4))}</p>
                                         </div>
                                         <p className="font-mono font-bold text-[#C4523A] shrink-0">+${e.amount.toLocaleString()}</p>
                                     </label>
@@ -411,7 +411,10 @@ export const Investments: React.FC<InvestmentsProps> = ({
 
                    {dividendEventsByMonth.length > 0 && (
                         <div className="bg-[#FFFDF7] border border-[#EDE4D6] rounded-xl shadow-[0_1px_2px_rgba(60,50,30,0.05)] overflow-hidden">
-                            <div className="p-4 border-b border-[#EDE4D6]"><h3 className="text-sm font-bold text-[#3D3428] flex items-center gap-2"><Coins size={16} className="text-[#C4523A]"/> 股息紀錄（依除息月份）</h3></div>
+                            <div className="p-4 border-b border-[#EDE4D6] flex items-center justify-between flex-wrap gap-2">
+                                <h3 className="text-sm font-bold text-[#3D3428] flex items-center gap-2"><Coins size={16} className="text-[#C4523A]"/> 股息紀錄（依除息月份）</h3>
+                                <span className="text-[11px] text-[#A69B87]">列表依除息日持股試算；上方已領金額依實際入帳交易加總</span>
+                            </div>
                             <div className="max-h-[32rem] overflow-y-auto divide-y divide-[#EDE4D6]">
                                 {dividendEventsByMonth.map(group => (
                                     <div key={group.month}>
@@ -423,7 +426,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
                                             <div key={e.key} className="flex items-center gap-3 px-4 py-2.5 border-t border-[#EDE4D6]">
                                                 <div className="min-w-0 flex-1">
                                                     <p className="text-sm font-bold text-[#3D3428] truncate">{e.name} <span className="text-xs text-[#A69B87] font-mono">{e.symbol}</span></p>
-                                                    <p className="text-xs text-[#A69B87] font-mono">除息 {e.exDate}{e.paymentDate ? ` · 發放 ${e.paymentDate}` : ''} · {e.shares.toLocaleString()}股 × ${e.dividendPerShare}</p>
+                                                    <p className="text-xs text-[#A69B87] font-mono">除息 {e.exDate}{e.paymentDate ? ` · 發放 ${e.paymentDate}` : ''} · {e.shares.toLocaleString()}股 × ${Number(e.dividendPerShare.toFixed(4))}</p>
                                                 </div>
                                                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${e.recorded ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-50 text-amber-700'}`}>
                                                     {e.recorded ? '已入帳' : '待入帳'}
@@ -447,7 +450,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
                         onToggleRecurring={onToggleRecurringTransaction}
                         onBulkMarkRecurring={onBulkMarkRecurringTransactions}
                         timeRangeSlot={<TimeRangeTabs timeRange={timeRange} setTimeRange={setTimeRange} customStart={customStart} setCustomStart={setCustomStart} customEnd={customEnd} setCustomEnd={setCustomEnd} />}
-                        filterSlot={<TransactionFilters filter={filter} setFilter={setFilter} dateRangeLabel={dateRangeLabel} />}
+                        filterSlot={<TransactionFilters filter={filter} setFilter={setFilter} dateRangeLabel={dateRangeLabel} placeholder="搜尋股票代號或名稱..." />}
                     />
                 </div>
             )}

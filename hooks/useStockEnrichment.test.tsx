@@ -8,7 +8,6 @@ const stockMocks = vi.hoisted(() => ({
   enrichStockBasicInfo: vi.fn(),
   enrichStockDividendInfo: vi.fn(),
   fetchDividendEventsForSymbol: vi.fn(),
-  fetchMarketRegime: vi.fn(() => Promise.resolve(null)),
 }));
 
 vi.mock('../services/stock', () => stockMocks);
