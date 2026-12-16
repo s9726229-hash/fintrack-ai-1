@@ -13,6 +13,7 @@ import { ViewState, Asset, Transaction, RecurringItem, AssetType, BudgetConfig, 
 import * as storage from './services/storage';
 import { calculateLoanBalance } from './services/finance';
 import { applyCategoryMigration } from './services/categoryMigration';
+import { checkNasServerStatus } from './services/nasSync';
 import { CheckCircle2, X } from 'lucide-react';
 import { useAutoTasks } from './hooks/useAutoTasks';
 import { useStockEnrichment } from './hooks/useStockEnrichment';
@@ -52,6 +53,11 @@ export default function App() {
   const [dividendEvents, setDividendEvents] = useState<Record<string, DividendEvent[]>>({});
 
   const [toast, setToast] = useState<{message: string, count: number} | null>(null);
+
+  // Detect optional NAS Docker server capabilities (enables NAS Invos MCP proxy on phone & PC)
+  useEffect(() => {
+    void checkNasServerStatus();
+  }, []);
 
   // --- Refactored Hooks for Background Tasks ---
   // FIX: Destructure correct return values from the useStockEnrichment hook and derive the isEnrichingInBackground state.

@@ -1,11 +1,19 @@
 
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Input, Modal } from '../components/ui';
+import { Card, Button, Input, Modal, Select } from '../components/ui';
 import { clearAllData, downloadBackupFile, getGoogleClientId, saveGoogleClientId, getFeeDiscount, saveFeeDiscount, getInvosToken, saveInvosToken } from '../services/storage';
 import { initGapi, initGis, handleAuthClick, uploadToDrive, downloadFromDrive, getBackupMetadata, checkConnection } from '../services/googleDrive';
-import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent, Receipt, Copy } from 'lucide-react';
+import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent, Receipt, Copy, HardDrive } from 'lucide-react';
 import { fetchFinMindUsage } from '../services/stock';
 import { isInvosLocalProxyAvailable, listInvosTools, type InvosMcpInspectResult } from '../services/invosMcp';
+import {
+  checkNasServerStatus,
+  downloadBackupFromNas,
+  listNasBackups,
+  uploadBackupToNas,
+  type NasBackupEntry,
+  type NasServerStatus,
+} from '../services/nasSync';
 import { createBackupEnvelope, serializeBackup } from '../services/backup/export';
 import type { BackupPreview, ParsedBackup } from '../services/backup/model';
 import { parseBackupJson } from '../services/backup/parse';
@@ -41,7 +49,18 @@ export const Settings: React.FC<SettingsProps> = ({
   const [invosToken, setInvosToken] = useState('');
   const [isTestingInvos, setIsTestingInvos] = useState(false);
   const [invosInspectResult, setInvosInspectResult] = useState<InvosMcpInspectResult | null>(null);
-  const invosLocalAvailable = isInvosLocalProxyAvailable();
+  const [nasStatus, setNasStatus] = useState<NasServerStatus>({
+    available: false,
+    backupEnabled: false,
+    invosProxy: false,
+    authRequired: false,
+    latestBackup: null,
+  });
+  const [nasPin, setNasPin] = useState('');
+  const [nasBackups, setNasBackups] = useState<NasBackupEntry[]>([]);
+  const [selectedNasBackup, setSelectedNasBackup] = useState<string>('');
+  const [isNasLoading, setIsNasLoading] = useState(false);
+  const invosLocalAvailable = isInvosLocalProxyAvailable() || nasStatus.invosProxy;
   const [googleClientId, setGoogleClientId] = useState('');
   const [isDriveConnected, setIsDriveConnected] = useState(false);
   const [isDriveLoading, setIsDriveLoading] = useState(false);
@@ -60,6 +79,21 @@ export const Settings: React.FC<SettingsProps> = ({
         setGoogleClientId(storedClientId);
         autoInitDrive(storedClientId);
     }
+    void (async () => {
+      const status = await checkNasServerStatus();
+      setNasStatus(status);
+      if (status.available && !status.authRequired) {
+        try {
+          const list = await listNasBackups();
+          setNasBackups(list.backups);
+          if (list.latest) {
+            setNasStatus(prev => ({ ...prev, latestBackup: list.latest }));
+          }
+        } catch {
+          // ignore initial list error
+        }
+      }
+    })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -120,6 +154,52 @@ export const Settings: React.FC<SettingsProps> = ({
   const handleSaveInvosToken = () => {
       saveInvosToken(invosToken.trim());
       showNotify('success', '發票存摺 MCP 金鑰已儲存於本機。');
+  };
+
+  const handleRefreshNasBackups = async (overridePin?: string) => {
+      setIsNasLoading(true);
+      try {
+          const list = await listNasBackups(overridePin ?? nasPin);
+          setNasBackups(list.backups);
+          setNasStatus(prev => ({ ...prev, latestBackup: list.latest }));
+      } catch (e: any) {
+          showNotify('error', e?.message || '無法讀取 NAS 備份清單。');
+      } finally {
+          setIsNasLoading(false);
+      }
+  };
+
+  const handleBackupToNas = async () => {
+      setIsNasLoading(true);
+      try {
+          const serialized = serializeCurrentBackup();
+          const result = await uploadBackupToNas(serialized, nasPin);
+          recordBackup(localStorage, 'nasAt');
+          setNasStatus(prev => ({ ...prev, latestBackup: result.latest }));
+          try {
+              const list = await listNasBackups(nasPin);
+              setNasBackups(list.backups);
+          } catch {
+              // ignore secondary refresh error
+          }
+          showNotify('success', `已成功備份至 NAS（${result.filename}）！`);
+      } catch (e: any) {
+          showNotify('error', e?.message || '備份至 NAS 失敗，請稍後再試。');
+      } finally {
+          setIsNasLoading(false);
+      }
+  };
+
+  const handleRestoreFromNas = async () => {
+      setIsNasLoading(true);
+      try {
+          const raw = await downloadBackupFromNas(selectedNasBackup || undefined, nasPin);
+          prepareImport(raw);
+      } catch (e: any) {
+          showNotify('error', e?.message || '無法從 NAS 讀取備份檔案。');
+      } finally {
+          setIsNasLoading(false);
+      }
   };
 
   const handleTestInvosConnection = async () => {
@@ -353,10 +433,10 @@ export const Settings: React.FC<SettingsProps> = ({
               <div className="pt-4 border-t border-[#EDE4D6]">
                   <div className="flex items-center justify-between gap-2 mb-2">
                       <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
-                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機直連）
+                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機／NAS 直連）
                       </label>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
-                          {invosLocalAvailable ? '本機代理就緒' : '僅本機模式可用'}
+                          {nasStatus.invosProxy ? 'NAS 代理就緒' : invosLocalAvailable ? '本機代理就緒' : '僅本機／NAS 模式可用'}
                       </span>
                   </div>
                   <div className="flex gap-2">
@@ -364,7 +444,7 @@ export const Settings: React.FC<SettingsProps> = ({
                       <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
                   <p className="text-xs text-[#A69B87] mt-2">
-                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。僅透過本機 <code className="font-mono">npm run dev</code> 代理連線，金鑰只存於本機、不會寫入備份檔。
+                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。透過本機 <code className="font-mono">npm run dev</code> 或綠聯 NAS Docker 代理連線，金鑰只存於本機、不會寫入備份檔。
                   </p>
                   <div className="mt-3 flex items-center gap-2 flex-wrap">
                       <Button
@@ -396,6 +476,100 @@ export const Settings: React.FC<SettingsProps> = ({
               </div>
           </div>
       </Card>
+
+      {/* UGREEN NAS Self-Hosted Backup & Restore (auto-shown when running on NAS Docker) */}
+      {nasStatus.available && (
+        <Card>
+          <div className="flex justify-between items-start gap-2 mb-4">
+            <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
+              <span className="w-8 h-8 rounded-xl bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)] flex items-center justify-center">
+                <HardDrive size={15} />
+              </span>
+              NAS 備份與還原（綠聯 Docker）
+            </h3>
+            <span className="bg-[var(--loss-soft)] text-[var(--loss)] text-[10px] px-2.5 py-1 rounded-full border border-[var(--loss-border)] flex items-center gap-1.5 font-semibold shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--loss)]" />
+              NAS 已連線
+            </span>
+          </div>
+
+          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
+            <div className="text-xs text-[var(--text-secondary)] space-y-1">
+              <p>
+                直接讀寫綠聯 NAS 掛載資料夾（<code className="font-mono">/data/backups</code>），不含任何 API 憑證，並自動保留最近 30 份歷史快照。
+              </p>
+              <p className="tabular-nums text-[var(--text-muted)]">
+                NAS 最新備份：
+                {nasStatus.latestBackup
+                  ? `${new Date(nasStatus.latestBackup.updatedAt).toLocaleString('zh-TW')}（共保留 ${nasStatus.latestBackup.historyCount} 份快照）`
+                  : '尚無備份紀錄'}
+              </p>
+            </div>
+
+            {nasStatus.authRequired && (
+              <div className="flex gap-2">
+                <Input
+                  type="password"
+                  value={nasPin}
+                  onChange={e => setNasPin(e.target.value)}
+                  placeholder="輸入 FINTRACK_SYNC_PIN 同步密碼"
+                  className="text-xs"
+                />
+                <Button
+                  variant="secondary"
+                  onClick={() => handleRefreshNasBackups()}
+                  disabled={isNasLoading || !nasPin.trim()}
+                  className="shrink-0 text-xs"
+                >
+                  驗證並讀取清單
+                </Button>
+              </div>
+            )}
+
+            {nasBackups.length > 0 && (
+              <div>
+                <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                  選擇要還原的 NAS 備份版本
+                </label>
+                <Select
+                  aria-label="選擇 NAS 備份版本"
+                  value={selectedNasBackup}
+                  onChange={e => setSelectedNasBackup(e.target.value)}
+                  className="text-xs"
+                >
+                  <option value="">最新備份（latest.json）</option>
+                  {nasBackups.map(item => (
+                    <option key={item.filename} value={item.filename}>
+                      {new Date(item.updatedAt).toLocaleString('zh-TW')} · {(item.sizeBytes / 1024).toFixed(1)} KB
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Button
+                onClick={handleBackupToNas}
+                disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
+                loading={isNasLoading}
+                className="w-full"
+              >
+                <Upload size={15} />
+                <span>立即備份到 NAS</span>
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={handleRestoreFromNas}
+                disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
+                className="w-full"
+              >
+                <Download size={15} />
+                <span>從 NAS 預覽並還原</span>
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <h3 className="text-base font-semibold mb-4 flex items-center gap-2.5 text-[var(--text-primary)]">
@@ -452,50 +626,6 @@ export const Settings: React.FC<SettingsProps> = ({
                   </Button>
                   {isDriveConnected && (<><Button theme="warm" onClick={handleBackupToDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Upload size={18} className="mr-2"/> 雲端備份</Button><Button theme="warm" onClick={handleRestoreFromDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Cloud size={18} className="mr-2"/> 雲端還原</Button></>)}
               </div>
-              <div className="pt-4 border-t border-[#EDE4D6]">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                      <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
-                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機直連）
-                      </label>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
-                          {invosLocalAvailable ? '本機代理就緒' : '僅本機模式可用'}
-                      </span>
-                  </div>
-                  <div className="flex gap-2">
-                      <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
-                      <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
-                  </div>
-                  <p className="text-xs text-[#A69B87] mt-2">
-                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。僅透過本機 <code className="font-mono">npm run dev</code> 代理連線，金鑰只存於本機、不會寫入備份檔。
-                  </p>
-                  <div className="mt-3 flex items-center gap-2 flex-wrap">
-                      <Button
-                          theme="warm"
-                          variant="secondary"
-                          onClick={handleTestInvosConnection}
-                          disabled={!invosLocalAvailable || !invosToken.trim() || isTestingInvos}
-                          loading={isTestingInvos}
-                          className="h-8 text-xs"
-                      >
-                          測試連線並檢視工具規格
-                      </Button>
-                      {invosInspectResult && (
-                          <Button theme="warm" variant="secondary" onClick={handleCopyInvosSchema} className="h-8 text-xs">
-                              <Copy size={13} /> 複製工具規格
-                          </Button>
-                      )}
-                  </div>
-                  {invosInspectResult && (
-                      <div className="mt-3 p-3 bg-white rounded-lg border border-[#EDE4D6] space-y-2">
-                          <div className="text-xs font-bold text-[#6B9080]">
-                              已連線：{invosInspectResult.serverInfo?.name || 'invoice-mcp'}（{invosInspectResult.tools.length} 個工具，以下僅含規格、不含個人發票）
-                          </div>
-                          <pre className="text-[11px] font-mono text-[#3D3428] bg-[#FBF7F0] p-2.5 rounded border border-[#EDE4D6] overflow-x-auto max-h-56">
-                              {JSON.stringify(invosInspectResult, null, 2)}
-                          </pre>
-                      </div>
-                  )}
-              </div>
           </div>
       </Card>
 
@@ -518,50 +648,6 @@ export const Settings: React.FC<SettingsProps> = ({
                       <Button theme="warm" onClick={handleSaveFeeDiscount} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
                   <p className="text-xs text-[#A69B87] mt-2">請輸入您的券商折扣，例如 2.8 折請輸入 0.28。此設定將影響損益計算的準確性。</p>
-              </div>
-              <div className="pt-4 border-t border-[#EDE4D6]">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                      <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
-                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機直連）
-                      </label>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
-                          {invosLocalAvailable ? '本機代理就緒' : '僅本機模式可用'}
-                      </span>
-                  </div>
-                  <div className="flex gap-2">
-                      <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
-                      <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
-                  </div>
-                  <p className="text-xs text-[#A69B87] mt-2">
-                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。僅透過本機 <code className="font-mono">npm run dev</code> 代理連線，金鑰只存於本機、不會寫入備份檔。
-                  </p>
-                  <div className="mt-3 flex items-center gap-2 flex-wrap">
-                      <Button
-                          theme="warm"
-                          variant="secondary"
-                          onClick={handleTestInvosConnection}
-                          disabled={!invosLocalAvailable || !invosToken.trim() || isTestingInvos}
-                          loading={isTestingInvos}
-                          className="h-8 text-xs"
-                      >
-                          測試連線並檢視工具規格
-                      </Button>
-                      {invosInspectResult && (
-                          <Button theme="warm" variant="secondary" onClick={handleCopyInvosSchema} className="h-8 text-xs">
-                              <Copy size={13} /> 複製工具規格
-                          </Button>
-                      )}
-                  </div>
-                  {invosInspectResult && (
-                      <div className="mt-3 p-3 bg-white rounded-lg border border-[#EDE4D6] space-y-2">
-                          <div className="text-xs font-bold text-[#6B9080]">
-                              已連線：{invosInspectResult.serverInfo?.name || 'invoice-mcp'}（{invosInspectResult.tools.length} 個工具，以下僅含規格、不含個人發票）
-                          </div>
-                          <pre className="text-[11px] font-mono text-[#3D3428] bg-[#FBF7F0] p-2.5 rounded border border-[#EDE4D6] overflow-x-auto max-h-56">
-                              {JSON.stringify(invosInspectResult, null, 2)}
-                          </pre>
-                      </div>
-                  )}
               </div>
           </div>
       </Card>

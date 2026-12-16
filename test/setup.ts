@@ -15,5 +15,7 @@ export const ensureWebCrypto = () => {
 ensureWebCrypto();
 
 beforeEach(() => {
-  localStorage.clear();
+  if (typeof localStorage !== 'undefined') {
+    localStorage.clear();
+  }
 });

@@ -1,13 +1,13 @@
 import { DEVICE_STORAGE_KEYS } from '../../constants';
 
-export interface BackupStatus { exportedAt?: string; cloudAt?: string }
+export interface BackupStatus { exportedAt?: string; cloudAt?: string; nasAt?: string }
 const key = 'ft_backup_status';
 export function readBackupStatus(storage: Pick<Storage, 'getItem'>): BackupStatus {
   try {
     const value = JSON.parse(storage.getItem(key) || '{}');
     if (!value || typeof value !== 'object') return {};
     const result: BackupStatus = {};
-    for (const field of ['exportedAt', 'cloudAt'] as const) {
+    for (const field of ['exportedAt', 'cloudAt', 'nasAt'] as const) {
       if (typeof value[field] === 'string' && Number.isFinite(Date.parse(value[field]))) result[field] = value[field];
     }
     return result;

@@ -10,6 +10,7 @@ export function BackupStatusPanel({ compact = false, onOpenSettings }: { compact
     {!compact && <>
       <p>最近手動匯出：{status.exportedAt ? new Date(status.exportedAt).toLocaleString('zh-TW') : '尚無紀錄'}</p>
       <p>最近雲端備份成功：{status.cloudAt ? new Date(status.cloudAt).toLocaleString('zh-TW') : '尚無紀錄'}</p>
+      {status.nasAt && <p>最近 NAS 備份成功：{new Date(status.nasAt).toLocaleString('zh-TW')}</p>}
       <p className="text-xs mt-1">時間僅代表本裝置的操作紀錄，不代表目前資料已完整備份。匯出後請確認檔案確實保存在下載資料夾；不會自動上傳。</p>
     </>}
     {onOpenSettings && <button className="underline mt-2" onClick={onOpenSettings}>前往設定備份</button>}

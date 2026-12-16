@@ -1,0 +1,25 @@
+services:
+  fintrack-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fintrack-ai:local
+    container_name: fintrack-ai
+    restart: unless-stopped
+    ports:
+      # 預設使用 3080 埠，若與其他服務衝突可改為例如 "8088:3080"
+      - "3080:3080"
+    environment:
+      - TZ=Asia/Taipei
+      - PORT=3080
+      - FINTRACK_DATA_DIR=/data
+      # 自動保留的歷史備份快照數量（預設 30 份）
+      - MAX_BACKUPS=30
+      # 選用：若對外開放（例如 Cloudflare Tunnel），建議設定一組同步密碼；
+      # 僅區網或 Tailscale 使用可留空，免輸入密碼即可一鍵備份還原。
+      - FINTRACK_SYNC_PIN=
+    volumes:
+      # 備份 JSON 會實際儲存在 NAS 這個資料夾下的 backups/ 目錄
+      # 在綠聯 NAS（UGOS Pro）建議直接用專案相對路徑 ./nas-data:/data，
+      # 或改為絕對路徑例如 /volume1/docker/fintrack/data:/data
+      - ./nas-data:/data

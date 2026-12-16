@@ -1,0 +1,12 @@
+node_modules
+dist
+nas-data
+.git
+.github
+.worktrees
+.agents
+.claude
+.env
+.env.local
+*.log
+docs

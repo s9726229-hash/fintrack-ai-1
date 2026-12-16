@@ -43,7 +43,14 @@ interface McpToolCallResult {
   content?: Array<{ type?: string; text?: string }>;
 }
 
-export const isInvosLocalProxyAvailable = (): boolean => Boolean(import.meta.env?.DEV);
+let nasInvosProxyAvailable = false;
+
+export const setNasInvosProxyAvailable = (available: boolean): void => {
+  nasInvosProxyAvailable = available;
+};
+
+export const isInvosLocalProxyAvailable = (): boolean =>
+  Boolean(import.meta.env?.DEV) || nasInvosProxyAvailable;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

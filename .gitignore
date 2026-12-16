@@ -21,3 +21,6 @@ yarn-error.log*
 
 # Isolated feature worktrees
 .worktrees/
+
+# Local NAS Docker volume data
+/nas-data

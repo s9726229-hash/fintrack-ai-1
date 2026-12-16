@@ -1,4 +1,5 @@
 import type { PortableFinancialData } from './model';
+import { sha256Hex } from '../cryptoCompat';
 
 function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys);
@@ -14,9 +15,5 @@ function sortKeys(value: unknown): unknown {
 export async function sha256Snapshot(snapshot: PortableFinancialData): Promise<string> {
   const serialized = JSON.stringify(sortKeys(snapshot));
   const bytes = new TextEncoder().encode(serialized);
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
-
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
+  return sha256Hex(bytes);
 }
