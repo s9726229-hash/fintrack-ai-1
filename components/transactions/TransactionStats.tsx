@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Card } from '../ui';
-import { Wallet, TrendingUp, TrendingDown } from 'lucide-react';
+import { Wallet, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { formatMoney } from '../../services/format';
 
 interface TransactionStatsProps {
@@ -35,30 +35,36 @@ export const TransactionStats: React.FC<TransactionStatsProps> = ({ income, expe
 
       {/* Desktop: Expanded Cards */}
       <div className="hidden md:grid grid-cols-3 gap-4 mb-4">
-          <Card theme="warm" className="p-4">
-              <div className="flex justify-between items-start mb-2">
-                  <span className="text-[#A69B87] text-xs font-bold uppercase">總結餘 (Balance)</span>
-                  <Wallet size={16} className="text-[#C4523A]"/>
+          <Card className="p-4">
+              <div className="flex justify-between items-center mb-2">
+                  <span className="text-[var(--text-muted)] text-xs font-semibold uppercase tracking-wider">總結餘</span>
+                  <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+                    <Wallet size={14}/>
+                  </span>
               </div>
-              <div className={`text-2xl font-bold tabular-nums ${balance >= 0 ? 'text-[#3D3428]' : 'text-[#6B9080]'}`}>
+              <div className={`text-2xl font-bold tracking-tight tabular-nums ${balance >= 0 ? 'text-[var(--text-primary)]' : 'text-[var(--loss)]'}`}>
                   {formatMoney(balance)}
               </div>
           </Card>
-          <Card theme="warm" className="p-4">
-              <div className="flex justify-between items-start mb-2">
-                  <span className="text-[#C4523A]/80 text-xs font-bold uppercase">總收入 (Income)</span>
-                  <TrendingUp size={16} className="text-[#C4523A]"/>
+          <Card className="p-4">
+              <div className="flex justify-between items-center mb-2">
+                  <span className="text-[var(--text-muted)] text-xs font-semibold uppercase tracking-wider">總收入</span>
+                  <span className="w-7 h-7 rounded-lg bg-[var(--gain-soft)] text-[var(--gain)] border border-[var(--gain-border)] flex items-center justify-center">
+                    <ArrowUpRight size={14}/>
+                  </span>
               </div>
-              <div className="text-2xl font-bold text-[#C4523A] tabular-nums">
+              <div className="text-2xl font-bold tracking-tight text-[var(--gain)] tabular-nums">
                   +${income.toLocaleString()}
               </div>
           </Card>
-          <Card theme="warm" className="p-4">
-              <div className="flex justify-between items-start mb-2">
-                  <span className="text-[#6B9080]/80 text-xs font-bold uppercase">總支出 (Expense)</span>
-                  <TrendingDown size={16} className="text-[#6B9080]"/>
+          <Card className="p-4">
+              <div className="flex justify-between items-center mb-2">
+                  <span className="text-[var(--text-muted)] text-xs font-semibold uppercase tracking-wider">總支出</span>
+                  <span className="w-7 h-7 rounded-lg bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)] flex items-center justify-center">
+                    <ArrowDownLeft size={14}/>
+                  </span>
               </div>
-              <div className="text-2xl font-bold text-[#6B9080] tabular-nums">
+              <div className="text-2xl font-bold tracking-tight text-[var(--loss)] tabular-nums">
                   -${expense.toLocaleString()}
               </div>
           </Card>

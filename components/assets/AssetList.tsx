@@ -2,7 +2,7 @@
 import React from 'react';
 import { Asset, AssetType, Currency } from '../../types';
 import { ASSET_TYPE_WARM_COLORS, ASSET_TYPE_LABELS } from '../../constants';
-import { Edit2, Trash2, AlertCircle, Wallet, TrendingUp, Building2, Coins, CreditCard, MoreHorizontal } from 'lucide-react';
+import { Edit2, Trash2, AlertCircle, Wallet, TrendingUp, Landmark, Building2, Coins, CreditCard, MoreHorizontal } from 'lucide-react';
 import { formatMoney } from '../../services/format';
 import { calculateStockPerformance } from '../../services/stock';
 
@@ -17,7 +17,7 @@ interface AssetListProps {
 const ASSET_TYPE_ICONS: Record<string, React.ElementType> = {
   CASH: Wallet,
   STOCK: TrendingUp,
-  FUND: TrendingUp,
+  FUND: Landmark,
   REAL_ESTATE: Building2,
   CRYPTO: Coins,
   DEBT: CreditCard,
@@ -100,7 +100,10 @@ export const AssetList: React.FC<AssetListProps> = ({
                     const hasProgress = asset.type === AssetType.DEBT && !!asset.originalAmount && asset.originalAmount > 0;
                     return (
                         <div key={asset.id} className="flex items-center gap-2 p-3 hover:bg-[#FBF7F0] transition-colors group">
-                            <div className="p-2 rounded-full shrink-0" style={{ backgroundColor: warmColor.bg, color: warmColor.text }}>
+                            <div
+                              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+                              style={{ backgroundColor: warmColor.bg, color: warmColor.text, borderColor: warmColor.border || 'var(--border-subtle)' }}
+                            >
                                 <TypeIcon size={16}/>
                             </div>
                             <div className="min-w-0 flex-1">

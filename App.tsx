@@ -12,6 +12,7 @@ import { Investments } from './views/Investments';
 import { ViewState, Asset, Transaction, RecurringItem, AssetType, BudgetConfig, StockSnapshot, StockTransaction, Currency, DividendEvent } from './types';
 import * as storage from './services/storage';
 import { calculateLoanBalance } from './services/finance';
+import { applyCategoryMigration } from './services/categoryMigration';
 import { CheckCircle2, X } from 'lucide-react';
 import { useAutoTasks } from './hooks/useAutoTasks';
 import { useStockEnrichment } from './hooks/useStockEnrichment';
@@ -51,7 +52,6 @@ export default function App() {
   const [dividendEvents, setDividendEvents] = useState<Record<string, DividendEvent[]>>({});
 
   const [toast, setToast] = useState<{message: string, count: number} | null>(null);
-  const [transactionFilter, setTransactionFilter] = useState('');
 
   // --- Refactored Hooks for Background Tasks ---
   // FIX: Destructure correct return values from the useStockEnrichment hook and derive the isEnrichingInBackground state.
@@ -239,6 +239,33 @@ export default function App() {
       setToast({ message: '預算設定已更新', count: 1 });
       setTimeout(() => setToast(null), 3000);
   };
+
+  const handleMigrateCategories = (actions: Record<string, string>, mergeBudgetLimits: boolean) => {
+      const result = applyCategoryMigration({
+          budgets: storage.getBudgets(),
+          transactions: storage.getTransactions(),
+          recurring: storage.getRecurring(),
+          actions,
+          mergeBudgetLimits,
+      });
+
+      storage.saveBudgets(result.budgets);
+      storage.saveTransactions(result.transactions);
+      storage.saveRecurring(result.recurring);
+      setBudgets(result.budgets);
+      setTransactions(result.transactions);
+      setRecurring(result.recurring);
+
+      const parts: string[] = [];
+      if (result.summary.updatedBudgets > 0) parts.push(`${result.summary.updatedBudgets} 筆預算`);
+      if (result.summary.updatedTransactions > 0) parts.push(`${result.summary.updatedTransactions} 筆支出紀錄`);
+      if (result.summary.updatedRecurring > 0) parts.push(`${result.summary.updatedRecurring} 筆固定收支`);
+      setToast({
+          message: parts.length > 0 ? `已整理舊分類：同步更新 ${parts.join('、')}` : '已完成舊分類整理',
+          count: result.summary.migratedCategories,
+      });
+      setTimeout(() => setToast(null), 5000);
+  };
   
   const handleToggleRecurringTransaction = (id: string) => {
       const updatedTxs = stockTransactions.map(tx => tx.id === id ? { ...tx, isRecurring: !tx.isRecurring } : tx);
@@ -397,22 +424,17 @@ export default function App() {
           transactions={transactions} 
           recurring={recurring} 
           budgets={budgets}
-          stockHistory={stockHistory}
           stockTransactions={stockTransactions}
           onChangeView={setView}
           onAddTransaction={addTransaction}
-          onNavigateToTransactions={(filter) => {
-              setTransactionFilter(filter);
-              setView('TRANSACTIONS');
-          }}
       />}
-      {view === 'ASSETS' && <Assets assets={assets} onAdd={addAsset} onUpdate={updateAsset} onDelete={deleteAsset} />}
+      {view === 'ASSETS' && <Assets assets={assets} recurring={recurring} onAdd={addAsset} onUpdate={updateAsset} onDelete={deleteAsset} />}
       {/* FIX: Pass the correct props to the Investments component as per its definition in types.ts. */}
       <div className={view === 'INVESTMENTS' ? 'block' : 'hidden'}>
-        <Investments assets={assets} stockHistory={stockHistory} stockTransactions={stockTransactions} transactions={transactions} dividendEvents={dividendEvents} onAdd={addAsset} onUpdate={updateAsset} onUpdateMultiple={updateMultipleAssets} onDelete={deleteAsset} enrichStatus={enrichStatus} onUpdatePrices={handleUpdatePrices} onUpdateDividends={handleUpdateDividends} onImportTransactions={handleImportTransactions} onImportInventory={handleImportInventory} onToggleRecurringTransaction={handleToggleRecurringTransaction} onBulkMarkRecurringTransactions={handleBulkMarkRecurringTransactions} onAddDividendTransactions={addBatchTransactions} onMarkDividendEventsRecorded={handleMarkDividendEventsRecorded} isActiveView={view === 'INVESTMENTS'} />
+        <Investments assets={assets} stockTransactions={stockTransactions} transactions={transactions} dividendEvents={dividendEvents} onAdd={addAsset} onUpdate={updateAsset} onDelete={deleteAsset} enrichStatus={enrichStatus} onUpdatePrices={handleUpdatePrices} onUpdateDividends={handleUpdateDividends} onImportTransactions={handleImportTransactions} onImportInventory={handleImportInventory} onToggleRecurringTransaction={handleToggleRecurringTransaction} onBulkMarkRecurringTransactions={handleBulkMarkRecurringTransactions} onAddDividendTransactions={addBatchTransactions} onMarkDividendEventsRecorded={handleMarkDividendEventsRecorded} />
       </div>
-      {view === 'TRANSACTIONS' && <Transactions transactions={transactions} onAdd={addTransaction} onUpdate={updateTransaction} onDelete={deleteTransaction} initialFilter={transactionFilter} />}
-      {view === 'BUDGET' && <Budget transactions={transactions} budgets={budgets} onUpdateBudgets={updateBudgets} />}
+      {view === 'TRANSACTIONS' && <Transactions transactions={transactions} onAdd={addTransaction} onUpdate={updateTransaction} onDelete={deleteTransaction} />}
+      {view === 'BUDGET' && <Budget transactions={transactions} recurring={recurring} budgets={budgets} onUpdateBudgets={updateBudgets} onMigrateCategories={handleMigrateCategories} />}
       {view === 'RECURRING' && <Recurring items={recurring} executedLog={recurringExecuted} onAdd={addRecurring} onUpdate={updateRecurring} onDelete={deleteRecurring} onExecute={() => {}} />}
       {view === 'GUIDE' && <GuideView />}
       {view === 'SETTINGS' && (
@@ -423,22 +445,22 @@ export default function App() {
         />
       )}
       {deleteUndo.label && writersEnabled && (
-        <div role="status" className="fixed bottom-40 md:bottom-24 left-1/2 -translate-x-1/2 bg-white border border-[#EDE4D6] text-[#3D3428] px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 z-[60] max-w-[95vw]">
+        <div role="status" className="fixed bottom-40 md:bottom-24 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[60] max-w-[95vw]">
           <span className="text-sm">已刪除「{deleteUndo.label}」</span>
-          <button className="text-[#C4523A] whitespace-nowrap font-semibold" onClick={() => {
+          <button className="text-[var(--accent-text)] whitespace-nowrap font-semibold text-sm hover:underline" onClick={() => {
             try { deleteUndo.undo(); } catch { setToast({ message: '復原儲存失敗，請稍後重試。', count: 0 }); }
           }}>復原刪除</button>
-          <button aria-label="關閉刪除復原" onClick={deleteUndo.clear}><X size={16} /></button>
+          <button aria-label="關閉刪除復原" className="text-[var(--text-muted)] hover:text-[var(--text-primary)]" onClick={deleteUndo.clear}><X size={16} /></button>
         </div>
       )}
       {toast && (
-        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 z-[60] animate-fade-in">
-           <div className="bg-white/20 p-1 rounded-full">
-              <CheckCircle2 size={20} />
+        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[60] animate-fade-in">
+           <div className="bg-[var(--loss-soft)] text-[var(--loss)] p-1 rounded-full">
+              <CheckCircle2 size={18} />
            </div>
            <span className="font-medium text-sm">{toast.message}</span>
-           <button onClick={() => setToast(null)} className="ml-2 opacity-80 hover:opacity-100">
-              <X size={16} />
+           <button onClick={() => setToast(null)} className="ml-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              <X size={15} />
            </button>
         </div>
       )}

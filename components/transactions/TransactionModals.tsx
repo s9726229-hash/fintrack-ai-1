@@ -102,9 +102,15 @@ export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpe
                           onChange={e => setFormData({...formData, category: e.target.value})}
                           className="h-11"
                        >
-                          {(formData.type === 'EXPENSE' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map(c => (
+                          {(() => {
+                            const base = formData.type === 'EXPENSE' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+                            const options = formData.category && !base.includes(formData.category)
+                              ? [...base, formData.category]
+                              : base;
+                            return options.map(c => (
                               <option key={c} value={c}>{c}</option>
-                          ))}
+                            ));
+                          })()}
                        </Select>
                     </div>
                     <div>

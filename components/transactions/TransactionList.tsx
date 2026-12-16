@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowUpCircle, ArrowDownCircle, CheckCircle2, Search, Pencil, Trash2, Coins, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, CheckCircle2, Search, Pencil, Trash2, Coins, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Transaction } from '../../types';
 
 interface TransactionListProps {
@@ -27,11 +27,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
   const getIcon = (type: Transaction['type']) => {
       switch(type) {
           case 'INCOME':
-              return <div className="p-2 rounded-full shrink-0 bg-[#FBEAEA] text-[#C4523A]"><ArrowUpCircle size={16}/></div>;
+              return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--gain-soft)] text-[var(--gain)] border border-[var(--gain-border)]"><ArrowUpRight size={16}/></div>;
           case 'EXPENSE':
-              return <div className="p-2 rounded-full shrink-0 bg-[#EAF1EC] text-[#6B9080]"><ArrowDownCircle size={16}/></div>;
+              return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)]"><ArrowDownLeft size={16}/></div>;
           case 'DIVIDEND':
-              return <div className="p-2 rounded-full shrink-0 bg-amber-500/10 text-amber-600"><Coins size={16}/></div>;
+              return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-border)]"><Coins size={16}/></div>;
           default:
               return null;
       }
@@ -40,13 +40,13 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
   const getAmountStyle = (type: Transaction['type']) => {
       switch(type) {
           case 'INCOME':
-              return 'text-[#C4523A]';
+              return 'text-[var(--gain)]';
           case 'DIVIDEND':
-              return 'text-amber-600';
+              return 'text-[var(--warn)]';
           case 'EXPENSE':
-              return 'text-[#3D3428]';
+              return 'text-[var(--text-primary)]';
           default:
-              return 'text-[#3D3428]';
+              return 'text-[var(--text-primary)]';
       }
   };
 

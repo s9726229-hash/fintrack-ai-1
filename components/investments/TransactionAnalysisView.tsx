@@ -2,101 +2,140 @@ import React, { useMemo } from 'react';
 import { StockTransaction } from '../../types';
 import { TransactionHistoryList } from './TransactionHistoryList';
 import { Card } from '../ui';
-import { BadgePercent, ArrowRightLeft, Repeat, Calculator, TrendingUp } from 'lucide-react';
+import { BadgePercent, ArrowRightLeft, Calculator } from 'lucide-react';
 
 interface TransactionAnalysisViewProps {
-    transactions: StockTransaction[];
-    stockNameMap: Record<string, string>;
-    onToggleRecurring?: (id: string) => void;
-    onBulkMarkRecurring?: (ids: string[]) => void;
-    timeRangeSlot?: React.ReactNode;
-    filterSlot?: React.ReactNode;
+  transactions: StockTransaction[];
+  stockNameMap: Record<string, string>;
+  onToggleRecurring?: (id: string) => void;
+  onBulkMarkRecurring?: (ids: string[]) => void;
+  timeRangeSlot?: React.ReactNode;
+  filterSlot?: React.ReactNode;
 }
 
-const StatCard = ({ title, value, icon: Icon, colorClass, isCurrency = true, unit = '', isHighlight = false }: { title: string, value: number, icon: any, colorClass:string, isCurrency?: boolean, unit?: string, isHighlight?: boolean }) => {
-    // Taiwan Stock Habit styling for highlighted card; non-highlight currency cards stay neutral/muted so negative cashflow or fee drag isn't confused with red profit
-    const valueColor = isHighlight
-        ? (value >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]')
-        : (!isCurrency || value >= 0 ? 'text-[#3D3428]' : 'text-[#8A7A63]');
-
-    return (
-    <Card theme="warm" className={`p-3 md:p-4 ${isHighlight ? 'shadow-sm relative overflow-hidden' : ''}`}>
-        <div className="flex justify-between items-start mb-1 md:mb-2 relative z-10">
-            <span className="text-[10px] md:text-xs font-bold uppercase text-[#A69B87] truncate">{title}</span>
-            <Icon size={14} className={`shrink-0 md:hidden ${colorClass}`} />
-            <Icon size={16} className={`shrink-0 hidden md:block ${colorClass}`} />
-        </div>
-        <div className={`text-base md:text-2xl font-bold font-mono relative z-10 truncate ${valueColor}`}>
-            {isCurrency ? (
-                <>
-                    {value > 0 ? '+' : value < 0 ? '-' : ''}
-                    {`$${Math.abs(value).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
-                </>
-            ) : (
-                <>
-                    {value > 0 && isHighlight ? '+' : ''}{value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                    {unit && <span className="text-xs md:text-sm ml-1">{unit}</span>}
-                </>
-            )}
-        </div>
-        {isHighlight && (
-            <div className={`absolute -bottom-4 -right-4 opacity-[0.06] pointer-events-none ${value >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]'}`}>
-                <Icon size={80} />
-            </div>
-        )}
-    </Card>
-)};
+const formatSignedCurrency = (value: number) => {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  return `${sign}$${Math.abs(Math.round(value)).toLocaleString()}`;
+};
 
 export const TransactionAnalysisView: React.FC<TransactionAnalysisViewProps> = ({
-    transactions,
-    stockNameMap,
-    onToggleRecurring,
-    onBulkMarkRecurring,
-    timeRangeSlot,
-    filterSlot,
+  transactions,
+  stockNameMap,
+  onToggleRecurring,
+  onBulkMarkRecurring,
+  timeRangeSlot,
+  filterSlot,
 }) => {
+  const stats = useMemo(() => {
+    let realizedProfit = 0;
+    let totalCostBasis = 0;
 
-    const stats = useMemo(() => {
-        let realizedProfit = 0;
-        let totalCostBasis = 0;
+    transactions.forEach(tx => {
+      if (tx.side === 'SELL' && tx.realizedProfit) {
+        realizedProfit += tx.realizedProfit;
+        totalCostBasis += tx.amount - tx.realizedProfit;
+      }
+    });
 
-        transactions.forEach(tx => {
-            if (tx.side === 'SELL' && tx.realizedProfit) {
-                realizedProfit += tx.realizedProfit;
-                totalCostBasis += (tx.amount - tx.realizedProfit);
-            }
-        });
+    const totalFees = transactions.reduce((sum, tx) => sum + tx.fees, 0);
+    const netCashFlow = transactions.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+    const tradeCount = transactions.length;
+    const intervalROI = totalCostBasis > 0 ? (realizedProfit / totalCostBasis) * 100 : 0;
 
-        const totalFees = transactions.reduce((sum, tx) => sum + tx.fees, 0);
-        const netCashFlow = transactions.reduce((sum, tx) => sum + (tx.amount || 0), 0);
-        const tradeCount = transactions.length;
+    return {
+      realizedProfit,
+      intervalROI,
+      netCashFlow,
+      totalFees,
+      tradeCount,
+    };
+  }, [transactions]);
 
-        const intervalROI = totalCostBasis > 0 ? (realizedProfit / totalCostBasis) * 100 : 0;
+  return (
+    <div className="space-y-5">
+      {timeRangeSlot}
 
-        return {
-            realizedProfit,
-            intervalROI,
-            netCashFlow,
-            totalFees,
-            tradeCount
-        };
-    }, [transactions]);
+      {/* Streamlined 3 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+        <Card className="p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">區間已實現損益</span>
+            <span
+              className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
+                stats.realizedProfit >= 0
+                  ? 'bg-[var(--gain-soft)] text-[var(--gain)] border-[var(--gain-border)]'
+                  : 'bg-[var(--loss-soft)] text-[var(--loss)] border-[var(--loss-border)]'
+              }`}
+            >
+              <BadgePercent size={14} />
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span
+              className={`text-xl md:text-2xl font-bold tracking-tight tabular-nums ${
+                stats.realizedProfit > 0
+                  ? 'text-[var(--gain)]'
+                  : stats.realizedProfit < 0
+                  ? 'text-[var(--loss)]'
+                  : 'text-[var(--text-primary)]'
+              }`}
+            >
+              {formatSignedCurrency(stats.realizedProfit)}
+            </span>
+            {stats.intervalROI !== 0 && (
+              <span
+                className={`text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-full ${
+                  stats.intervalROI > 0
+                    ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
+                    : 'bg-[var(--loss-soft)] text-[var(--loss)]'
+                }`}
+              >
+                {stats.intervalROI > 0 ? '+' : ''}
+                {stats.intervalROI.toFixed(1)}%
+              </span>
+            )}
+          </div>
+        </Card>
 
-    return (
-        <div className="space-y-6">
-            {timeRangeSlot}
+        <Card className="p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">區間淨現金流</span>
+            <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+              <ArrowRightLeft size={14} />
+            </span>
+          </div>
+          <div className="text-xl md:text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
+            {formatSignedCurrency(stats.netCashFlow)}
+          </div>
+          <p className="text-[11px] text-[var(--text-muted)] mt-1">
+            {stats.netCashFlow > 0 ? '淨賣出回流' : stats.netCashFlow < 0 ? '淨買入投入' : '買賣平衡'}
+          </p>
+        </Card>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 md:gap-4">
-                <StatCard title="區間實現總盈虧" value={stats.realizedProfit} icon={BadgePercent} colorClass={stats.realizedProfit >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]'} isHighlight />
-                <StatCard title="區間實現報酬率" value={stats.intervalROI} icon={TrendingUp} colorClass={stats.intervalROI >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]'} isCurrency={false} unit="%" isHighlight />
-                <StatCard title="區間淨現金流" value={stats.netCashFlow} icon={ArrowRightLeft} colorClass={stats.netCashFlow >= 0 ? 'text-sky-600' : 'text-orange-500'} />
-                <StatCard title="成本損耗 (費用+稅)" value={stats.totalFees * -1} icon={Calculator} colorClass="text-[#A69B87]" />
-                <StatCard title="總交易次數" value={stats.tradeCount} icon={Repeat} isCurrency={false} colorClass="text-[#A69B87]" unit="筆"/>
-            </div>
+        <Card className="p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">手續費與證交稅</span>
+            <span className="w-7 h-7 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] flex items-center justify-center">
+              <Calculator size={14} />
+            </span>
+          </div>
+          <div className="text-xl md:text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
+            {stats.totalFees > 0 ? `−$${Math.round(stats.totalFees).toLocaleString()}` : '$0'}
+          </div>
+          <p className="text-[11px] text-[var(--text-muted)] mt-1 tabular-nums">
+            區間共 {stats.tradeCount} 筆交易
+          </p>
+        </Card>
+      </div>
 
-            {filterSlot}
+      {filterSlot}
 
-            <TransactionHistoryList transactions={transactions} stockNameMap={stockNameMap} onToggleRecurring={onToggleRecurring} onBulkMarkRecurring={onBulkMarkRecurring} />
-        </div>
-    );
+      <TransactionHistoryList
+        transactions={transactions}
+        stockNameMap={stockNameMap}
+        onToggleRecurring={onToggleRecurring}
+        onBulkMarkRecurring={onBulkMarkRecurring}
+      />
+    </div>
+  );
 };

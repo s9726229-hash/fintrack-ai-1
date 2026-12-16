@@ -17,13 +17,13 @@ interface AssetFormModalProps {
 }
 
 const TYPE_CONFIG: Record<AssetType, { icon: any, label: string, colorClass: string }> = {
-  [AssetType.CASH]: { icon: Wallet, label: '現金/存款', colorClass: 'text-[#6B9080]' },
-  [AssetType.STOCK]: { icon: TrendingUp, label: '股票投資', colorClass: 'text-[#C86B6B]' },
-  [AssetType.FUND]: { icon: Landmark, label: '共同基金', colorClass: 'text-[#C86B6B]' },
-  [AssetType.CRYPTO]: { icon: Bitcoin, label: '加密貨幣', colorClass: 'text-[#C08A3E]' },
-  [AssetType.REAL_ESTATE]: { icon: Home, label: '房地產', colorClass: 'text-[#B08968]' },
-  [AssetType.DEBT]: { icon: CreditCard, label: '負債/貸款', colorClass: 'text-[#B45B45]' },
-  [AssetType.OTHER]: { icon: Coins, label: '其他資產', colorClass: 'text-[#A69B87]' },
+  [AssetType.CASH]: { icon: Wallet, label: '現金/存款', colorClass: 'text-[var(--loss)]' },
+  [AssetType.STOCK]: { icon: TrendingUp, label: '股票投資', colorClass: 'text-[var(--accent-text)]' },
+  [AssetType.FUND]: { icon: Landmark, label: '共同基金', colorClass: 'text-violet-400' },
+  [AssetType.CRYPTO]: { icon: Bitcoin, label: '加密貨幣', colorClass: 'text-[var(--warn)]' },
+  [AssetType.REAL_ESTATE]: { icon: Home, label: '房地產', colorClass: 'text-sky-400' },
+  [AssetType.DEBT]: { icon: CreditCard, label: '負債/貸款', colorClass: 'text-[var(--gain)]' },
+  [AssetType.OTHER]: { icon: Coins, label: '其他資產', colorClass: 'text-[var(--text-secondary)]' },
 };
 
 export const AssetFormModal: React.FC<AssetFormModalProps> = ({
@@ -75,20 +75,21 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                     const config = TYPE_CONFIG[type];
                     const isSelected = formData.type === type;
                     const isDebt = type === AssetType.DEBT;
-                    let bgClass = "bg-[#FBF7F0] border-[#EDE4D6] text-[#A69B87] hover:bg-white hover:border-[#C4A98A]";
+                    let bgClass = "bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]";
                     if (isSelected) {
-                        if (isDebt) bgClass = "bg-[#F6E4DE] border-[#B45B45] text-[#3D3428]";
-                        else bgClass = "bg-[#FBEAEA] border-[#C4523A] text-[#3D3428]";
+                        if (isDebt) bgClass = "bg-[var(--gain-soft)] border-[var(--gain-border)] text-[var(--text-primary)]";
+                        else bgClass = "bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--text-primary)]";
                     }
 
                     return (
                         <button
                             key={type}
+                            type="button"
                             onClick={() => setFormData({...formData, type: type})}
                             className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all duration-200 group ${bgClass}`}
                         >
-                            <config.icon size={24} className={`mb-2 ${isSelected ? (isDebt ? 'text-[#B45B45]' : 'text-[#C4523A]') : config.colorClass} group-hover:scale-110 transition-transform`} />
-                            <span className="text-xs font-bold">{config.label}</span>
+                            <config.icon size={22} className={`mb-2 ${isSelected ? (isDebt ? 'text-[var(--gain)]' : 'text-[var(--accent-text)]') : config.colorClass} group-hover:scale-105 transition-transform`} />
+                            <span className="text-xs font-semibold">{config.label}</span>
                         </button>
                     )
                 })}

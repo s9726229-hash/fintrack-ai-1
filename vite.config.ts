@@ -25,8 +25,8 @@ export default defineConfig({
         scope: '.',
         display: 'standalone',
         orientation: 'portrait-primary',
-        background_color: '#F5F0E3',
-        theme_color: '#F5F0E3',
+        background_color: '#090B10',
+        theme_color: '#090B10',
         // 注意：icon 路徑不能寫死開頭的 "/"（絕對路徑會指向網域根目錄，
         // GitHub Pages 專案頁面部署在子路徑下會 404，導致安裝後的 manifest 失效、開起來一片空白）
         icons: [

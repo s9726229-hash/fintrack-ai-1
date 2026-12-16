@@ -6,40 +6,47 @@ import {
 
 const FeatureSection = ({ title, date, color, children }: { title: string; date?: string; color: string; children?: React.ReactNode }) => (
     <div className="relative pl-8">
-        <div className={`absolute left-0 top-1.5 w-3 h-3 bg-white border-2 border-[#FBF7F0] rounded-full ring-4 ${color.replace('text-', 'ring-')}`}></div>
-        <div className="flex items-baseline gap-3 mb-6">
-            <h3 className={`text-lg font-bold uppercase tracking-widest ${color}`}>{title}</h3>
-            {date && <span className="text-xs text-[#A69B87] tabular-nums">{date}</span>}
+        <div className="absolute -left-[7px] top-2 w-3 h-3 bg-[var(--accent)] border-2 border-[var(--bg-canvas)] rounded-full shadow-[0_0_0_4px_var(--accent-soft)]"></div>
+        <div className="flex items-baseline gap-3 mb-4 flex-wrap">
+            <h3 className={`text-base font-semibold tracking-tight ${color}`}>{title}</h3>
+            {date && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] tabular-nums">{date}</span>}
         </div>
-        <div className="space-y-6 bg-white p-6 rounded-2xl border border-[#EDE4D6]">{children}</div>
+        <div className="space-y-5 bg-[var(--bg-surface)] p-5 md:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-card)]">{children}</div>
     </div>
 );
 
 const FeatureItem = ({ icon: Icon, title, description }: { icon: any; title: string; description: string | React.ReactNode }) => (
-    <div className="flex items-start gap-4">
-        <div className="text-[#A69B87] bg-[#FBF7F0] p-2 rounded-xl border border-[#EDE4D6]">
-           <Icon size={20} />
+    <div className="flex items-start gap-3.5">
+        <div className="w-9 h-9 rounded-xl bg-[var(--bg-elevated)] text-[var(--accent-text)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+           <Icon size={16} />
         </div>
         <div>
-            <h4 className="font-bold text-[#3D3428]">{title}</h4>
-            <div className="text-sm text-[#A69B87] mt-1 leading-relaxed">{description}</div>
+            <h4 className="font-semibold text-[var(--text-primary)] text-sm">{title}</h4>
+            <div className="text-xs md:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">{description}</div>
         </div>
     </div>
 );
 
 export const GuideView: React.FC = () => {
   return (
-    <div className="animate-fade-in md:p-6">
-      <div className="mb-12">
-        <h2 className="text-[19px] font-semibold text-[#3D3428] flex items-center gap-3">
-            <ListTree className="text-[#C4523A]"/> 版本紀錄
+    <div className="animate-fade-in">
+      <div className="mb-8">
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            版本紀錄
         </h2>
-        <p className="text-[#A69B87] mt-2">追蹤 FinTrack AI 的核心功能演進與系統更新紀錄。</p>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5">追蹤 FinTrack AI 的核心功能演進與系統更新紀錄</p>
       </div>
 
-      <div className="relative border-l-2 border-[#EDE4D6] space-y-12 ml-2 mt-8">
+      <div className="relative border-l border-[var(--border-subtle)] space-y-10 ml-2 mt-6">
 
-        <FeatureSection title="V7.14.0 發票存摺 MCP 直連、數值口徑統一與架構瘦身" date="Latest" color="text-amber-600">
+        <FeatureSection title="V7.15.0 深色財富風 UI 重塑、儀表板／預算／股票全面瘦身" date="Latest" color="text-[var(--accent-text)]">
+            <FeatureItem icon={Sparkles} title="深色優先財富風設計系統與全站細線圖示" description="導入語意 CSS 變數 Design Tokens，預設改為高對比深炭黑財富主題（同時升級清爽亮色切換），導入桌機 max-w-6xl 空間節奏、Inter 緊字距數字排版與 1.75px 細線微圓角玻璃圖示徽章。" />
+            <FeatureItem icon={LayoutTemplate} title="儀表板瘦身與債務規劃移至資產負債頁" description="移除重複的白話摘要與橘色快速記帳橫幅，改為頁首「＋ 記一筆」完整記帳彈窗、動態重點提醒列與精簡總預算條；完整「債務與規劃（含寬限跑道與提前還款模擬）」搬移至「資產管理 → 負債／貸款」，並完整保留深入圖表 5 分頁。" />
+            <FeatureItem icon={Target} title="全站分類統一與跨資料一鍵整理舊分類" description="統一收支記帳與預算的 9 大消費標準分類（含居住、家庭，外加還款）；預算頁只聚焦本月已動用預算並補上剩餘天數與日均可用額度、預設收合 0% 卡片，並提供跨預算／歷史支出／固定收支的一鍵舊分類歸併工具。" />
+            <FeatureItem icon={TrendingUp} title="股票投資頁減法、排序與除錯" description="依分頁動態顯示操作按鈕、交易統計由 5 卡精簡為 3 卡、庫存明細補齊現價／均價／佔比並支援依市值／損益／報酬率排序、股息紀錄預設去重並顯示預估平均殖利率；同時修復過期紅點跨分頁懸空與編輯股數未重算市值問題。" />
+        </FeatureSection>
+
+        <FeatureSection title="V7.14.0 發票存摺 MCP 直連、數值口徑統一與架構瘦身" color="text-amber-600">
             <FeatureItem icon={Receipt} title="發票存摺 MCP 本機一鍵同步" description="透過本機 Vite 代理（/api/invos-mcp）直接串接發票存摺遠端 MCP，免去收信下載 CSV 附檔步驟。支援本期／上期／近兩期自動分頁抓取、發票號碼正規化去重、內建關鍵字智慧分類，並沿用既有的發票匯入預覽與逐筆編輯流程；inv_ 唯讀金鑰僅存於本機、不寫入備份。" />
             <FeatureItem icon={TrendingUp} title="全站數值口徑與財務圖表校正" description="統一儀表板、資產管理與股票投資的未實現損益口徑（含買賣手續費與證交稅）；修正月度／年度收支圖表重複計入已記帳貸款的問題、合併多筆房貸的多還本金估算，並修正 100% 預算誤判為超支的門檻。" />
             <FeatureItem icon={Eye} title="預算管理、收支分頁與介面打磨" description="預算與分析完整顯示所有已設自訂類別並支援一鍵移除；修復股息入帳按鈕對比度與每股配息小數位；收支記帳加入每頁 50 筆分頁；資產管理改為依類別分組排序與金額取整；彈窗支援 Escape 與背景點擊關閉，並修正手機版分頁捲軸。" />

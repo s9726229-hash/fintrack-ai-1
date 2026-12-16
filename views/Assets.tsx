@@ -1,18 +1,18 @@
 
 import React, { useState, useEffect } from 'react';
-import { Asset, AssetType, Currency } from '../types';
-import { ASSET_TYPE_LABELS } from '../constants';
-import { getHistory } from '../services/storage';
+import { Asset, AssetType, Currency, RecurringItem } from '../types';
 import { calculateLoanBalance } from '../services/finance'; // Centralized function
-import { Wallet, Plus, PieChart as PieIcon, BarChart3 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button, Tabs } from '../components/ui';
 
 // New Components
 import { AssetList } from '../components/assets/AssetList';
 import { AssetFormModal } from '../components/assets/AssetFormModal';
+import { DebtPlanningPanel } from '../components/assets/DebtPlanningPanel';
 
 interface AssetsProps {
   assets: Asset[];
+  recurring?: RecurringItem[];
   onAdd: (asset: Asset) => void;
   onUpdate: (asset: Asset) => void;
   onDelete: (id: string) => void;
@@ -20,7 +20,7 @@ interface AssetsProps {
 
 type FilterType = 'ALL' | 'INVEST' | 'CASH' | 'DEBT';
 
-export const Assets: React.FC<AssetsProps> = ({ assets, onAdd, onUpdate, onDelete }) => {
+export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, onUpdate, onDelete }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<Asset>>({});
@@ -105,20 +105,19 @@ export const Assets: React.FC<AssetsProps> = ({ assets, onAdd, onUpdate, onDelet
   };
 
   return (
-    <div className="space-y-6 animate-fade-in md:p-6">
-      
+    <div className="space-y-5 animate-fade-in">
       {/* Header */}
       <div className="flex justify-between items-center">
-         <div>
-            <h2 className="text-[19px] font-semibold text-[#3D3428] flex items-center gap-2">
-                <Wallet className="text-[#C4523A]"/> 資產管理
-            </h2>
-            <p className="text-xs text-[#A69B87] mt-1">追蹤現金、房產與各類資產淨值總覽</p>
-         </div>
-         <Button theme="warm" onClick={handleAdd} className="px-4">
-             <Plus size={16}/>
-             <span className="hidden md:inline">新增資產</span>
-         </Button>
+        <div>
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            資產管理
+          </h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">追蹤現金、投資與負債淨值總覽</p>
+        </div>
+        <Button onClick={handleAdd} className="px-3.5 md:px-4">
+          <Plus size={16} />
+          <span className="hidden md:inline">新增資產</span>
+        </Button>
       </div>
 
       <Tabs
@@ -131,6 +130,10 @@ export const Assets: React.FC<AssetsProps> = ({ assets, onAdd, onUpdate, onDelet
         active={filterType}
         onChange={setFilterType}
       />
+
+      {filterType === 'DEBT' && (
+        <DebtPlanningPanel assets={assets} recurring={recurring} />
+      )}
 
       <AssetList
         filteredAssets={filteredAssets}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { StockTransaction } from '../../types';
-import { ReceiptText, Repeat, Search, X, ChevronLeft, ChevronRight, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { ReceiptText, Repeat, Search, X, ChevronLeft, ChevronRight, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { detectRecurringCandidates } from '../../services/stock';
 
 interface TransactionHistoryListProps {
@@ -55,15 +55,18 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
 
     return (
         <div className="bg-[#FFFDF7] border border-[#EDE4D6] rounded-xl shadow-[0_1px_2px_rgba(60,50,30,0.05)] max-h-[70vh] flex flex-col animate-fade-in">
-            <div className="p-4 border-b border-[#EDE4D6] flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-sm font-bold text-[#3D3428] flex items-center gap-2">
-                    <ReceiptText size={16} className="text-amber-500" />
+            <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+                        <ReceiptText size={14} />
+                    </span>
                     歷史交易明細
                 </h3>
                 {onBulkMarkRecurring && (
                     <button
+                        type="button"
                         onClick={runDetection}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-all text-xs font-bold"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] hover:brightness-110 transition-all text-xs font-semibold"
                         title="依「同標的、約每月一次、扣款日相近、金額相近」規律，找出疑似定期定額的買進交易供你確認"
                     >
                         <Search size={13}/> 偵測定期定額
@@ -76,8 +79,8 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                     {candidates && candidates.length > 0 ? (
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs text-[#3D3428]">
-                                    偵測到 <span className="font-bold text-sky-700">{candidates.length}</span> 筆疑似定期定額交易，請確認後套用標記：
+                                <span className="text-xs text-[var(--text-primary)]">
+                                    偵測到 <span className="font-bold text-[var(--accent-text)]">{candidates.length}</span> 筆疑似定期定額交易，請確認後套用標記：
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button onClick={() => setSelectedIds(new Set(candidates.map(t => t.id)))} className="text-xs text-[#A69B87] hover:text-[#3D3428]">全選</button>
@@ -86,8 +89,8 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                             </div>
                             <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
                                 {candidates.map(tx => (
-                                    <label key={tx.id} className="flex items-center gap-2 text-xs text-[#3D3428] cursor-pointer hover:bg-[#FBF7F0] px-2 py-1 rounded">
-                                        <input type="checkbox" checked={selectedIds.has(tx.id)} onChange={() => toggleSelected(tx.id)} className="accent-sky-600" />
+                                    <label key={tx.id} className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-surface-hover)] px-2 py-1 rounded-lg">
+                                        <input type="checkbox" checked={selectedIds.has(tx.id)} onChange={() => toggleSelected(tx.id)} className="accent-blue-500" />
                                         <span className="font-mono text-[#A69B87]">{tx.date}</span>
                                         <span className="font-bold text-[#3D3428]">{stockNameMap[tx.symbol] || tx.symbol}</span>
                                         <span className="text-[#A69B87] font-mono">{tx.symbol}</span>
@@ -99,7 +102,7 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                                 <button
                                     onClick={applySelected}
                                     disabled={selectedIds.size === 0}
-                                    className="px-3 py-1.5 rounded-lg bg-sky-100 text-sky-700 border border-sky-200 hover:bg-sky-200 transition-all text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="px-3 py-1.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] hover:brightness-110 transition-all text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     套用標記（{selectedIds.size}）
                                 </button>
@@ -134,14 +137,14 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                         const roi = costBasis > 0 ? ((tx.realizedProfit || 0) / costBasis) * 100 : 0;
                         const isBuy = tx.side === 'BUY';
                         return (
-                            <div key={tx.id} className={`flex items-center gap-2 p-3 hover:bg-[#FBF7F0] transition-colors ${tx.isRecurring ? 'bg-sky-50/60' : ''}`}>
-                                <div className={`p-2 rounded-full shrink-0 ${isBuy ? 'bg-[#FBEAEA] text-[#C4523A]' : 'bg-[#EAF1EC] text-[#6B9080]'}`}>
-                                    {isBuy ? <ArrowUpCircle size={16}/> : <ArrowDownCircle size={16}/>}
+                            <div key={tx.id} className={`flex items-center gap-2.5 p-3 hover:bg-[var(--bg-surface-hover)] transition-colors ${tx.isRecurring ? 'bg-[var(--accent-soft)]/50' : ''}`}>
+                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${isBuy ? 'bg-[var(--gain-soft)] text-[var(--gain)] border-[var(--gain-border)]' : 'bg-[var(--loss-soft)] text-[var(--loss)] border-[var(--loss-border)]'}`}>
+                                    {isBuy ? <ArrowUpRight size={16}/> : <ArrowDownLeft size={16}/>}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5 truncate">
-                                        <span className="font-bold text-[#3D3428] text-sm truncate">{stockNameMap[tx.symbol] || tx.symbol}</span>
-                                        {tx.isRecurring && <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-700">定期</span>}
+                                        <span className="font-semibold text-[var(--text-primary)] text-sm truncate">{stockNameMap[tx.symbol] || tx.symbol}</span>
+                                        {tx.isRecurring && <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">定期</span>}
                                     </div>
                                     <div className="text-[11px] text-[#A69B87] truncate tabular-nums">
                                         {tx.symbol} · {tx.shares.toLocaleString()}股 × ${tx.price.toFixed(2)} · {tx.date.slice(5)}
@@ -160,12 +163,13 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                                 <div className="w-16 flex-shrink-0 flex justify-center">
                                     {onToggleRecurring && (
                                         <button
+                                            type="button"
                                             onClick={() => onToggleRecurring(tx.id)}
                                             title={tx.isRecurring ? '取消定期定額標記' : '標記為定期定額'}
-                                            className={`p-2 rounded-lg ${
+                                            className={`p-2 rounded-xl border transition-colors ${
                                                 tx.isRecurring
-                                                ? 'bg-sky-100 text-sky-700'
-                                                : 'text-[#A69B87] hover:bg-[#FBF7F0] hover:text-sky-700'
+                                                ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent-border)]'
+                                                : 'text-[var(--text-muted)] border-transparent hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-text)]'
                                             }`}
                                         >
                                             <Repeat size={15}/>

@@ -308,8 +308,8 @@ export const Settings: React.FC<SettingsProps> = ({
   return (
     <div className="space-y-8 animate-fade-in relative pb-20">
       <div>
-         <h2 className="text-[19px] font-semibold mb-2 text-[#3D3428]">系統設定</h2>
-         <p className="text-[#A69B87]">管理 API 金鑰、備份還原與資料安全性。</p>
+         <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">系統設定</h2>
+         <p className="text-xs text-[var(--text-muted)] mt-0.5">管理 API 金鑰、備份還原與資料安全性</p>
       </div>
 
       {notification && (
@@ -323,9 +323,12 @@ export const Settings: React.FC<SettingsProps> = ({
       )}
 
       {/* API Settings */}
-      <Card theme="warm" className="border-amber-500/30">
-          <h3 className="text-lg font-bold flex items-center gap-2 text-[#3D3428] mb-4">
-            <Key className="text-amber-600"/> API 金鑰設定
+      <Card>
+          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)] mb-4">
+            <span className="w-8 h-8 rounded-xl bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-border)] flex items-center justify-center">
+              <Key size={15}/>
+            </span>
+            API 金鑰設定
           </h3>
           <div className="bg-[#FBF7F0] p-4 rounded-xl border border-[#EDE4D6] space-y-4">
               <div>
@@ -394,8 +397,13 @@ export const Settings: React.FC<SettingsProps> = ({
           </div>
       </Card>
 
-      <Card theme="warm">
-        <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-[#3D3428]"><History className="text-amber-600"/> 本地資料管理</h3>
+      <Card>
+        <h3 className="text-base font-semibold mb-4 flex items-center gap-2.5 text-[var(--text-primary)]">
+          <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+            <History size={15}/>
+          </span>
+          本地資料管理
+        </h3>
         <div className="mb-4"><BackupStatusPanel /></div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Button theme="warm" onClick={handleExportBackup} variant="secondary" className="w-full text-xs"><Download size={16} className="mr-2"/> 匯出 JSON 備份</Button>
@@ -409,10 +417,13 @@ export const Settings: React.FC<SettingsProps> = ({
       </Card>
 
       {/* Google Drive Sync */}
-      <Card theme="warm">
+      <Card>
           <div className="flex justify-between items-start mb-4">
-              <h3 className="text-lg font-bold flex items-center gap-2 text-[#3D3428]">
-                <Cloud className="text-blue-500"/> Google Drive 備份與還原
+              <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
+                <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+                  <Cloud size={15}/>
+                </span>
+                Google Drive 備份與還原
               </h3>
               {isDriveConnected && (
                   <span className="bg-[#EAF1EC] text-[#6B9080] text-[10px] px-2 py-1 rounded-full border border-[#6B9080]/30 flex items-center gap-1">
@@ -489,9 +500,12 @@ export const Settings: React.FC<SettingsProps> = ({
       </Card>
 
       {/* Investment Settings */}
-      <Card theme="warm" className="border-[#C4523A]/20">
-          <h3 className="text-lg font-bold flex items-center gap-2 text-[#3D3428] mb-4">
-            <Sparkles className="text-[#C4523A]"/> 投資設定
+      <Card>
+          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)] mb-4">
+            <span className="w-8 h-8 rounded-xl bg-[var(--gain-soft)] text-[var(--gain)] border border-[var(--gain-border)] flex items-center justify-center">
+              <Sparkles size={15}/>
+            </span>
+            投資設定
           </h3>
           <div className="bg-[#FBF7F0] p-4 rounded-xl border border-[#EDE4D6] space-y-6">
               <div>

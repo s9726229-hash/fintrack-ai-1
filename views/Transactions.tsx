@@ -304,50 +304,47 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
   };
 
   return (
-    <div className="space-y-6 animate-fade-in md:p-6">
-      
+    <div className="space-y-5 animate-fade-in">
       {/* Header */}
-      <div className="flex justify-between items-center">
-         <div>
-            <h2 className="text-[19px] font-semibold text-[#3D3428] flex items-center gap-2">
-                <ScrollText className="text-[#C4523A]" size={22}/> 收支記帳
-            </h2>
-            <p className="text-xs text-[#A69B87] mt-1">記錄每日開銷、收入與發票管理</p>
-         </div>
-         <div className="flex items-center gap-2">
-            {invosLocalAvailable && (
-              <Button
-                theme="warm"
-                variant="secondary"
-                onClick={handleOpenInvosSync}
-                disabled={isInvosSyncing}
-                title="從發票存摺 MCP 直接同步雲端發票（本機模式）"
-              >
-                {isInvosSyncing ? <Loader2 size={16} className="animate-spin"/> : <Receipt size={16}/>}
-                <span className="hidden md:inline">發票存摺同步</span>
-              </Button>
-            )}
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept=".csv"
-              className="hidden"
-            />
+      <div className="flex justify-between items-center gap-3">
+        <div>
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            收支記帳
+          </h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">記錄每日開銷、收入與發票管理</p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {invosLocalAvailable && (
             <Button
-              theme="warm"
               variant="secondary"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isParsing}
+              onClick={handleOpenInvosSync}
+              disabled={isInvosSyncing}
+              title="從發票存摺 MCP 直接同步雲端發票（本機模式）"
             >
-              {isParsing ? <Loader2 size={16} className="animate-spin"/> : <UploadCloud size={16}/>}
-              <span className="hidden md:inline">{isParsing ? '解析中...' : '匯入發票 CSV'}</span>
+              {isInvosSyncing ? <Loader2 size={15} className="animate-spin" /> : <Receipt size={15} />}
+              <span className="hidden md:inline">發票存摺同步</span>
             </Button>
-            <Button theme="warm" onClick={() => setIsAddModalOpen(true)} className="px-4">
-                <Plus size={20}/>
-                <span className="hidden md:inline font-bold text-sm">新增紀錄</span>
-            </Button>
-         </div>
+          )}
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            accept=".csv"
+            className="hidden"
+          />
+          <Button
+            variant="secondary"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isParsing}
+          >
+            {isParsing ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
+            <span className="hidden md:inline">{isParsing ? '解析中...' : '匯入發票 CSV'}</span>
+          </Button>
+          <Button onClick={() => setIsAddModalOpen(true)} className="px-3.5 md:px-4">
+            <Plus size={16} />
+            <span className="hidden md:inline">新增紀錄</span>
+          </Button>
+        </div>
       </div>
 
       <TimeRangeTabs
@@ -469,7 +466,10 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
                                 <div>
                                     <label className="text-xs text-[#A69B87]">類別</label>
                                     <Select theme="warm" value={editFormData.category} onChange={e => setEditFormData({...editFormData, category: e.target.value})} className="h-8 text-sm">
-                                        {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                                        {(editFormData.category && !EXPENSE_CATEGORIES.includes(editFormData.category)
+                                          ? [...EXPENSE_CATEGORIES, editFormData.category]
+                                          : EXPENSE_CATEGORIES
+                                        ).map(c => <option key={c} value={c}>{c}</option>)}
                                     </Select>
                                 </div>
                                 <div>

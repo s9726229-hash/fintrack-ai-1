@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { ViewState } from '../types';
 import { Theme } from '../hooks/useTheme';
@@ -15,29 +14,40 @@ interface LayoutProps {
   onToggleTheme: () => void;
 }
 
-export const Layout: React.FC<LayoutProps> = ({ children, currentView, onChangeView, isEnrichingInBackground = false, theme, onToggleTheme }) => {
+export const Layout: React.FC<LayoutProps> = ({
+  children,
+  currentView,
+  onChangeView,
+  isEnrichingInBackground = false,
+  theme,
+  onToggleTheme,
+}) => {
   return (
-    <div className="min-h-screen bg-[#F5F0E3] text-[#3D3428] flex flex-col md:flex-row font-sans">
-
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col md:flex-row font-sans selection:bg-[var(--accent-soft)] selection:text-[var(--accent-text)]">
       {/* Desktop Sidebar */}
-      <Sidebar currentView={currentView} onChangeView={onChangeView} isEnrichingInBackground={isEnrichingInBackground} theme={theme} onToggleTheme={onToggleTheme} />
+      <Sidebar
+        currentView={currentView}
+        onChangeView={onChangeView}
+        isEnrichingInBackground={isEnrichingInBackground}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+      />
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
-
         {/* Mobile Header (Hidden on Desktop) */}
         <MobileHeader onChangeView={onChangeView} theme={theme} onToggleTheme={onToggleTheme} />
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-3 pt-3 pb-24 md:p-8 md:pb-8">
-           {children}
+        {/* Scrollable Content with modern max-width rhythm */}
+        <div className="flex-1 overflow-y-auto px-4 pt-4 pb-24 md:px-8 md:py-7">
+          <div className="max-w-6xl mx-auto w-full">
+            {children}
+          </div>
         </div>
-        
       </main>
 
       {/* Mobile Bottom Navigation (Hidden on Desktop) */}
       <MobileBottomNav currentView={currentView} onChangeView={onChangeView} />
-      
     </div>
   );
 };

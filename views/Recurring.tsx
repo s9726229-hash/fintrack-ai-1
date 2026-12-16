@@ -3,10 +3,9 @@
 import React, { useState, useMemo } from 'react';
 import { Button, Modal, Input, Select } from '../components/ui';
 import { RecurringItem } from '../types';
-import { 
-  RefreshCw, CheckCircle2, Wallet, Flame, 
-  PiggyBank, Sparkles, Calendar, Trash2, Settings2, CalendarClock, Plus,
-  Clock
+import {
+  RefreshCw, CheckCircle2, ArrowUpRight, ArrowDownLeft, Activity,
+  Calendar, Trash2, Settings2, CalendarClock, Plus, Clock
 } from 'lucide-react';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../constants';
 import { formatMoney } from '../services/format';
@@ -23,13 +22,15 @@ interface RecurringProps {
 
 const CATEGORY_KEYWORDS: Record<string, string> = {
   'netflix': '娛樂', 'spotify': '娛樂', 'youtube': '娛樂', 'disney': '娛樂', 'game': '娛樂', 'steam': '娛樂',
-  '房租': '居住', '水電': '居住', '瓦斯': '居住', '管理費': '居住', '房貸': '居住',
+  '房租': '居住', '管理費': '居住',
+  '水電': '帳單', '瓦斯': '帳單', '手機': '帳單', '網路': '帳單', '電信': '帳單', '信用卡': '帳單',
+  '房貸': '還款', '信貸': '還款', '車貸': '還款',
   '健身': '醫療', '保險': '醫療', '健保': '醫療',
-  '手機': '帳單', '網路': '帳單', '電信': '帳單', '信用卡': '帳單',
   '薪水': '薪資', '薪資': '薪資', '獎金': '獎金',
   '股息': '股息', '配息': '股息',
-  '捷運': '交通', '月票': '交通', '車貸': '交通',
-  '老婆': '家庭', '家用': '家庭', '雜費': '家庭', '孝親': '家庭', '小孩': '家庭', '學費': '教育'
+  '捷運': '交通', '月票': '交通',
+  '老婆': '家庭', '家用': '家庭', '雜費': '家庭', '孝親': '家庭', '小孩': '家庭',
+  '學費': '其他'
 };
 
 export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd, onUpdate, onDelete }) => {
@@ -132,54 +133,53 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
 
 
   return (
-    <div className="space-y-6 animate-fade-in md:p-6">
-       
-       <div className="flex justify-between items-center mb-6">
+    <div className="space-y-5 animate-fade-in">
+       <div className="flex justify-between items-center gap-3">
          <div>
-            <h2 className="text-[19px] font-semibold text-[#3D3428] flex items-center gap-2">
-                <CalendarClock className="text-[#C4523A]"/> 固定收支
+            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                固定收支
             </h2>
-            <p className="text-xs text-[#A69B87] mt-1">管理訂閱服務、房租與定期扣款項目</p>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">管理訂閱服務、房租與定期扣款項目</p>
          </div>
-         <Button theme="warm" onClick={handleOpenModal} title="新增固定項目" className="px-4">
+         <Button onClick={handleOpenModal} title="新增固定項目" className="px-3.5 md:px-4 shrink-0">
             <Plus size={16}/>
             <span className="hidden md:inline">新增固定項目</span>
          </Button>
        </div>
 
-       <div className="grid grid-cols-2 gap-3 md:gap-6">
-          <div className="bg-white border border-[#EDE4D6] rounded-2xl p-2.5 md:p-4 flex items-center justify-between relative overflow-hidden group">
-             <div className="absolute right-0 top-0 w-16 h-16 bg-[#FBEAEA] rounded-full blur-2xl group-hover:bg-[#F6DADA] transition-colors"></div>
+       <div className="grid grid-cols-2 gap-3 md:gap-5">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 md:p-5 flex items-center justify-between shadow-[var(--shadow-card)]">
              <div className="min-w-0">
-                <p className="text-[#A69B87] text-[10px] md:text-sm font-medium mb-1 truncate">每月固定總收入</p>
-                <h3 className="text-[15px] md:text-3xl font-bold text-[#C4523A] tabular-nums tracking-tight whitespace-nowrap">
+                <p className="text-[var(--text-secondary)] text-xs font-medium mb-1 truncate">每月固定總收入</p>
+                <h3 className="text-lg md:text-3xl font-bold text-[var(--gain)] tabular-nums tracking-tight whitespace-nowrap">
                    ${stats.income.toLocaleString()}
                 </h3>
              </div>
-             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[#FBEAEA] items-center justify-center text-[#C4523A] border border-[#C4523A]/20 shrink-0">
-                <Wallet size={20} />
+             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[var(--gain-soft)] items-center justify-center text-[var(--gain)] border border-[var(--gain-border)] shrink-0">
+                <ArrowUpRight size={18} />
              </div>
           </div>
 
-          <div className="bg-white border border-[#EDE4D6] rounded-2xl p-2.5 md:p-4 flex items-center justify-between relative overflow-hidden group">
-             <div className="absolute right-0 top-0 w-16 h-16 bg-[#EAF1EC] rounded-full blur-2xl group-hover:bg-[#DCEAE3] transition-colors"></div>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 md:p-5 flex items-center justify-between shadow-[var(--shadow-card)]">
              <div className="min-w-0">
-                <p className="text-[#A69B87] text-[10px] md:text-sm font-medium mb-1 truncate">每月固定總支出</p>
-                <h3 className="text-[15px] md:text-3xl font-bold text-[#6B9080] tabular-nums tracking-tight whitespace-nowrap">
+                <p className="text-[var(--text-secondary)] text-xs font-medium mb-1 truncate">每月固定總支出</p>
+                <h3 className="text-lg md:text-3xl font-bold text-[var(--loss)] tabular-nums tracking-tight whitespace-nowrap">
                    ${stats.expense.toLocaleString()}
                 </h3>
              </div>
-             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[#EAF1EC] items-center justify-center text-[#6B9080] border border-[#6B9080]/20 shrink-0">
-                <Flame size={20} />
+             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[var(--loss-soft)] items-center justify-center text-[var(--loss)] border border-[var(--loss-border)] shrink-0">
+                <ArrowDownLeft size={18} />
              </div>
           </div>
        </div>
 
-       <div className="bg-white border border-[#EDE4D6] rounded-2xl p-5 flex flex-col md:flex-row items-center gap-6 relative overflow-hidden">
+       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 flex flex-col md:flex-row items-center gap-6 relative overflow-hidden shadow-[var(--shadow-card)]">
           <div className="flex-1 space-y-1 z-10 w-full">
-             <div className="flex items-center gap-2 mb-2">
-                <Sparkles size={16} className="text-[#C4523A] animate-pulse"/>
-                <h3 className="font-bold text-[#3D3428] text-lg">財務狀況健康簡單診斷</h3>
+             <div className="flex items-center gap-2.5 mb-2.5">
+                <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+                   <Activity size={14}/>
+                </span>
+                <h3 className="font-semibold text-[var(--text-primary)] text-base">固定收支結構診斷</h3>
              </div>
              <div className="flex gap-6 text-sm">
                 <div>
@@ -310,19 +310,20 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                             : 'bg-[#FBF7F0] border-[#EDE4D6] text-[#A69B87] hover:bg-white hover:border-[#C4A98A]'
                         }`}
                     >
-                        <Flame size={28} className={`mb-2 ${formData.type === 'EXPENSE' ? 'text-[#6B9080]' : 'text-[#A69B87]'} group-hover:scale-110 transition-transform`} />
-                        <span className="text-sm font-bold">固定支出 (Expense)</span>
+                        <ArrowDownLeft size={24} className={`mb-2 ${formData.type === 'EXPENSE' ? 'text-[var(--loss)]' : 'text-[var(--text-muted)]'} group-hover:scale-105 transition-transform`} />
+                        <span className="text-sm font-semibold">固定支出 (Expense)</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setFormData({...formData, type: 'INCOME'})}
                         className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all duration-200 group ${
                             formData.type === 'INCOME'
-                            ? 'bg-[#FBEAEA] border-[#C4523A] text-[#3D3428] shadow-[0_0_10px_rgba(196,82,58,0.2)]'
-                            : 'bg-[#FBF7F0] border-[#EDE4D6] text-[#A69B87] hover:bg-white hover:border-[#C4A98A]'
+                            ? 'bg-[var(--gain-soft)] border-[var(--gain-border)] text-[var(--text-primary)]'
+                            : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]'
                         }`}
                     >
-                        <Wallet size={28} className={`mb-2 ${formData.type === 'INCOME' ? 'text-[#C4523A]' : 'text-[#A69B87]'} group-hover:scale-110 transition-transform`} />
-                        <span className="text-sm font-bold">固定收入 (Income)</span>
+                        <ArrowUpRight size={24} className={`mb-2 ${formData.type === 'INCOME' ? 'text-[var(--gain)]' : 'text-[var(--text-muted)]'} group-hover:scale-105 transition-transform`} />
+                        <span className="text-sm font-semibold">固定收入 (Income)</span>
                     </button>
                 </div>
              </div>
@@ -401,9 +402,15 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                   className="h-12 text-lg"
                >
                   <option value="">請選擇類別</option>
-                  {(formData.type === 'EXPENSE' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map(c => (
-                     <option key={c} value={c}>{c}</option>
-                  ))}
+                  {(() => {
+                     const base = formData.type === 'EXPENSE' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+                     const options = formData.category && !base.includes(formData.category)
+                        ? [...base, formData.category]
+                        : base;
+                     return options.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                     ));
+                  })()}
                </Select>
              </div>
 

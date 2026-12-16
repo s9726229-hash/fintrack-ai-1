@@ -33,8 +33,14 @@ export const EXCHANGE_RATES_DEFAULT = {
 };
 
 export const EXPENSE_CATEGORIES = [
-  '餐飲', '交通', '娛樂', '購物', '居住', '帳單', '醫療', '教育', '家庭', '還款', '其他'
+  '餐飲', '交通', '購物', '娛樂', '居住', '家庭', '帳單', '醫療', '還款', '其他'
 ];
+
+export const BUDGET_EXCLUDED_CATEGORIES = ['投資', '還款'] as const;
+
+export const BUDGET_CATEGORIES = EXPENSE_CATEGORIES.filter(
+  c => !(BUDGET_EXCLUDED_CATEGORIES as readonly string[]).includes(c)
+);
 
 export const INCOME_CATEGORIES = [
   '薪資', '獎金', '股息', '兼職', '投資', '其他'
@@ -60,14 +66,13 @@ export const ASSET_TYPE_LABELS: Record<string, string> = {
   OTHER: '其他',
 };
 
-// 溫暖親民風格（DESIGN_v2）專用分類色：淺底色 + 對應深色文字，僅供 warm 主題頁面（資產管理/股票投資）使用，
-// 不影響既有 ASSET_TYPE_COLORS（Dashboard 圖表等深色頁面仍使用原色）。
-export const ASSET_TYPE_WARM_COLORS: Record<string, { text: string; bg: string; bar: string }> = {
-  CASH: { text: '#6B9080', bg: '#EAF1EC', bar: '#6B9080' },
-  STOCK: { text: '#C86B6B', bg: '#FBEAEA', bar: '#C86B6B' },
-  FUND: { text: '#C86B6B', bg: '#FBEAEA', bar: '#C86B6B' },
-  REAL_ESTATE: { text: '#B08968', bg: '#F3ECDF', bar: '#B08968' },
-  CRYPTO: { text: '#C08A3E', bg: '#F7EEDD', bar: '#C08A3E' },
-  DEBT: { text: '#B45B45', bg: '#F6E4DE', bar: '#B45B45' },
-  OTHER: { text: '#8A7A63', bg: '#F3ECDF', bar: '#8A7A63' },
+// 資產類別語意徽章色票（相容深色財富風與亮色模式）
+export const ASSET_TYPE_WARM_COLORS: Record<string, { text: string; bg: string; bar: string; border?: string }> = {
+  CASH: { text: 'var(--loss)', bg: 'var(--loss-soft)', bar: 'var(--loss)', border: 'var(--loss-border)' },
+  STOCK: { text: 'var(--accent-text)', bg: 'var(--accent-soft)', bar: 'var(--accent)', border: 'var(--accent-border)' },
+  FUND: { text: '#A78BFA', bg: 'rgba(167, 139, 250, 0.14)', bar: '#A78BFA', border: 'rgba(167, 139, 250, 0.28)' },
+  REAL_ESTATE: { text: '#38BDF8', bg: 'rgba(56, 189, 248, 0.14)', bar: '#38BDF8', border: 'rgba(56, 189, 248, 0.28)' },
+  CRYPTO: { text: 'var(--warn)', bg: 'var(--warn-soft)', bar: 'var(--warn)', border: 'var(--warn-border)' },
+  DEBT: { text: 'var(--gain)', bg: 'var(--gain-soft)', bar: 'var(--gain)', border: 'var(--gain-border)' },
+  OTHER: { text: 'var(--text-secondary)', bg: 'var(--bg-elevated)', bar: 'var(--text-muted)', border: 'var(--border-subtle)' },
 };

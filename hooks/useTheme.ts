@@ -6,7 +6,7 @@ export type Theme = 'warm' | 'dark';
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => {
     const stored = localStorage.getItem(STORAGE_KEYS.THEME);
-    return stored === 'dark' ? 'dark' : 'warm';
+    return stored === 'warm' ? 'warm' : 'dark';
   });
 
   useEffect(() => {

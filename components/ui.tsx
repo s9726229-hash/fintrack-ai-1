@@ -1,20 +1,33 @@
 import React, { PropsWithChildren } from 'react';
 
-export const Card = ({ children, className = '', onClick, theme = 'dark', ...rest }: PropsWithChildren<{ className?: string, onClick?: () => void, theme?: 'dark' | 'warm', [key: string]: any }>) => {
-  const themeStyle = theme === 'warm'
-    ? 'bg-[#FFFDF7] border border-[#EDE4D6] rounded-xl shadow-[0_1px_2px_rgba(60,50,30,0.05)]'
-    : 'bg-slate-800 border border-slate-700 rounded-2xl';
+export const Card = ({
+  children,
+  className = '',
+  onClick,
+  theme: _theme = 'dark',
+  ...rest
+}: PropsWithChildren<{
+  className?: string;
+  onClick?: () => void;
+  theme?: 'dark' | 'warm';
+  [key: string]: any;
+}>) => {
   return (
-    <div className={`${themeStyle} p-6 ${className}`} onClick={onClick} {...rest}>
+    <div
+      className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-card)] p-6 ${className}`}
+      onClick={onClick}
+      {...rest}
+    >
       {children}
     </div>
   );
 };
 
-// 全站統一的「分頁列」樣式：任何「切換後會改變下方資料內容」的 tab 都算分頁，
-// 不分它實際上是切換整組資料集（如股票投資的庫存/交易/股息）、篩選子集（資產管理的類別）、
-// 或選時間範圍（收支記帳的月/季/半年...），一律用這顆元件、放在頁面標題列正下方，維持全站視覺與位置一致。
-export interface TabOption<T extends string = string> { value: T; label: string; }
+// 全站統一的「分頁列」樣式
+export interface TabOption<T extends string = string> {
+  value: T;
+  label: string;
+}
 
 export const Tabs = <T extends string = string>({
   options,
@@ -28,16 +41,17 @@ export const Tabs = <T extends string = string>({
   rightSlot?: React.ReactNode;
 }) => {
   return (
-    <div className="flex items-center justify-between border-b border-[#EDE4D6] flex-wrap gap-y-2">
-      <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
+    <div className="flex items-center justify-between border-b border-[var(--border-subtle)] flex-wrap gap-y-2">
+      <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
         {options.map(opt => (
           <button
             key={opt.value}
+            type="button"
             onClick={() => onChange(opt.value)}
-            className={`px-1 py-3 text-sm border-b-2 transition-all whitespace-nowrap shrink-0 ${
+            className={`px-0.5 py-3 text-sm border-b-2 transition-all whitespace-nowrap shrink-0 ${
               active === opt.value
-                ? 'text-[#C4523A] border-[#C4523A] font-bold'
-                : 'text-[#A69B87] border-transparent hover:text-[#3D3428] font-medium'
+                ? 'text-[var(--text-primary)] border-[var(--accent)] font-semibold'
+                : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] font-medium'
             }`}
           >
             {opt.label}
@@ -53,7 +67,7 @@ export const Button = ({
   children,
   onClick,
   variant = 'primary',
-  theme = 'dark',
+  theme: _theme = 'dark',
   className = '',
   disabled = false,
   loading = false,
@@ -70,64 +84,61 @@ export const Button = ({
   as?: React.ElementType;
   [x: string]: any;
 }) => {
-  const darkBaseStyle = "px-4 py-2 rounded-lg font-medium transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed";
-  const darkVariants = {
-    primary: "bg-primary hover:bg-primary-hover text-white shadow-lg shadow-primary/20",
-    secondary: "bg-slate-700 hover:bg-slate-600 text-slate-100",
-    danger: "bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/50",
-    ghost: "text-slate-400 hover:text-slate-100 hover:bg-slate-800"
+  const baseStyle =
+    'px-4 py-2 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed';
+  const variants = {
+    primary:
+      'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-[0_6px_18px_-8px_rgba(59,130,246,0.75)]',
+    secondary:
+      'bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)]',
+    danger:
+      'bg-[var(--gain-soft)] hover:brightness-110 text-[var(--gain)] border border-[var(--gain-border)]',
+    ghost:
+      'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]',
   };
-
-  const warmBaseStyle = "px-4 py-2 rounded-full font-medium transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm";
-  const warmVariants = {
-    primary: "bg-[#C4523A] hover:bg-[#AD452F] text-white",
-    secondary: "bg-white hover:bg-[#FBF7F0] text-[#8A7A63] border border-[#EDE4D6]",
-    danger: "bg-white hover:bg-[#F6E4DE] text-[#B45B45] border border-[#EDE4D6]",
-    ghost: "text-[#A69B87] hover:text-[#3D3428] hover:bg-[#FBF7F0]"
-  };
-
-  const baseStyle = theme === 'warm' ? warmBaseStyle : darkBaseStyle;
-  const variants = theme === 'warm' ? warmVariants : darkVariants;
 
   const props = {
     ...rest,
     onClick,
     disabled: disabled || loading,
-    className: `${baseStyle} ${variants[variant]} ${className}`
+    className: `${baseStyle} ${variants[variant]} ${className}`,
   };
 
   if (Component !== 'button') {
     delete (props as any).disabled;
   }
-  
+
   return (
     <Component {...props}>
       {loading && (
-        <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0"></span>
+        <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0" />
       )}
       {children}
     </Component>
   );
 };
 
-export const Input = ({ onChange, value, type, theme = 'dark', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { theme?: 'dark' | 'warm' }) => {
+export const Input = ({
+  onChange,
+  value,
+  type,
+  theme: _theme = 'dark',
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement> & { theme?: 'dark' | 'warm' }) => {
   const isNumeric = type === 'number';
   const [localValue, setLocalValue] = React.useState(value !== undefined ? String(value) : '');
 
-  // Sync when external value changes (e.g. reset button)
   React.useEffect(() => {
     if (value !== undefined) setLocalValue(String(value));
   }, [value]);
 
-  const themeClass = theme === 'warm'
-    ? 'bg-white border border-[#EDE4D6] text-[#3D3428] placeholder:text-[#C4A98A] focus:outline-none focus:border-[#C4523A] focus:ring-1 focus:ring-[#C4523A]'
-    : 'bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
+  const themeClass =
+    'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-all';
 
   if (isNumeric) {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
       setLocalValue(raw);
-      // Only propagate when it's a complete valid number (not mid-typing "-" or empty)
       const num = parseFloat(raw);
       if (!isNaN(num)) {
         const synth = { ...e, target: { ...e.target, value: String(num), valueAsNumber: num } };
@@ -141,7 +152,7 @@ export const Input = ({ onChange, value, type, theme = 'dark', ...props }: React
         inputMode="decimal"
         value={localValue}
         onChange={handleChange}
-        className={`w-full rounded-lg px-4 py-2 ${themeClass} ${props.className}`}
+        className={`w-full rounded-xl px-3.5 py-2 text-sm ${themeClass} ${props.className || ''}`}
       />
     );
   }
@@ -152,26 +163,40 @@ export const Input = ({ onChange, value, type, theme = 'dark', ...props }: React
       type={type}
       value={value}
       onChange={onChange}
-      className={`w-full rounded-lg px-4 py-2 ${themeClass} ${props.className}`}
+      className={`w-full rounded-xl px-3.5 py-2 text-sm ${themeClass} ${props.className || ''}`}
     />
   );
 };
 
-export const Select = ({ theme = 'dark', ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { theme?: 'dark' | 'warm' }) => {
-  const themeClass = theme === 'warm'
-    ? 'bg-white border border-[#EDE4D6] text-[#3D3428] focus:outline-none focus:border-[#C4523A] focus:ring-1 focus:ring-[#C4523A]'
-    : 'bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
+export const Select = ({
+  theme: _theme = 'dark',
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement> & { theme?: 'dark' | 'warm' }) => {
+  const themeClass =
+    'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-all';
   return (
     <select
       {...props}
-      className={`w-full rounded-lg px-4 py-2 ${themeClass} ${props.className}`}
+      className={`w-full rounded-xl px-3.5 py-2 text-sm ${themeClass} ${props.className || ''}`}
     >
       {props.children}
     </select>
   );
 };
 
-export const Modal = ({ isOpen, onClose, title, children, theme = 'dark' }: { isOpen: boolean; onClose: () => void; title: string; children?: React.ReactNode; theme?: 'dark' | 'warm' }) => {
+export const Modal = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  theme: _theme = 'dark',
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  children?: React.ReactNode;
+  theme?: 'dark' | 'warm';
+}) => {
   React.useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -182,22 +207,26 @@ export const Modal = ({ isOpen, onClose, title, children, theme = 'dark' }: { is
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-  const themeClass = theme === 'warm'
-    ? { panel: 'bg-white border border-[#EDE4D6]', header: 'border-[#EDE4D6]', title: 'text-[#3D3428]', close: 'text-[#A69B87] hover:text-[#3D3428]' }
-    : { panel: 'bg-slate-800 border border-slate-700', header: 'border-slate-700', title: 'text-white', close: 'text-slate-400 hover:text-white' };
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-4"
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className={`${themeClass.panel} rounded-2xl w-full max-w-lg shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] flex flex-col`}>
-        <div className={`flex justify-between items-center p-6 border-b ${themeClass.header} shrink-0`}>
-          <h2 className={`text-xl font-bold ${themeClass.title}`}>{title}</h2>
-          <button onClick={onClose} aria-label="關閉" className={themeClass.close}>✕</button>
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl w-full max-w-lg shadow-2xl animate-fade-in max-h-[90vh] flex flex-col">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-[var(--border-subtle)] shrink-0">
+          <h2 className="text-lg font-bold tracking-tight text-[var(--text-primary)]">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="關閉"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+          >
+            ✕
+          </button>
         </div>
-        <div className="p-6 overflow-y-auto">
-          {children}
-        </div>
+        <div className="p-6 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
