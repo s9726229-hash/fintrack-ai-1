@@ -406,6 +406,20 @@ async function sendMcpRequest<T>(
   if (res.status === 404) {
     throw new Error('找不到發票代理端點 /api/invos-mcp，請確認已於本機 dev、綠聯 NAS 執行，或於系統設定填寫遠端 NAS 網址。');
   }
+  if (res.status === 429) {
+    const errText = await res.text().catch(() => '');
+    try {
+      const parsedErr = JSON.parse(errText) as { error?: string };
+      if (parsedErr?.error) {
+        throw new Error(parsedErr.error);
+      }
+    } catch (innerErr) {
+      if (innerErr instanceof Error && !(innerErr instanceof SyntaxError)) {
+        throw innerErr;
+      }
+    }
+    throw new Error('請求過於頻繁或密碼錯誤次數過多，請稍後再試。');
+  }
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
     throw new Error(`發票存摺 MCP 回應錯誤（HTTP ${res.status}）${errText ? `：${errText.slice(0, 120)}` : ''}`);

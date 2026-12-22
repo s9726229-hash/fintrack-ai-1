@@ -43,6 +43,16 @@ function parseAllowedOrigins(raw) {
   return set;
 }
 
+function getClientIp(req) {
+  const remote = typeof req.socket?.remoteAddress === 'string' ? req.socket.remoteAddress : 'unknown';
+  const isLoopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  if (isLoopback && typeof req.headers['x-forwarded-for'] === 'string') {
+    const first = req.headers['x-forwarded-for'].split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return remote;
+}
+
 function isCrossOriginRequest(req) {
   const originHeader = typeof req.headers.origin === 'string' ? normalizeOrigin(req.headers.origin) : '';
   if (!originHeader) return false;
@@ -189,6 +199,10 @@ export function createFinTrackServer(options = {}) {
   const pin = (options.pin ?? process.env.FINTRACK_SYNC_PIN ?? '').trim();
   const allowedOrigins = parseAllowedOrigins(options.allowedOrigins ?? process.env.ALLOWED_ORIGINS ?? '');
   const maxBackups = Math.max(1, Number(options.maxBackups ?? process.env.MAX_BACKUPS ?? 30) || 30);
+  const pinMaxFailures = Math.max(1, Number(options.pinMaxFailures ?? process.env.PIN_MAX_FAILURES ?? 10) || 10);
+  const pinWindowMs = Math.max(1000, Number(options.pinWindowMs ?? 10 * 60 * 1000) || 10 * 60 * 1000);
+  const pinLockoutMs = Math.max(1000, Number(options.pinLockoutMs ?? 15 * 60 * 1000) || 15 * 60 * 1000);
+  const pinAttempts = new Map();
   const invosUpstream = options.invosUpstream || INVOS_MCP_UPSTREAM;
   const appVersionPromise = options.appVersion
     ? Promise.resolve(options.appVersion)
@@ -198,6 +212,31 @@ export function createFinTrackServer(options = {}) {
     if (!pin) return true;
     const provided = req.headers['x-fintrack-pin'];
     return typeof provided === 'string' && constantTimeEquals(provided.trim(), pin);
+  };
+
+  const prunePinAttempts = now => {
+    if (pinAttempts.size <= 500) return;
+    for (const [ip, record] of pinAttempts.entries()) {
+      if (record.lockedUntil <= now && now - record.firstFailureAt > pinWindowMs) {
+        pinAttempts.delete(ip);
+      }
+    }
+  };
+
+  const sendPinLocked = (res, lockedUntil, now, corsHeaders) => {
+    const retryAfterSeconds = Math.max(1, Math.ceil((lockedUntil - now) / 1000));
+    const retryAfterMinutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+    sendJson(
+      res,
+      429,
+      {
+        ok: false,
+        code: 'NAS_PIN_LOCKED',
+        retryAfterSeconds,
+        error: `NAS 同步密碼連續錯誤次數過多，已暫時鎖定（請約 ${retryAfterMinutes} 分鐘後再試）。`,
+      },
+      { ...corsHeaders, 'Retry-After': String(retryAfterSeconds) }
+    );
   };
 
   const getCorsHeaders = req => {
@@ -234,13 +273,35 @@ export function createFinTrackServer(options = {}) {
         return false;
       }
     }
-    if (!checkPin(req)) {
-      sendJson(res, 401, {
-        ok: false,
-        code: 'NAS_PIN_REQUIRED',
-        error: '需要正確的 NAS 同步密碼（FINTRACK_SYNC_PIN）。',
-      }, corsHeaders);
-      return false;
+    if (pin) {
+      const now = Date.now();
+      const clientIp = getClientIp(req);
+      const existing = pinAttempts.get(clientIp);
+      if (existing && existing.lockedUntil > now) {
+        sendPinLocked(res, existing.lockedUntil, now, corsHeaders);
+        return false;
+      }
+      if (!checkPin(req)) {
+        prunePinAttempts(now);
+        const withinWindow = existing && now - existing.firstFailureAt <= pinWindowMs;
+        const nextCount = withinWindow ? existing.count + 1 : 1;
+        const firstFailureAt = withinWindow ? existing.firstFailureAt : now;
+        const lockedUntil = nextCount >= pinMaxFailures ? now + pinLockoutMs : 0;
+        pinAttempts.set(clientIp, { count: nextCount, firstFailureAt, lockedUntil });
+        if (lockedUntil > now) {
+          sendPinLocked(res, lockedUntil, now, corsHeaders);
+          return false;
+        }
+        sendJson(res, 401, {
+          ok: false,
+          code: 'NAS_PIN_REQUIRED',
+          error: '需要正確的 NAS 同步密碼（FINTRACK_SYNC_PIN）。',
+        }, corsHeaders);
+        return false;
+      }
+      if (existing) {
+        pinAttempts.delete(clientIp);
+      }
     }
     return true;
   };

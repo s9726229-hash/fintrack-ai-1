@@ -16,7 +16,7 @@ import {
   saveNasSyncPin,
 } from '../services/storage';
 import { initGapi, initGis, handleAuthClick, uploadToDrive, downloadFromDrive, getBackupMetadata, checkConnection } from '../services/googleDrive';
-import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent, Receipt, Copy, HardDrive } from 'lucide-react';
+import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent, Receipt, Copy, HardDrive, Lock, ShieldCheck } from 'lucide-react';
 import { fetchFinMindUsage } from '../services/stock';
 import {
   isInvosLocalProxyAvailable,
@@ -33,6 +33,18 @@ import {
   type NasBackupEntry,
   type NasServerStatus,
 } from '../services/nasSync';
+import {
+  applyVaultSecrets,
+  decryptVault,
+  encodeVaultText,
+  encryptVault,
+  getVaultKeyLabels,
+  isVaultCryptoAvailable,
+  serializeVaultJson,
+  VAULT_KEY_LABELS,
+  VAULT_MIN_PASSPHRASE_LENGTH,
+  type VaultSecretsPayload,
+} from '../services/vaultBackup';
 import { createBackupEnvelope, serializeBackup } from '../services/backup/export';
 import type { BackupPreview, ParsedBackup } from '../services/backup/model';
 import { parseBackupJson } from '../services/backup/parse';
@@ -96,6 +108,30 @@ export const Settings: React.FC<SettingsProps> = ({
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [previewContent, setPreviewContent] = useState<{ parsed: ParsedBackup; preview: BackupPreview } | null>(null);
+
+  // Encrypted Connection Vault State
+  const vaultCryptoAvailable = isVaultCryptoAvailable();
+  const [isVaultExportOpen, setIsVaultExportOpen] = useState(false);
+  const [vaultExportPass, setVaultExportPass] = useState('');
+  const [vaultExportConfirm, setVaultExportConfirm] = useState('');
+  const [vaultExportError, setVaultExportError] = useState<string | null>(null);
+  const [vaultExportText, setVaultExportText] = useState('');
+  const [isVaultWorking, setIsVaultWorking] = useState(false);
+
+  const [isVaultImportOpen, setIsVaultImportOpen] = useState(false);
+  const [vaultImportRaw, setVaultImportRaw] = useState('');
+  const [vaultImportFileName, setVaultImportFileName] = useState('');
+  const [vaultImportPass, setVaultImportPass] = useState('');
+  const [vaultImportError, setVaultImportError] = useState<string | null>(null);
+
+  const currentVaultPayload: VaultSecretsPayload = {
+    ...(nasUrl.trim() ? { ft_nas_url: nasUrl.trim() } : {}),
+    ...(nasPin.trim() ? { ft_nas_pin: nasPin.trim() } : {}),
+    ...(invosToken.trim() ? { ft_invos_token: invosToken.trim() } : {}),
+    ...(finmindToken.trim() ? { ft_finmind_token: finmindToken.trim() } : {}),
+    ...(googleClientId.trim() ? { ft_google_client_id: googleClientId.trim() } : {}),
+  };
+  const currentVaultLabels = getVaultKeyLabels(currentVaultPayload);
 
   useEffect(() => {
     setFeeDiscount(getFeeDiscount());
@@ -334,6 +370,154 @@ export const Settings: React.FC<SettingsProps> = ({
           showNotify('success', '已複製工具規格（不含金鑰與個人發票資料）。');
       } catch {
           showNotify('error', '複製失敗，請手動選取下方文字複製。');
+      }
+  };
+
+  const handleOpenVaultExport = () => {
+      setVaultExportPass('');
+      setVaultExportConfirm('');
+      setVaultExportError(null);
+      setVaultExportText('');
+      setIsVaultExportOpen(true);
+  };
+
+  const buildEncryptedVault = async () => {
+      if (currentVaultLabels.length === 0) {
+          setVaultExportError('目前尚未填寫任何 NAS 網址、密碼或 API 金鑰。');
+          return null;
+      }
+      if (vaultExportPass.trim().length < VAULT_MIN_PASSPHRASE_LENGTH) {
+          setVaultExportError(`解鎖密碼至少需要 ${VAULT_MIN_PASSPHRASE_LENGTH} 個字元。`);
+          return null;
+      }
+      if (vaultExportPass !== vaultExportConfirm) {
+          setVaultExportError('兩次輸入的解鎖密碼不一致，請重新確認。');
+          return null;
+      }
+      setVaultExportError(null);
+      return encryptVault(currentVaultPayload, vaultExportPass);
+  };
+
+  const handleDownloadVaultFile = async () => {
+      setIsVaultWorking(true);
+      try {
+          const envelope = await buildEncryptedVault();
+          if (!envelope) return;
+          const date = new Date().toISOString().split('T')[0];
+          downloadBackupFile(serializeVaultJson(envelope), `fintrack_vault_${date}.json`);
+          showNotify('success', `已下載加密連線設定包（含 ${currentVaultLabels.join('、')}）。`);
+      } catch (e: any) {
+          setVaultExportError(e?.message || '產生加密設定包失敗。');
+      } finally {
+          setIsVaultWorking(false);
+      }
+  };
+
+  const handleCopyVaultText = async () => {
+      setIsVaultWorking(true);
+      try {
+          const envelope = await buildEncryptedVault();
+          if (!envelope) return;
+          const compact = encodeVaultText(envelope);
+          setVaultExportText(compact);
+          try {
+              await navigator.clipboard.writeText(compact);
+              showNotify('success', '已產生並複製加密設定密文，可直接貼到手機備忘錄或 LINE。');
+          } catch {
+              showNotify('success', '已產生加密設定密文，請從下方框框手動全選複製。');
+          }
+      } catch (e: any) {
+          setVaultExportError(e?.message || '產生加密密文失敗。');
+      } finally {
+          setIsVaultWorking(false);
+      }
+  };
+
+  const handleOpenVaultImport = () => {
+      setVaultImportRaw('');
+      setVaultImportFileName('');
+      setVaultImportPass('');
+      setVaultImportError(null);
+      setIsVaultImportOpen(true);
+  };
+
+  const handleVaultFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+          const content = ev.target?.result;
+          if (typeof content === 'string') {
+              setVaultImportRaw(content);
+              setVaultImportFileName(file.name);
+              setVaultImportError(null);
+          } else {
+              setVaultImportError('無法讀取加密設定檔。');
+          }
+      };
+      reader.onerror = () => setVaultImportError('無法讀取加密設定檔。');
+      reader.readAsText(file);
+      e.target.value = '';
+  };
+
+  const handleConfirmVaultImport = async () => {
+      if (!vaultImportRaw.trim()) {
+          setVaultImportError('請選擇 .json 加密檔或貼上 FINTRACK-VAULT 密文。');
+          return;
+      }
+      if (!vaultImportPass.trim()) {
+          setVaultImportError('請輸入解鎖密碼。');
+          return;
+      }
+      setVaultImportError(null);
+      setIsVaultWorking(true);
+      try {
+          const decrypted = await decryptVault(vaultImportRaw, vaultImportPass);
+          const appliedKeys = applyVaultSecrets(decrypted);
+          const appliedLabels = appliedKeys.map((k) => VAULT_KEY_LABELS[k]);
+
+          if (decrypted.ft_nas_url) setNasUrl(decrypted.ft_nas_url);
+          if (decrypted.ft_nas_pin) setNasPin(decrypted.ft_nas_pin);
+          if (decrypted.ft_invos_token) setInvosToken(decrypted.ft_invos_token);
+          if (decrypted.ft_finmind_token) {
+              setFinmindToken(decrypted.ft_finmind_token);
+              fetchFinMindUsage().then(setApiUsage);
+          }
+          if (decrypted.ft_google_client_id) {
+              setGoogleClientId(decrypted.ft_google_client_id);
+              autoInitDrive(decrypted.ft_google_client_id);
+          }
+
+          let nasAutoConnected = false;
+          if (decrypted.ft_nas_url || decrypted.ft_nas_pin) {
+              const targetUrl = decrypted.ft_nas_url ?? nasUrl;
+              const targetPin = decrypted.ft_nas_pin ?? nasPin;
+              const status = await checkNasServerStatus(targetUrl);
+              setNasStatus(status);
+              if (status.available && !status.pinMissingForRemote) {
+                  try {
+                      const list = await listNasBackups(targetPin, targetUrl);
+                      setNasBackups(list.backups);
+                      setNasStatus(prev => ({ ...prev, latestBackup: list.latest }));
+                      nasAutoConnected = true;
+                  } catch {
+                      // PIN check or list fetch failed; user will see status on card
+                  }
+              }
+          }
+
+          setIsVaultImportOpen(false);
+          setVaultImportPass('');
+          setVaultImportRaw('');
+          setVaultImportFileName('');
+          showNotify(
+              'success',
+              `已解鎖並還原 ${appliedLabels.length} 項設定（${appliedLabels.join('、')}）${nasAutoConnected ? '，並已自動連上 NAS！' : '。'}`
+          );
+      } catch (e: any) {
+          setVaultImportError(e?.message || '解密失敗，請確認密碼與設定包內容。');
+      } finally {
+          setIsVaultWorking(false);
       }
   };
 
@@ -766,6 +950,70 @@ export const Settings: React.FC<SettingsProps> = ({
         </div>
       </Card>
 
+      {/* Encrypted Connection Vault (AES-256-GCM password-locked export/import for credentials & NAS URL) */}
+      <Card>
+        <div className="flex justify-between items-start gap-2 mb-4">
+          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
+            <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+              <ShieldCheck size={15} />
+            </span>
+            加密連線設定包（金鑰與 NAS 上鎖備份）
+          </h3>
+          <span className="bg-[var(--accent-soft)] text-[var(--accent-text)] text-[10px] px-2.5 py-1 rounded-full border border-[var(--accent-border)] font-semibold shrink-0">
+            AES-256-GCM
+          </span>
+        </div>
+
+        <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            將 NAS 遠端網址、NAS 同步密碼、發票存摺金鑰與 FinMind Token 用自訂密碼上鎖打包（獨立於日常財務備份）。換新手機時先匯入此設定包解鎖，再點「從 NAS 預覽並還原」即可一次取回所有帳目。
+          </p>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-[var(--text-muted)]">目前可打包項目：</span>
+            {currentVaultLabels.length > 0 ? (
+              currentVaultLabels.map((label) => (
+                <span
+                  key={label}
+                  className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+                >
+                  {label}
+                </span>
+              ))
+            ) : (
+              <span className="text-[var(--text-muted)]">尚未填寫任何連線或金鑰</span>
+            )}
+          </div>
+
+          {!vaultCryptoAvailable && (
+            <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
+              瀏覽器僅於 HTTPS 網頁（如 GitHub Pages、Tailscale HTTPS）或 localhost 支援加密設定包。
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Button
+              variant="secondary"
+              onClick={handleOpenVaultExport}
+              disabled={!vaultCryptoAvailable || currentVaultLabels.length === 0}
+              className="w-full"
+            >
+              <Lock size={15} />
+              <span>上鎖匯出設定包</span>
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={handleOpenVaultImport}
+              disabled={!vaultCryptoAvailable}
+              className="w-full"
+            >
+              <Upload size={15} />
+              <span>匯入並解鎖設定包</span>
+            </Button>
+          </div>
+        </div>
+      </Card>
+
       <Card>
         <h3 className="text-base font-semibold mb-4 flex items-center gap-2.5 text-[var(--text-primary)]">
           <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
@@ -853,6 +1101,159 @@ export const Settings: React.FC<SettingsProps> = ({
       <div className="text-center text-[10px] text-[#C4A98A] pb-4">
           <p>FinTrack AI v{APP_VERSION}</p>
       </div>
+
+      <Modal
+        theme="warm"
+        isOpen={isVaultExportOpen}
+        onClose={() => { if (!isVaultWorking) setIsVaultExportOpen(false); }}
+        title="上鎖匯出加密連線設定包"
+      >
+        <div className="space-y-4">
+          <div className="bg-[#FBF7F0] p-3 rounded-lg border border-[#EDE4D6] text-xs space-y-1.5">
+            <p className="font-bold text-[#3D3428]">將上鎖以下 {currentVaultLabels.length} 項本機設定：</p>
+            <p className="text-[#8A7A63]">{currentVaultLabels.join('、')}</p>
+          </div>
+
+          <div className="space-y-2.5">
+            <div>
+              <label className="block text-xs font-medium text-[#8A7A63] mb-1">設定解鎖密碼</label>
+              <Input
+                theme="warm"
+                type="password"
+                value={vaultExportPass}
+                onChange={(e) => setVaultExportPass(e.target.value)}
+                placeholder="至少 6 碼，建議 8 碼以上英文＋數字"
+                className="text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#8A7A63] mb-1">再次確認解鎖密碼</label>
+              <Input
+                theme="warm"
+                type="password"
+                value={vaultExportConfirm}
+                onChange={(e) => setVaultExportConfirm(e.target.value)}
+                placeholder="再輸入一次相同密碼"
+                className="text-sm"
+              />
+            </div>
+          </div>
+
+          {vaultExportError && (
+            <div className="text-xs text-[#C4523A] bg-[#FBEAEA] border border-[#C4523A]/30 rounded-lg p-2.5">
+              {vaultExportError}
+            </div>
+          )}
+
+          {vaultExportText && (
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[#6B9080]">加密設定密文（可貼至手機備忘錄／LINE）</label>
+              <textarea
+                readOnly
+                rows={4}
+                value={vaultExportText}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full rounded-lg border border-[#EDE4D6] bg-[#FBF7F0] p-2.5 text-[11px] font-mono text-[#3D3428] break-all"
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#EDE4D6]">
+            <Button
+              theme="warm"
+              onClick={handleDownloadVaultFile}
+              loading={isVaultWorking}
+              disabled={isVaultWorking}
+              className="w-full text-xs"
+            >
+              <Download size={14} /> 下載加密檔 (.json)
+            </Button>
+            <Button
+              theme="warm"
+              variant="secondary"
+              onClick={handleCopyVaultText}
+              loading={isVaultWorking}
+              disabled={isVaultWorking}
+              className="w-full text-xs"
+            >
+              <Copy size={14} /> 產生並複製密文
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        theme="warm"
+        isOpen={isVaultImportOpen}
+        onClose={() => { if (!isVaultWorking) setIsVaultImportOpen(false); }}
+        title="匯入加密連線設定包"
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <div className="relative">
+              <input
+                type="file"
+                accept=".json,.txt"
+                onChange={handleVaultFileSelect}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
+              <Button theme="warm" variant="secondary" as="div" className="w-full text-xs">
+                <Upload size={14} /> {vaultImportFileName ? `已選擇：${vaultImportFileName}` : '選擇加密設定檔 (.json)'}
+              </Button>
+            </div>
+            <label className="block text-xs text-[#8A7A63]">或直接貼上 FINTRACK-VAULT:... 密文／JSON 內容</label>
+            <textarea
+              rows={4}
+              value={vaultImportRaw}
+              onChange={(e) => {
+                setVaultImportRaw(e.target.value);
+                setVaultImportFileName('');
+              }}
+              placeholder="貼上 FINTRACK-VAULT:... 密文或加密檔內容"
+              className="w-full rounded-lg border border-[#EDE4D6] bg-[#FBF7F0] p-2.5 text-xs font-mono text-[#3D3428]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#8A7A63] mb-1">輸入解鎖密碼</label>
+            <Input
+              theme="warm"
+              type="password"
+              value={vaultImportPass}
+              onChange={(e) => setVaultImportPass(e.target.value)}
+              placeholder="輸入匯出時設定的解鎖密碼"
+              className="text-sm"
+            />
+          </div>
+
+          {vaultImportError && (
+            <div className="text-xs text-[#C4523A] bg-[#FBEAEA] border border-[#C4523A]/30 rounded-lg p-2.5">
+              {vaultImportError}
+            </div>
+          )}
+
+          <div className="flex gap-2 pt-2 border-t border-[#EDE4D6]">
+            <Button
+              theme="warm"
+              variant="secondary"
+              onClick={() => setIsVaultImportOpen(false)}
+              disabled={isVaultWorking}
+              className="flex-1"
+            >
+              取消
+            </Button>
+            <Button
+              theme="warm"
+              onClick={handleConfirmVaultImport}
+              loading={isVaultWorking}
+              disabled={isVaultWorking}
+              className="flex-1"
+            >
+              <Lock size={14} /> 解鎖並還原設定
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal theme="warm" isOpen={isPreviewModalOpen} onClose={closePreview} title="匯入預覽">
         {previewContent && (

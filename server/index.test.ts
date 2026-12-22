@@ -35,6 +35,9 @@ describe('NAS Docker server (server/index.mjs)', () => {
     maxBackups?: number;
     allowedOrigins?: string | string[];
     invosUpstream?: string;
+    pinMaxFailures?: number;
+    pinWindowMs?: number;
+    pinLockoutMs?: number;
   } = {}) {
     const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'fintrack-nas-test-'));
     const distDir = path.join(tmpRoot, 'dist');
@@ -48,6 +51,9 @@ describe('NAS Docker server (server/index.mjs)', () => {
       pin: opts.pin ?? '',
       allowedOrigins: opts.allowedOrigins ?? '',
       invosUpstream: opts.invosUpstream,
+      pinMaxFailures: opts.pinMaxFailures,
+      pinWindowMs: opts.pinWindowMs,
+      pinLockoutMs: opts.pinLockoutMs,
       maxBackups: opts.maxBackups ?? 2,
       appVersion: '7.15.0',
     });
@@ -234,5 +240,42 @@ describe('NAS Docker server (server/index.mjs)', () => {
     const listRes = await fetch(`${baseUrl}/api/backups`, { headers: { Origin: ghOrigin } });
     expect(listRes.status).toBe(403);
     expect(await listRes.json()).toMatchObject({ code: 'NAS_PIN_NOT_CONFIGURED' });
+  });
+
+  it('locks out a client IP after repeated wrong PIN attempts and isolates other IPs via loopback X-Forwarded-For', async () => {
+    const { baseUrl } = await startTestServer({
+      pin: 'correct-pin-999',
+      pinMaxFailures: 3,
+      pinWindowMs: 60_000,
+      pinLockoutMs: 60_000,
+    });
+
+    // 1st and 2nd wrong attempts -> 401
+    for (let i = 0; i < 2; i += 1) {
+      const res = await fetch(`${baseUrl}/api/backups`, {
+        headers: { 'X-FinTrack-Pin': 'wrong', 'X-Forwarded-For': '203.0.113.10' },
+      });
+      expect(res.status).toBe(401);
+    }
+
+    // 3rd wrong attempt -> 429 locked out
+    const lockedRes = await fetch(`${baseUrl}/api/backups`, {
+      headers: { 'X-FinTrack-Pin': 'wrong', 'X-Forwarded-For': '203.0.113.10' },
+    });
+    expect(lockedRes.status).toBe(429);
+    expect(lockedRes.headers.get('retry-after')).toBeTruthy();
+    expect(await lockedRes.json()).toMatchObject({ code: 'NAS_PIN_LOCKED' });
+
+    // Even with correct PIN, the locked IP remains blocked during lockout
+    const stillLockedRes = await fetch(`${baseUrl}/api/backups`, {
+      headers: { 'X-FinTrack-Pin': 'correct-pin-999', 'X-Forwarded-For': '203.0.113.10' },
+    });
+    expect(stillLockedRes.status).toBe(429);
+
+    // A different client IP with correct PIN still works
+    const otherIpRes = await fetch(`${baseUrl}/api/backups`, {
+      headers: { 'X-FinTrack-Pin': 'correct-pin-999', 'X-Forwarded-For': '203.0.113.20' },
+    });
+    expect(otherIpRes.status).toBe(200);
   });
 });

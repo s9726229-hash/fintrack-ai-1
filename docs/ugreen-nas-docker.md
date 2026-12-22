@@ -45,7 +45,7 @@ environment:
   - FINTRACK_SYNC_PIN=自訂一組強密碼
   - ALLOWED_ORIGINS=https://s9726229-hash.github.io
 ```
-> 安全機制：伺服器偵測到跨網域請求時，會同時檢查 `Origin` 是否在 `ALLOWED_ORIGINS` 白名單內，且**強制要求**已設定並帶上正確的 `FINTRACK_SYNC_PIN`，否則一律拒絕。
+> 安全機制：伺服器偵測到跨網域請求時，會同時檢查 `Origin` 是否在 `ALLOWED_ORIGINS` 白名單內，且**強制要求**已設定並帶上正確的 `FINTRACK_SYNC_PIN`，否則一律拒絕；同一來源 IP 連續輸錯 10 次密碼會自動鎖定 15 分鐘（`HTTP 429`），防止外網暴力破解。
 
 ### 步驟 2：替 NAS 的 `3080` 埠套上免費 HTTPS（二選一）
 因為 GitHub Pages 是 `https://`，瀏覽器不允許直接請求 `http://192.168.x.x:3080`，需替 `3080` 埠加上 HTTPS 入口（免開路由器 Port）：
