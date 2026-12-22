@@ -4,7 +4,7 @@
 
 **個人財務管理 × 股票庫存記錄**
 
-![Version](https://img.shields.io/badge/版本-V7.15.0-6366f1?style=for-the-badge)
+![Version](https://img.shields.io/badge/版本-V7.16.0-6366f1?style=for-the-badge)
 ![React](https://img.shields.io/badge/React-18-61dafb?style=for-the-badge&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?style=for-the-badge&logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-PWA-646cff?style=for-the-badge&logo=vite)
@@ -28,7 +28,7 @@ FinTrack AI 是**單純的個人財務管理工具**：資產總覽、收支記�
 ### 💰 個人財務管理
 - 資產與負債追蹤（含貸款寬限期計算）
 - 每月收支、固定收支、預算管理
-- 電子發票同步（本機開發模式支援發票存摺 MCP 直連，亦保留 CSV 匯入與自動去重）
+- 電子發票同步（支援本機開發與綠聯 NAS 遠端代理直連發票存摺 MCP，亦保留 CSV 匯入與自動去重）
 - 現金流預測與淨值趨勢圖
 
 ### 💼 股票投資（Investments）
@@ -38,7 +38,9 @@ FinTrack AI 是**單純的個人財務管理工具**：資產總覽、收支記�
 - 即時股價更新（TWSE + OTC 雙來源）
 
 ### ☁️ 資料管理
-- 一鍵匯出 / 匯入 JSON 備份
+- 一鍵匯出 / 匯入 JSON 備份（不含 API 憑證與同步密碼）
+- 綠聯 NAS Docker 備份同步（自動保留 30 份歷史快照，支援 GitHub Pages 透過 HTTPS ＋ CORS 白名單 ＋ PIN 防護遠端直連）
+- 獨立 AES-256-GCM 加密連線設定包（自訂密碼上鎖下載 `.json` 或單行密文，跨裝置快速還原 NAS 連線與金鑰）
 - Google Drive 備份（可選，明文 JSON、不含 API 憑證）
 - PWA：可安裝至手機桌面，離線可用
 

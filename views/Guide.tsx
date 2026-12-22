@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ListTree, GitMerge, Sparkles, Activity, ShieldCheck, Cpu,
-  Settings2, Eye, LayoutTemplate, TrendingUp, Zap, RefreshCw, BarChart2, GitBranch, Target, Receipt
+  Settings2, Eye, LayoutTemplate, TrendingUp, Zap, RefreshCw, BarChart2, GitBranch, Target, Receipt, HardDrive, Lock
 } from 'lucide-react';
 
 const FeatureSection = ({ title, date, color, children }: { title: string; date?: string; color: string; children?: React.ReactNode }) => (
@@ -39,7 +39,14 @@ export const GuideView: React.FC = () => {
 
       <div className="relative border-l border-[var(--border-subtle)] space-y-10 ml-2 mt-6">
 
-        <FeatureSection title="V7.15.0 深色財富風 UI 重塑、儀表板／預算／股票全面瘦身" date="Latest" color="text-[var(--accent-text)]">
+        <FeatureSection title="V7.16.0 綠聯 NAS 遠端備份同步、發票 MCP 遠端代理與加密連線設定包" date="Latest" color="text-[var(--accent-text)]">
+            <FeatureItem icon={HardDrive} title="綠聯 NAS Docker 一鍵套件與 GitHub Pages 遠端直連" description="新增零依賴 Node NAS 伺服器（server/index.mjs）與 Docker Compose 套件，自動保留最近 30 份歷史備份快照；支援 ALLOWED_ORIGINS 白名單 CORS 與強制 FINTRACK_SYNC_PIN 驗證，讓 GitHub Pages 透過 HTTPS（如 Tailscale Funnel／Cloudflare Tunnel）直連家裡 NAS 讀寫備份，改版免重編 Docker。" />
+            <FeatureItem icon={Receipt} title="發票存摺 MCP 遠端代理與批次入帳優化" description="設定遠端 NAS 代理後，在 GitHub Pages 與手機都能直接同步發票存摺雲端發票；修復非同步偵測代理就緒時按鈕未即時顯示的問題，並將發票確認匯入改為單次批次寫入，提升入帳速度與穩定度。" />
+            <FeatureItem icon={Lock} title="AES-256-GCM 加密連線設定包（跨裝置一鍵還原）" description="獨立於日常財務備份，支援以自訂密碼（PBKDF2-SHA256 31 萬次迭代 ＋ AES-256-GCM 認證加密）打包 NAS 網址、同步密碼、發票存摺金鑰與 FinMind Token，可下載加密檔或複製單行密文；換新裝置貼上解鎖即自動連上 NAS，一鍵還原所有帳目。" />
+            <FeatureItem icon={ShieldCheck} title="PIN 暴力破解限速與區網 HTTP 相容補強" description="NAS API 端點新增同一來源 IP 連續輸錯 10 次密碼自動鎖定 15 分鐘（HTTP 429）防護，伺服器端亦拒收含敏感憑證欄位的備份上傳；補齊區網純 HTTP 環境的 UUID 與 SHA-256 相容實作。" />
+        </FeatureSection>
+
+        <FeatureSection title="V7.15.0 深色財富風 UI 重塑、儀表板／預算／股票全面瘦身" color="text-amber-600">
             <FeatureItem icon={Sparkles} title="深色優先財富風設計系統與全站細線圖示" description="導入語意 CSS 變數 Design Tokens，預設改為高對比深炭黑財富主題（同時升級清爽亮色切換），導入桌機 max-w-6xl 空間節奏、Inter 緊字距數字排版與 1.75px 細線微圓角玻璃圖示徽章。" />
             <FeatureItem icon={LayoutTemplate} title="儀表板瘦身與債務規劃移至資產負債頁" description="移除重複的白話摘要與橘色快速記帳橫幅，改為頁首「＋ 記一筆」完整記帳彈窗、動態重點提醒列與精簡總預算條；完整「債務與規劃（含寬限跑道與提前還款模擬）」搬移至「資產管理 → 負債／貸款」，並完整保留深入圖表 5 分頁。" />
             <FeatureItem icon={Target} title="全站分類統一與跨資料一鍵整理舊分類" description="統一收支記帳與預算的 9 大消費標準分類（含居住、家庭，外加還款）；預算頁只聚焦本月已動用預算並補上剩餘天數與日均可用額度、預設收合 0% 卡片，並提供跨預算／歷史支出／固定收支的一鍵舊分類歸併工具。" />
