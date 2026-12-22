@@ -40,7 +40,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           const rate = newData.exchangeRate || 1;
           newData.amount = Math.round(org * rate);
       } else if (key === 'originalAmount') {
-          if (formData.type !== AssetType.DEBT) {
+          if (formData.type !== AssetType.DEBT || !formData.startDate) {
               newData.amount = safeVal;
           }
       }
@@ -182,7 +182,10 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                         className="border-[#B45B45]/30 focus:border-[#B45B45]"
                         type="number"
                         value={formData.interestRate ?? ''}
-                        onChange={e => setFormData({...formData, interestRate: parseFloat(e.target.value)})}
+                        onChange={e => {
+                          const v = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                          setFormData({...formData, interestRate: v !== undefined && Number.isFinite(v) ? v : undefined});
+                        }}
                       />
                     </div>
                     <div>
@@ -192,7 +195,10 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                         className="border-[#B45B45]/30 focus:border-[#B45B45]"
                         type="number"
                         value={formData.termYears || ''}
-                        onChange={e => setFormData({...formData, termYears: parseFloat(e.target.value)})}
+                        onChange={e => {
+                          const v = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                          setFormData({...formData, termYears: v !== undefined && Number.isFinite(v) ? v : undefined});
+                        }}
                       />
                     </div>
                     <div>
@@ -203,7 +209,10 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                         type="number"
                         placeholder="0"
                         value={formData.interestOnlyPeriod || ''}
-                        onChange={e => setFormData({...formData, interestOnlyPeriod: parseFloat(e.target.value)})}
+                        onChange={e => {
+                          const v = e.target.value === '' ? 0 : parseFloat(e.target.value);
+                          setFormData({...formData, interestOnlyPeriod: Number.isFinite(v) ? v : 0});
+                        }}
                       />
                     </div>
                 </div>

@@ -68,14 +68,42 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
 
   const handleSubmit = () => {
     if (!formData.name || formData.originalAmount === undefined) return;
-    
-    let finalAmount = Number(formData.amount);
+
+    const safeOriginal = Number.isFinite(Number(formData.originalAmount)) ? Number(formData.originalAmount) : 0;
+    const safeRate = Number.isFinite(Number(formData.exchangeRate)) && Number(formData.exchangeRate) > 0
+      ? Number(formData.exchangeRate)
+      : 1;
+    const safeInterestRate =
+      formData.interestRate !== undefined && Number.isFinite(Number(formData.interestRate))
+        ? Number(formData.interestRate)
+        : undefined;
+    const safeTermYears =
+      formData.termYears !== undefined && Number.isFinite(Number(formData.termYears)) && Number(formData.termYears) > 0
+        ? Number(formData.termYears)
+        : undefined;
+    const safeGracePeriod =
+      formData.interestOnlyPeriod !== undefined && Number.isFinite(Number(formData.interestOnlyPeriod)) && Number(formData.interestOnlyPeriod) > 0
+        ? Number(formData.interestOnlyPeriod)
+        : 0;
+
+    let finalAmount = Number.isFinite(Number(formData.amount)) ? Number(formData.amount) : 0;
     if (formData.type === AssetType.DEBT) {
-        // Use the centralized calculation logic
-        const calculated = calculateLoanBalance(formData as Asset);
-        finalAmount = calculated;
+        if (formData.startDate) {
+            finalAmount = calculateLoanBalance({
+                ...formData,
+                originalAmount: safeOriginal,
+                exchangeRate: safeRate,
+                interestRate: safeInterestRate,
+                termYears: safeTermYears,
+                interestOnlyPeriod: safeGracePeriod,
+            } as Asset);
+        } else {
+            finalAmount = Math.round(safeOriginal * (formData.currency !== Currency.TWD ? safeRate : 1));
+        }
     } else if (formData.currency === Currency.TWD) {
-        finalAmount = Number(formData.originalAmount);
+        finalAmount = safeOriginal;
+    } else {
+        finalAmount = Math.round(safeOriginal * safeRate);
     }
 
     const asset: Asset = {
@@ -83,14 +111,14 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
       name: formData.name,
       type: formData.type || AssetType.CASH,
       amount: finalAmount,
-      originalAmount: Number(formData.originalAmount),
+      originalAmount: safeOriginal,
       currency: formData.currency || Currency.TWD,
-      exchangeRate: Number(formData.exchangeRate || 1),
+      exchangeRate: safeRate,
       lastUpdated: Date.now(),
-      startDate: formData.startDate,
-      interestRate: formData.interestRate !== undefined ? Number(formData.interestRate) : undefined,
-      termYears: formData.termYears ? Number(formData.termYears) : undefined,
-      interestOnlyPeriod: formData.interestOnlyPeriod ? Number(formData.interestOnlyPeriod) : 0,
+      startDate: formData.startDate || undefined,
+      interestRate: safeInterestRate,
+      termYears: safeTermYears,
+      interestOnlyPeriod: safeGracePeriod,
       paymentAccountId: formData.paymentAccountId,
     };
 

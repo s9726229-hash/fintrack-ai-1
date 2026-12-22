@@ -1,4 +1,10 @@
-import { Asset, AssetType, RecurringItem, Transaction } from '../types';
+import { Asset, AssetType, Currency, RecurringItem, Transaction } from '../types';
+import {
+  calculateLoanBalance,
+  getElapsedLoanMonths,
+  getLoanGraceEndDate,
+  parseLocalDate,
+} from './finance';
 import { isRecurringActive } from './recurringSchedule';
 
 export interface DebtPaymentSummary {
@@ -71,36 +77,88 @@ export type PrepaymentSimulationResult =
       inGrace: boolean;
     };
 
-export function calculateEstimatedMonthlyPayment(debt: Asset): number {
+function computeEqualPayment(principal: number, monthlyRate: number, months: number): number {
+  if (principal <= 0 || months <= 0) return 0;
+  if (monthlyRate === 0) return principal / months;
+  const factor = Math.pow(1 + monthlyRate, months);
+  return (principal * monthlyRate * factor) / (factor - 1);
+}
+
+/** 計算截至指定日期為止，剩餘的「本息攤還期數（月）」（寬限期內回傳完整攤還期數，已清償回傳 0） */
+export function getRemainingAmortizationMonths(debt: Asset, at: Date = new Date()): number {
+  if (!debt.termYears || debt.termYears <= 0) return 0;
+  const totalMonths = Math.max(0, Math.round(debt.termYears * 12));
+  const graceMonths = Math.max(0, Math.round((debt.interestOnlyPeriod || 0) * 12));
+  const totalAmortMonths = totalMonths - graceMonths;
+  if (totalAmortMonths <= 0) return 0;
+  if (!debt.startDate) return totalAmortMonths;
+
+  const elapsed = getElapsedLoanMonths(debt.startDate, at);
+  if (elapsed === null || elapsed <= graceMonths) return totalAmortMonths;
+  return Math.max(0, totalAmortMonths - (elapsed - graceMonths));
+}
+
+/** 寬限期剩餘月數（仍在寬限期內時至少回傳 1，避免最後一個月出現 0 與寬限中矛盾） */
+export function getGraceMonthsLeft(debt: Asset, at: Date = new Date()): number {
+  const graceEnd = getLoanGraceEndDate(debt);
+  if (!graceEnd || at >= graceEnd) return 0;
+  const diff = (graceEnd.getFullYear() - at.getFullYear()) * 12 + (graceEnd.getMonth() - at.getMonth());
+  return Math.max(1, diff);
+}
+
+/**
+ * 計算「本息平均攤還法（等額本息）」的寬限期後固定月付金：
+ * - 若有原始貸款金額且餘額與攤提表一致（或尚在寬限期），直接依原始本金與完整攤還期數計算固定月付金；
+ * - 若使用者手動調低過剩餘本金（如曾提前還本）或缺乏原始金額，改依目前剩餘本金與實際剩餘攤還期數重算。
+ */
+export function calculateEstimatedMonthlyPayment(debt: Asset, now: Date = new Date()): number {
   if (debt.type !== AssetType.DEBT || debt.interestRate === undefined || !debt.termYears || !debt.amount) {
     return 0;
   }
-  const graceYears = debt.interestOnlyPeriod || 0;
-  const remainingYears = debt.termYears - graceYears;
-  if (remainingYears <= 0) return 0;
-  const p = debt.amount;
+  const totalMonths = Math.max(0, Math.round(debt.termYears * 12));
+  const graceMonths = Math.max(0, Math.round((debt.interestOnlyPeriod || 0) * 12));
+  const totalAmortMonths = totalMonths - graceMonths;
+  if (totalAmortMonths <= 0) return 0;
+
   const r = debt.interestRate / 100 / 12;
-  const n = remainingYears * 12;
-  if (r === 0) return p / n;
-  return (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  if (!debt.startDate) {
+    return computeEqualPayment(debt.amount, r, totalAmortMonths);
+  }
+
+  const remainingAmortNow = getRemainingAmortizationMonths(debt, now);
+  if (remainingAmortNow <= 0) return 0;
+
+  if (debt.originalAmount && debt.originalAmount > 0) {
+    const rateMult =
+      debt.currency && debt.currency !== Currency.TWD && debt.exchangeRate ? debt.exchangeRate : 1;
+    const originalTwd = debt.originalAmount * rateMult;
+    const expectedBalanceNow = calculateLoanBalance(debt, now);
+    if (Math.abs(debt.amount - expectedBalanceNow) <= 5 || Math.abs(debt.amount - originalTwd) <= 5) {
+      return computeEqualPayment(originalTwd, r, totalAmortMonths);
+    }
+  }
+
+  return computeEqualPayment(debt.amount, r, remainingAmortNow);
 }
 
 // 寬限期內每月只繳利息，過寬限期後才是本息攤還——當月應繳金額要依「該月份」是否仍在寬限期計算
 export function isInGracePeriod(debt: Asset, at: Date): boolean {
-  if (!debt.startDate || !debt.interestOnlyPeriod) return false;
-  const graceEnd = new Date(debt.startDate);
-  graceEnd.setFullYear(graceEnd.getFullYear() + debt.interestOnlyPeriod);
+  const graceEnd = getLoanGraceEndDate(debt);
+  if (!graceEnd) return false;
   return at < graceEnd;
 }
 
-export function calculateMonthlyPaymentAt(debt: Asset, at: Date): number {
+export function calculateMonthlyPaymentAt(debt: Asset, at: Date, now: Date = at): number {
   if (debt.type !== AssetType.DEBT || debt.interestRate === undefined || !debt.termYears || !debt.amount) {
+    return 0;
+  }
+  if (debt.startDate && getRemainingAmortizationMonths(debt, at) <= 0) {
     return 0;
   }
   if (isInGracePeriod(debt, at)) {
     return debt.amount * (debt.interestRate / 100 / 12);
   }
-  return calculateEstimatedMonthlyPayment(debt);
+  return calculateEstimatedMonthlyPayment(debt, now);
 }
 
 // 計算單月尚未被記帳支出涵蓋的貸款預估金額，避免「固定收支已入帳的房貸/信貸」與「資產負債推算月付」雙重扣款
@@ -114,8 +172,8 @@ export function estimateUnrecordedDebtPayments(
   const midOfMonth = new Date(year, month, 15);
   debts.forEach(debt => {
     if (debt.startDate) {
-      const start = new Date(debt.startDate);
-      if (start.getFullYear() < year || (start.getFullYear() === year && start.getMonth() <= month)) {
+      const start = parseLocalDate(debt.startDate);
+      if (start && (start.getFullYear() < year || (start.getFullYear() === year && start.getMonth() <= month))) {
         scheduledDebtPayments += Math.round(calculateMonthlyPaymentAt(debt, midOfMonth));
       }
     } else {
@@ -143,21 +201,14 @@ export function computeDebtPlanning(
 
   const allDebtPayments: DebtPaymentSummary[] = debts
     .map(debt => {
-      let graceMonthsLeft: number | null = null;
-      if (debt.startDate && debt.interestOnlyPeriod) {
-        const start = new Date(debt.startDate);
-        const graceEnd = new Date(start.setFullYear(start.getFullYear() + debt.interestOnlyPeriod));
-        if (graceEnd > now) {
-          graceMonthsLeft =
-            (graceEnd.getFullYear() - now.getFullYear()) * 12 + (graceEnd.getMonth() - now.getMonth());
-        }
-      }
+      const monthsLeft = getGraceMonthsLeft(debt, now);
+      const graceMonthsLeft = monthsLeft > 0 ? monthsLeft : null;
       return {
         id: debt.id,
         name: debt.name,
         amount: debt.amount,
-        estimatedPayment: Math.round(calculateMonthlyPaymentAt(debt, now)),
-        postGracePayment: Math.round(calculateEstimatedMonthlyPayment(debt)),
+        estimatedPayment: Math.round(calculateMonthlyPaymentAt(debt, now, now)),
+        postGracePayment: Math.round(calculateEstimatedMonthlyPayment(debt, now)),
         graceMonthsLeft,
       };
     })
@@ -176,15 +227,12 @@ export function computeDebtPlanning(
 
   const graceImpacts: GraceImpact[] = debts
     .flatMap(d => {
-      if (!d.startDate || !d.interestOnlyPeriod) return [];
-      const graceEnd = new Date(d.startDate);
-      graceEnd.setFullYear(graceEnd.getFullYear() + d.interestOnlyPeriod);
-      if (graceEnd <= now) return [];
-      const current = Math.round(calculateMonthlyPaymentAt(d, now));
-      const after = Math.round(calculateEstimatedMonthlyPayment(d));
+      const graceEnd = getLoanGraceEndDate(d);
+      if (!graceEnd || graceEnd <= now) return [];
+      const current = Math.round(calculateMonthlyPaymentAt(d, now, now));
+      const after = Math.round(calculateEstimatedMonthlyPayment(d, now));
       if (after <= current) return [];
-      const monthsLeft =
-        (graceEnd.getFullYear() - now.getFullYear()) * 12 + (graceEnd.getMonth() - now.getMonth());
+      const monthsLeft = getGraceMonthsLeft(d, now);
       return [{ name: d.name, graceEnd, monthsLeft, jump: after - current, current, after }];
     })
     .sort((a, b) => a.monthsLeft - b.monthsLeft);
@@ -296,35 +344,32 @@ export function simulatePrepayment(
   }
 
   const r = debt.interestRate / 100 / 12;
-  const graceYears = debt.interestOnlyPeriod || 0;
-  const n = Math.max(1, Math.round((debt.termYears - graceYears) * 12));
-  const pmt = (p: number) => (r === 0 ? p / n : (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
-  const oldPayment = pmt(debt.amount);
-  const newPayment = pmt(debt.amount - prepayAmount);
-
-  let graceMonthsLeft = 0;
-  if (debt.startDate && debt.interestOnlyPeriod) {
-    const graceEnd = new Date(debt.startDate);
-    graceEnd.setFullYear(graceEnd.getFullYear() + debt.interestOnlyPeriod);
-    if (graceEnd > now) {
-      graceMonthsLeft =
-        (graceEnd.getFullYear() - now.getFullYear()) * 12 + (graceEnd.getMonth() - now.getMonth());
-    }
+  const remainingAmortMonths = getRemainingAmortizationMonths(debt, now);
+  if (remainingAmortMonths <= 0) {
+    return { payoff: true, debtName: debt.name };
   }
-  const interestSaved = (oldPayment - newPayment) * n - prepayAmount + prepayAmount * r * graceMonthsLeft;
-  const currentMonthly = Math.round(calculateMonthlyPaymentAt(debt, now));
-  const newMonthly =
-    graceMonthsLeft > 0 ? Math.round((debt.amount - prepayAmount) * r) : Math.round(newPayment);
+
+  const inGrace = isInGracePeriod(debt, now);
+  const graceMonthsLeft = inGrace ? getGraceMonthsLeft(debt, now) : 0;
+  const oldPayment = computeEqualPayment(debt.amount, r, remainingAmortMonths);
+  const newPayment = computeEqualPayment(debt.amount - prepayAmount, r, remainingAmortMonths);
+
+  const interestSaved =
+    (oldPayment - newPayment) * remainingAmortMonths - prepayAmount + prepayAmount * r * graceMonthsLeft;
+  const currentMonthly = inGrace ? Math.round(debt.amount * r) : Math.round(oldPayment);
+  const newMonthly = inGrace
+    ? Math.round((debt.amount - prepayAmount) * r)
+    : Math.round(newPayment);
 
   return {
     payoff: false,
     debtName: debt.name,
     currentMonthly,
     newMonthly,
-    monthlySaved: currentMonthly - newMonthly,
+    monthlySaved: Math.max(0, currentMonthly - newMonthly),
     postGraceOld: Math.round(oldPayment),
     postGraceNew: Math.round(newPayment),
-    interestSaved: Math.round(interestSaved),
-    inGrace: graceMonthsLeft > 0,
+    interestSaved: Math.max(0, Math.round(interestSaved)),
+    inGrace,
   };
 }

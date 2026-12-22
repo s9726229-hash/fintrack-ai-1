@@ -1,56 +1,115 @@
 
-import { Asset, AssetType } from '../types';
+import { Asset, AssetType, Currency } from '../types';
 
 /**
- * Calculates the remaining loan balance using an amortization formula.
- * This is the single source of truth for loan calculations across the app.
- * @param asset - The asset object, must be of type DEBT and have necessary properties.
- * @returns The calculated remaining balance as a number.
+ * Parses YYYY-MM-DD as a local calendar date (avoiding UTC midnight timezone shift).
  */
-export const calculateLoanBalance = (asset: Partial<Asset>): number => {
-    if (asset.type !== AssetType.DEBT || !asset.startDate || !asset.originalAmount) {
+export const parseLocalDate = (dateStr: string): Date | null => {
+    const trimmed = dateStr.trim();
+    const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+    if (match) {
+        const year = Number(match[1]);
+        const month = Number(match[2]) - 1;
+        const day = Number(match[3]);
+        const d = new Date(year, month, day);
+        return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const fallback = new Date(trimmed);
+    return Number.isNaN(fallback.getTime()) ? null : fallback;
+};
+
+/**
+ * Adds an integer number of months to a local date, clamping day-of-month to month end.
+ */
+export const addMonths = (date: Date, months: number): Date => {
+    const wholeMonths = Math.round(months);
+    const targetMonthIndex = date.getFullYear() * 12 + date.getMonth() + wholeMonths;
+    const targetYear = Math.floor(targetMonthIndex / 12);
+    const targetMonth = ((targetMonthIndex % 12) + 12) % 12;
+    const lastDayOfTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+    return new Date(targetYear, targetMonth, Math.min(date.getDate(), lastDayOfTargetMonth));
+};
+
+/**
+ * Counts whole billing cycles elapsed between startDate and `at`,
+ * taking day-of-month into account so payment isn't deducted before the due day.
+ */
+export const getElapsedLoanMonths = (startDateStr: string, at: Date = new Date()): number | null => {
+    const start = parseLocalDate(startDateStr);
+    if (!start) return null;
+    let months = (at.getFullYear() - start.getFullYear()) * 12 + (at.getMonth() - start.getMonth());
+    if (at.getDate() < start.getDate()) {
+        months -= 1;
+    }
+    return months;
+};
+
+/**
+ * Computes the exact grace period end date, supporting fractional years (e.g. 1.5 -> 18 months).
+ */
+export const getLoanGraceEndDate = (asset: Partial<Asset>): Date | null => {
+    if (!asset.startDate || !asset.interestOnlyPeriod || asset.interestOnlyPeriod <= 0) return null;
+    const start = parseLocalDate(asset.startDate);
+    if (!start) return null;
+    return addMonths(start, Math.round(asset.interestOnlyPeriod * 12));
+};
+
+/**
+ * Calculates the remaining loan balance (in TWD) using Taiwan's standard
+ * Equal Principal & Interest (本息平均攤還法) amortization formula.
+ * This is the single source of truth for loan calculations across the app.
+ */
+export const calculateLoanBalance = (asset: Partial<Asset>, at: Date = new Date()): number => {
+    if (asset.type !== AssetType.DEBT) {
         return asset.amount || 0;
     }
 
-    const principal = asset.originalAmount;
+    const rateMultiplier =
+        asset.currency && asset.currency !== Currency.TWD && asset.exchangeRate
+            ? asset.exchangeRate
+            : 1;
+
+    if (!asset.startDate || !asset.originalAmount) {
+        if (asset.amount && asset.amount > 0) return asset.amount;
+        return Math.round((asset.originalAmount || 0) * rateMultiplier);
+    }
+
+    const principalTwd = asset.originalAmount * rateMultiplier;
     const annualRate = asset.interestRate ?? 2; // Preserve an explicitly entered 0%.
     const totalYears = asset.termYears || 20;
     const graceYears = asset.interestOnlyPeriod || 0;
-    
-    const now = new Date();
-    const start = new Date(asset.startDate);
-    
-    // Calculate months passed since the loan started.
-    const monthsPassed = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
 
-    // If the loan start date is in the future, return the full principal.
-    if (monthsPassed < 0) return principal; 
+    const monthsPassed = getElapsedLoanMonths(asset.startDate, at);
+    if (monthsPassed === null || monthsPassed < 0) return Math.round(principalTwd);
 
-    const graceMonths = graceYears * 12;
+    const totalMonths = Math.max(0, Math.round(totalYears * 12));
+    const graceMonths = Math.max(0, Math.round(graceYears * 12));
 
     // Phase 1: Grace Period (Interest Only). Principal does not decrease.
     if (monthsPassed <= graceMonths) {
-        return principal;
+        return Math.round(principalTwd);
     }
 
-    // Phase 2: Repayment Period (Amortization).
+    // Phase 2: Repayment Period (本息平均攤還 Amortization).
     const monthlyRate = (annualRate / 100) / 12;
-    const totalAmortizationMonths = (totalYears * 12) - graceMonths;
+    const totalAmortizationMonths = totalMonths - graceMonths;
+    if (totalAmortizationMonths <= 0) return 0;
+
     const paymentsMade = monthsPassed - graceMonths;
 
     // If all payments have been made, the loan is paid off.
-    if (paymentsMade >= totalAmortizationMonths) return 0; 
+    if (paymentsMade >= totalAmortizationMonths) return 0;
 
     // Handle 0% interest rate as a special case (linear reduction).
     if (monthlyRate === 0) {
-        return principal * (1 - (paymentsMade / totalAmortizationMonths));
+        return Math.round(principalTwd * (1 - (paymentsMade / totalAmortizationMonths)));
     }
 
-    // Standard amortization formula to calculate remaining balance.
+    // Standard equal-payment amortization formula for remaining balance.
     const factorN = Math.pow(1 + monthlyRate, totalAmortizationMonths);
     const factorP = Math.pow(1 + monthlyRate, paymentsMade);
 
-    const remaining = principal * (factorN - factorP) / (factorN - 1);
-    
+    const remaining = principalTwd * (factorN - factorP) / (factorN - 1);
+
     return Math.round(remaining);
 };

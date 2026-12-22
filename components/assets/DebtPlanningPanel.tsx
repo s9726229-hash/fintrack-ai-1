@@ -41,6 +41,12 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
       ? Math.min(...planning.graceImpacts.map(g => g.monthsLeft))
       : null;
   const runwayY = planning.runwayNow !== null ? planning.runwayNow / 12 : null;
+  const effectiveRunwayY =
+    runwayY !== null
+      ? runwayY
+      : planning.runwayAfter !== null && planning.totalJump > 0
+      ? planning.runwayAfter / 12
+      : null;
 
   const tiles: {
     tab: DebtTab;
@@ -72,7 +78,12 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
         planning.runwayAfter !== null && planning.totalJump > 0
           ? `寬限後 ${(planning.runwayAfter / 12).toFixed(1)} 年`
           : undefined,
-      tone: runwayY !== null && runwayY < 1 ? 'red' : runwayY !== null && runwayY < 3 ? 'amber' : 'normal',
+      tone:
+        effectiveRunwayY !== null && effectiveRunwayY < 1
+          ? 'red'
+          : effectiveRunwayY !== null && effectiveRunwayY < 3
+          ? 'amber'
+          : 'normal',
     },
     {
       tab: 'ACCOUNT',
@@ -269,7 +280,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                   <p className="text-xs text-[var(--text-muted)] mb-1">每月固定結餘（現在）</p>
                   <p
                     className={`font-bold text-lg tabular-nums ${
-                      planning.fixedBalance >= 0 ? 'text-[var(--gain)]' : 'text-[var(--loss)]'
+                      planning.fixedBalance >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'
                     }`}
                   >
                     {formatMoney(planning.fixedBalance)}
@@ -280,7 +291,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                     <p className="text-xs text-[var(--text-muted)] mb-1">寬限期結束後（預估）</p>
                     <p
                       className={`font-bold text-lg tabular-nums ${
-                        planning.postGraceBalance >= 0 ? 'text-[var(--gain)]' : 'text-[var(--loss)]'
+                        planning.postGraceBalance >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'
                       }`}
                     >
                       {formatMoney(planning.postGraceBalance)}
@@ -321,6 +332,22 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                       </>
                     )}
                     。
+                  </>
+                ) : planning.runwayAfter !== null && planning.totalJump > 0 ? (
+                  <>
+                    目前固定收支為正，但寬限期結束後固定結餘轉負，屆時現金跑道約{' '}
+                    <span
+                      className={`font-bold tabular-nums ${
+                        planning.runwayAfter < 12
+                          ? 'text-[var(--gain)]'
+                          : planning.runwayAfter < 36
+                          ? 'text-[var(--warn)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {(planning.runwayAfter / 12).toFixed(1)} 年
+                    </span>
+                    ，建議提前預留安全準備金。
                   </>
                 ) : (
                   <>目前固定收支為正，現金不會因固定開銷而耗損。</>

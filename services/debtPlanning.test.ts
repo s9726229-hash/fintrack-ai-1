@@ -5,8 +5,11 @@ import {
   calculateMonthlyPaymentAt,
   computeDebtPlanning,
   estimateUnrecordedDebtPayments,
+  getRemainingAmortizationMonths,
+  isInGracePeriod,
   simulatePrepayment,
 } from './debtPlanning';
+import { calculateLoanBalance } from './finance';
 
 const makeCash = (overrides: Partial<Asset> = {}): Asset => ({
   id: 'cash-1',
@@ -92,5 +95,63 @@ describe('debtPlanning service', () => {
 
     const payoff = simulatePrepayment(debt, 6_000_000, new Date('2026-06-15'));
     expect(payoff).toEqual({ payoff: true, debtName: '房屋貸款' });
+  });
+
+  it('keeps fixed equal monthly payment and accurate remaining-term prepayment savings for mid-term loans', () => {
+    const now = new Date(2026, 11, 25); // 36 months after 2023-12-25 -> 48 months left of 84
+    const baseLoan = makeDebt({
+      name: '個人信貸',
+      startDate: '2023-12-25',
+      originalAmount: 1_000_000,
+      termYears: 7,
+      interestRate: 2.4,
+      interestOnlyPeriod: 0,
+    });
+    const currentBalance = calculateLoanBalance(baseLoan, now);
+    expect(currentBalance).toBe(591_886);
+    const midTermDebt = { ...baseLoan, amount: currentBalance };
+
+    // Equal monthly payment must remain ~12,945 (NOT re-amortized over full 84 months = 7,661)
+    expect(getRemainingAmortizationMonths(midTermDebt, now)).toBe(48);
+    expect(Math.round(calculateEstimatedMonthlyPayment(midTermDebt, now))).toBe(12_945);
+    expect(Math.round(calculateMonthlyPaymentAt(midTermDebt, now, now))).toBe(12_945);
+
+    // Prepaying 200,000 over remaining 48 months saves ~4,374/mo and ~9,951 total interest
+    const sim = simulatePrepayment(midTermDebt, 200_000, now);
+    expect(sim && !sim.payoff).toBe(true);
+    if (sim && !sim.payoff) {
+      expect(sim.currentMonthly).toBe(12_945);
+      expect(sim.newMonthly).toBe(8_571);
+      expect(sim.monthlySaved).toBe(4_374);
+      expect(sim.interestSaved).toBeGreaterThan(9_800);
+      expect(sim.interestSaved).toBeLessThan(10_100);
+    }
+
+    // Paid-off loan returns 0 payment
+    expect(calculateMonthlyPaymentAt(midTermDebt, new Date(2031, 0, 1), new Date(2031, 0, 1))).toBe(0);
+  });
+
+  it('handles fractional grace periods and final-month grace boundary without negative prepayment savings', () => {
+    const debt = makeDebt({
+      startDate: '2025-06-30',
+      originalAmount: 6_000_000,
+      amount: 6_000_000,
+      termYears: 30,
+      interestRate: 2.4,
+      interestOnlyPeriod: 1.5, // Grace ends 2026-12-30
+    });
+
+    const finalGraceWeek = new Date(2026, 11, 23); // 2026-12-23, 7 days before graceEnd
+    expect(isInGracePeriod(debt, finalGraceWeek)).toBe(true);
+
+    const sim = simulatePrepayment(debt, 1_000_000, finalGraceWeek);
+    expect(sim && !sim.payoff).toBe(true);
+    if (sim && !sim.payoff) {
+      expect(sim.inGrace).toBe(true);
+      expect(sim.currentMonthly).toBe(12_000);
+      expect(sim.newMonthly).toBe(10_000);
+      expect(sim.monthlySaved).toBe(2_000);
+      expect(sim.interestSaved).toBeGreaterThan(0);
+    }
   });
 });
