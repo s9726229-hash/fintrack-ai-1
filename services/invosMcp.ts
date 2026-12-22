@@ -1,4 +1,5 @@
 import { APP_VERSION } from './appVersion';
+import { getNasServerUrl, getNasSyncPin } from './storage';
 
 export const INVOS_MCP_PROXY_PATH = '/api/invos-mcp';
 
@@ -44,13 +45,47 @@ interface McpToolCallResult {
 }
 
 let nasInvosProxyAvailable = false;
+const invosProxyListeners = new Set<() => void>();
 
 export const setNasInvosProxyAvailable = (available: boolean): void => {
+  if (nasInvosProxyAvailable === available) return;
   nasInvosProxyAvailable = available;
+  invosProxyListeners.forEach((listener) => listener());
 };
+
+export const subscribeInvosProxyAvailability = (listener: () => void): (() => void) => {
+  invosProxyListeners.add(listener);
+  return () => {
+    invosProxyListeners.delete(listener);
+  };
+};
+
+export const isNasInvosProxyAvailable = (): boolean => nasInvosProxyAvailable;
 
 export const isInvosLocalProxyAvailable = (): boolean =>
   Boolean(import.meta.env?.DEV) || nasInvosProxyAvailable;
+
+export function resolveInvosProxyTarget(): { url: string; pin: string; isRemoteNas: boolean } {
+  const rawNasUrl = typeof localStorage !== 'undefined' ? getNasServerUrl().trim() : '';
+  const cleanNasUrl = rawNasUrl
+    .replace(/\/+$/, '')
+    .replace(/\/api(?:\/health)?$/i, '')
+    .replace(/\/+$/, '');
+  const pin = typeof localStorage !== 'undefined' ? getNasSyncPin().trim() : '';
+
+  if (cleanNasUrl) {
+    return {
+      url: `${cleanNasUrl}${INVOS_MCP_PROXY_PATH}`,
+      pin,
+      isRemoteNas: true,
+    };
+  }
+  return {
+    url: INVOS_MCP_PROXY_PATH,
+    pin: nasInvosProxyAvailable ? pin : '',
+    isRemoteNas: false,
+  };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -317,11 +352,15 @@ async function sendMcpRequest<T>(
   params: Record<string, unknown> | undefined,
   options: { id?: number; sessionId?: string | null; notification?: boolean } = {},
 ): Promise<{ result: T; sessionId: string | null }> {
+  const proxyTarget = resolveInvosProxyTarget();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
     Authorization: `Bearer ${token.trim()}`,
   };
+  if (proxyTarget.pin) {
+    headers['X-FinTrack-Pin'] = proxyTarget.pin;
+  }
   if (options.sessionId) {
     headers['mcp-session-id'] = options.sessionId;
   }
@@ -337,17 +376,35 @@ async function sendMcpRequest<T>(
     body.params = params;
   }
 
-  const res = await fetch(INVOS_MCP_PROXY_PATH, {
+  const res = await fetch(proxyTarget.url, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
   });
 
   if (res.status === 401 || res.status === 403) {
+    const errText = await res.text().catch(() => '');
+    let nasError: string | null = null;
+    try {
+      const parsedErr = JSON.parse(errText) as { code?: string; error?: string };
+      if (
+        parsedErr?.error &&
+        (parsedErr.code === 'NAS_PIN_REQUIRED' ||
+          parsedErr.code === 'NAS_PIN_NOT_CONFIGURED' ||
+          parsedErr.code === 'NAS_CORS_FORBIDDEN')
+      ) {
+        nasError = parsedErr.error;
+      }
+    } catch {
+      // Upstream 401/403 may be plain text or empty
+    }
+    if (nasError) {
+      throw new Error(nasError);
+    }
     throw new Error('發票存摺金鑰無效或已過期，請確認是否為 inv_ 開頭的唯讀金鑰。');
   }
   if (res.status === 404) {
-    throw new Error('找不到本機代理端點 /api/invos-mcp，請確認是在本機 npm run dev 環境執行。');
+    throw new Error('找不到發票代理端點 /api/invos-mcp，請確認已於本機 dev、綠聯 NAS 執行，或於系統設定填寫遠端 NAS 網址。');
   }
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
@@ -362,7 +419,7 @@ async function sendMcpRequest<T>(
   const contentType = res.headers.get('content-type') || '';
   const bodyText = await res.text();
   if (contentType.includes('text/html') || bodyText.trimStart().startsWith('<!DOCTYPE') || bodyText.trimStart().startsWith('<html')) {
-    throw new Error('目前環境未啟用本機代理（僅本機 npm run dev 模式支援發票存摺直連）。');
+    throw new Error('目前環境未啟用發票代理（請透過本機 npm run dev、綠聯 NAS，或在系統設定填寫遠端 NAS 代理網址）。');
   }
 
   const messages = extractJsonRpcMessages(contentType, bodyText);

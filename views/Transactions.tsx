@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Transaction } from '../types';
 import {
   ScrollText, Plus, UploadCloud, FileCheck2, Loader2, AlertTriangle, Pencil, Receipt
@@ -12,6 +12,7 @@ import {
   guessInvoiceCategory,
   isInvosLocalProxyAvailable,
   normalizeInvoiceId,
+  subscribeInvosProxyAvailability,
   type InvosSyncScope,
 } from '../services/invosMcp';
 
@@ -24,6 +25,7 @@ import { AddTransactionModal } from '../components/transactions/TransactionModal
 interface TransactionsProps {
   transactions: Transaction[];
   onAdd: (t: Transaction) => void;
+  onAddBatch?: (ts: Transaction[]) => void;
   onUpdate: (t: Transaction) => void;
   onDelete: (id: string) => void;
   initialFilter?: string;
@@ -43,7 +45,7 @@ interface ImportStats {
     skipped: number;
 }
 
-export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd, onUpdate, onDelete, initialFilter = '' }) => {
+export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd, onAddBatch, onUpdate, onDelete, initialFilter = '' }) => {
   const [filter, setFilter] = useState(initialFilter);
   
   React.useEffect(() => {
@@ -75,7 +77,10 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
   const [isInvosSyncing, setIsInvosSyncing] = useState(false);
   const [invosProgress, setInvosProgress] = useState('');
   const [invosError, setInvosError] = useState<string | null>(null);
-  const invosLocalAvailable = isInvosLocalProxyAvailable();
+  const invosLocalAvailable = useSyncExternalStore(
+    subscribeInvosProxyAvailability,
+    isInvosLocalProxyAvailable
+  );
   
   // --- New V5.5: Inline Editing State ---
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
@@ -259,7 +264,11 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
   };
   
   const handleConfirmImport = () => {
-      newInvoices.forEach(t => onAdd(t));
+      if (onAddBatch) {
+          onAddBatch(newInvoices);
+      } else {
+          newInvoices.forEach(t => onAdd(t));
+      }
       setIsImportModalOpen(false);
       setNewInvoices([]);
   };
@@ -319,7 +328,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
               variant="secondary"
               onClick={handleOpenInvosSync}
               disabled={isInvosSyncing}
-              title="從發票存摺 MCP 直接同步雲端發票（本機模式）"
+              title="從發票存摺 MCP 直接同步雲端發票（本機／NAS 代理）"
             >
               {isInvosSyncing ? <Loader2 size={15} className="animate-spin" /> : <Receipt size={15} />}
               <span className="hidden md:inline">發票存摺同步</span>
@@ -383,7 +392,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
       <Modal theme="warm" isOpen={isInvosSyncOpen} onClose={() => { if (!isInvosSyncing) setIsInvosSyncOpen(false); }} title="發票存摺雲端同步">
           <div className="space-y-4">
               <p className="text-xs text-[#A69B87] leading-relaxed">
-                  透過本機代理直接讀取你的「發票存摺」雲端發票明細，同步後會先進入預覽清單並自動依發票號碼去重，確認後才入帳。
+                  透過本機或綠聯 NAS 代理直接讀取你的「發票存摺」雲端發票明細，同步後會先進入預覽清單並自動依發票號碼去重，確認後才入帳。
               </p>
 
               <div className="space-y-2">

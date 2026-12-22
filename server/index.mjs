@@ -8,10 +8,53 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_ROOT = path.resolve(__dirname, '..');
 
-const SECRET_KEYS = ['ft_api_key', 'ft_finmind_token', 'ft_invos_token'];
+const SECRET_KEYS = ['ft_api_key', 'ft_finmind_token', 'ft_invos_token', 'ft_nas_pin'];
 const BACKUP_FILENAME_RE = /^fintrack-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:-\d{3})?Z\.json$/;
 const MAX_BODY_BYTES = 15 * 1024 * 1024;
 const INVOS_MCP_UPSTREAM = 'https://mdata-mcp.invos.com.tw/invoice/mcp';
+const CORS_ALLOW_METHODS = 'GET, POST, PUT, OPTIONS';
+const CORS_ALLOW_HEADERS = 'Content-Type, Authorization, X-FinTrack-Pin, Mcp-Session-Id, Accept';
+const CORS_EXPOSE_HEADERS = 'Mcp-Session-Id';
+
+function normalizeOrigin(origin) {
+  if (typeof origin !== 'string') return '';
+  const trimmed = origin.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return parsed.origin;
+  } catch {
+    return '';
+  }
+}
+
+function parseAllowedOrigins(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(',')
+      : [];
+  const set = new Set();
+  for (const entry of list) {
+    const normalized = normalizeOrigin(entry);
+    if (normalized) set.add(normalized);
+  }
+  return set;
+}
+
+function isCrossOriginRequest(req) {
+  const originHeader = typeof req.headers.origin === 'string' ? normalizeOrigin(req.headers.origin) : '';
+  if (!originHeader) return false;
+  const hostHeader = typeof req.headers.host === 'string' ? req.headers.host.trim().toLowerCase() : '';
+  if (!hostHeader) return true;
+  try {
+    const parsed = new URL(originHeader);
+    return parsed.host.toLowerCase() !== hostHeader;
+  } catch {
+    return true;
+  }
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -30,11 +73,12 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
 };
 
-function sendJson(res, statusCode, payload) {
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(body);
 }
@@ -143,6 +187,7 @@ export function createFinTrackServer(options = {}) {
   const dataDir = path.resolve(options.dataDir || process.env.FINTRACK_DATA_DIR || path.join(DEFAULT_ROOT, 'nas-data'));
   const backupsDir = path.join(dataDir, 'backups');
   const pin = (options.pin ?? process.env.FINTRACK_SYNC_PIN ?? '').trim();
+  const allowedOrigins = parseAllowedOrigins(options.allowedOrigins ?? process.env.ALLOWED_ORIGINS ?? '');
   const maxBackups = Math.max(1, Number(options.maxBackups ?? process.env.MAX_BACKUPS ?? 30) || 30);
   const invosUpstream = options.invosUpstream || INVOS_MCP_UPSTREAM;
   const appVersionPromise = options.appVersion
@@ -155,15 +200,89 @@ export function createFinTrackServer(options = {}) {
     return typeof provided === 'string' && constantTimeEquals(provided.trim(), pin);
   };
 
+  const getCorsHeaders = req => {
+    const originHeader = typeof req.headers.origin === 'string' ? normalizeOrigin(req.headers.origin) : '';
+    if (!originHeader || !allowedOrigins.has(originHeader)) return {};
+    return {
+      'Access-Control-Allow-Origin': originHeader,
+      'Access-Control-Allow-Methods': CORS_ALLOW_METHODS,
+      'Access-Control-Allow-Headers': CORS_ALLOW_HEADERS,
+      'Access-Control-Expose-Headers': CORS_EXPOSE_HEADERS,
+      'Access-Control-Max-Age': '86400',
+      Vary: 'Origin',
+    };
+  };
+
+  const authorizeApiRequest = (req, res, corsHeaders) => {
+    const crossOrigin = isCrossOriginRequest(req);
+    if (crossOrigin) {
+      const originHeader = typeof req.headers.origin === 'string' ? normalizeOrigin(req.headers.origin) : '';
+      if (!originHeader || !allowedOrigins.has(originHeader)) {
+        sendJson(res, 403, {
+          ok: false,
+          code: 'NAS_CORS_FORBIDDEN',
+          error: '不允許的跨網域來源，請在 NAS 的 ALLOWED_ORIGINS 設定允許網址。',
+        }, corsHeaders);
+        return false;
+      }
+      if (!pin) {
+        sendJson(res, 403, {
+          ok: false,
+          code: 'NAS_PIN_NOT_CONFIGURED',
+          error: '跨網域遠端存取必須先在 NAS 設定 FINTRACK_SYNC_PIN 同步密碼。',
+        }, corsHeaders);
+        return false;
+      }
+    }
+    if (!checkPin(req)) {
+      sendJson(res, 401, {
+        ok: false,
+        code: 'NAS_PIN_REQUIRED',
+        error: '需要正確的 NAS 同步密碼（FINTRACK_SYNC_PIN）。',
+      }, corsHeaders);
+      return false;
+    }
+    return true;
+  };
+
   return http.createServer(async (req, res) => {
+    const corsHeaders = getCorsHeaders(req);
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
       const pathname = decodeURIComponent(url.pathname);
 
+      // 0. CORS Preflight for /api/*
+      if (pathname.startsWith('/api/') && req.method === 'OPTIONS') {
+        if (Object.keys(corsHeaders).length === 0 && isCrossOriginRequest(req)) {
+          sendJson(res, 403, {
+            ok: false,
+            code: 'NAS_CORS_FORBIDDEN',
+            error: '不允許的跨網域來源。',
+          });
+          return;
+        }
+        res.writeHead(204, {
+          ...corsHeaders,
+          'Cache-Control': 'no-store',
+        });
+        res.end();
+        return;
+      }
+
       // 1. Health & capability discovery
       if (pathname === '/api/health' && req.method === 'GET') {
+        const crossOrigin = isCrossOriginRequest(req);
+        if (crossOrigin && Object.keys(corsHeaders).length === 0) {
+          sendJson(res, 403, {
+            ok: false,
+            code: 'NAS_CORS_FORBIDDEN',
+            error: '不允許的跨網域來源。',
+          });
+          return;
+        }
         const appVersion = await appVersionPromise;
-        const latestBackup = pin ? null : await getLatestMetadata(backupsDir);
+        const hideMetadata = Boolean(pin) || crossOrigin;
+        const latestBackup = hideMetadata ? null : await getLatestMetadata(backupsDir);
         sendJson(res, 200, {
           ok: true,
           mode: 'nas-docker',
@@ -171,29 +290,24 @@ export function createFinTrackServer(options = {}) {
           backupEnabled: true,
           invosProxy: true,
           authRequired: Boolean(pin),
+          pinMissingForRemote: crossOrigin && !pin,
           latestBackup,
-        });
+        }, corsHeaders);
         return;
       }
 
       // 2. NAS Backup List
       if (pathname === '/api/backups' && req.method === 'GET') {
-        if (!checkPin(req)) {
-          sendJson(res, 401, { ok: false, error: '需要正確的 NAS 同步密碼（FINTRACK_SYNC_PIN）。' });
-          return;
-        }
+        if (!authorizeApiRequest(req, res, corsHeaders)) return;
         const latest = await getLatestMetadata(backupsDir);
         const backups = await getBackupList(backupsDir);
-        sendJson(res, 200, { ok: true, latest, backups });
+        sendJson(res, 200, { ok: true, latest, backups }, corsHeaders);
         return;
       }
 
       // 3. Download latest or specific historical backup
       if (pathname.startsWith('/api/backups/') && req.method === 'GET') {
-        if (!checkPin(req)) {
-          sendJson(res, 401, { ok: false, error: '需要正確的 NAS 同步密碼（FINTRACK_SYNC_PIN）。' });
-          return;
-        }
+        if (!authorizeApiRequest(req, res, corsHeaders)) return;
         const target = pathname.slice('/api/backups/'.length);
         let filePath;
         if (target === 'latest') {
@@ -201,7 +315,7 @@ export function createFinTrackServer(options = {}) {
         } else if (BACKUP_FILENAME_RE.test(target)) {
           filePath = path.join(backupsDir, target);
         } else {
-          sendJson(res, 400, { ok: false, error: '無效的備份檔名。' });
+          sendJson(res, 400, { ok: false, error: '無效的備份檔名。' }, corsHeaders);
           return;
         }
 
@@ -210,11 +324,12 @@ export function createFinTrackServer(options = {}) {
           res.writeHead(200, {
             'Content-Type': 'application/json; charset=utf-8',
             'Cache-Control': 'no-store',
+            ...corsHeaders,
           });
           res.end(content);
         } catch (err) {
           if (err?.code === 'ENOENT') {
-            sendJson(res, 404, { ok: false, error: 'NAS 尚未存有備份檔案。' });
+            sendJson(res, 404, { ok: false, error: 'NAS 尚未存有備份檔案。' }, corsHeaders);
           } else {
             throw err;
           }
@@ -224,14 +339,11 @@ export function createFinTrackServer(options = {}) {
 
       // 4. Upload / save latest backup atomically + keep versioned snapshots
       if (pathname === '/api/backups/latest' && (req.method === 'PUT' || req.method === 'POST')) {
-        if (!checkPin(req)) {
-          sendJson(res, 401, { ok: false, error: '需要正確的 NAS 同步密碼（FINTRACK_SYNC_PIN）。' });
-          return;
-        }
+        if (!authorizeApiRequest(req, res, corsHeaders)) return;
         const rawText = await readBody(req);
         const validation = validateBackupPayload(rawText);
         if (!validation.ok) {
-          sendJson(res, 400, { ok: false, error: validation.error });
+          sendJson(res, 400, { ok: false, error: validation.error }, corsHeaders);
           return;
         }
 
@@ -255,12 +367,13 @@ export function createFinTrackServer(options = {}) {
           ok: true,
           filename: snapshotName,
           latest,
-        });
+        }, corsHeaders);
         return;
       }
 
-      // 5. Invos MCP Same-Origin Proxy (replaces Vite dev proxy in production NAS Docker)
+      // 5. Invos MCP Proxy (same-origin NAS Docker or PIN-protected remote GitHub Pages)
       if (pathname === '/api/invos-mcp' && req.method === 'POST') {
+        if (!authorizeApiRequest(req, res, corsHeaders)) return;
         const rawBody = await readBody(req, 2 * 1024 * 1024);
         const forwardHeaders = {
           'Content-Type': req.headers['content-type'] || 'application/json',
@@ -282,6 +395,7 @@ export function createFinTrackServer(options = {}) {
         const responseHeaders = {
           'Content-Type': upstreamRes.headers.get('content-type') || 'application/json; charset=utf-8',
           'Cache-Control': 'no-store',
+          ...corsHeaders,
         };
         const sessionId = upstreamRes.headers.get('mcp-session-id');
         if (sessionId) {
@@ -293,7 +407,7 @@ export function createFinTrackServer(options = {}) {
       }
 
       if (pathname.startsWith('/api/')) {
-        sendJson(res, 404, { ok: false, error: 'API 路徑不存在。' });
+        sendJson(res, 404, { ok: false, error: 'API 路徑不存在。' }, corsHeaders);
         return;
       }
 
@@ -349,7 +463,7 @@ export function createFinTrackServer(options = {}) {
       sendJson(res, statusCode, {
         ok: false,
         error: err?.message || 'Internal Server Error',
-      });
+      }, corsHeaders);
     }
   });
 }

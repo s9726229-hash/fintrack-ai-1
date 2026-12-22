@@ -30,7 +30,12 @@ describe('NAS Docker server (server/index.mjs)', () => {
     }
   });
 
-  async function startTestServer(opts: { pin?: string; maxBackups?: number } = {}) {
+  async function startTestServer(opts: {
+    pin?: string;
+    maxBackups?: number;
+    allowedOrigins?: string | string[];
+    invosUpstream?: string;
+  } = {}) {
     const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'fintrack-nas-test-'));
     const distDir = path.join(tmpRoot, 'dist');
     const dataDir = path.join(tmpRoot, 'data');
@@ -41,6 +46,8 @@ describe('NAS Docker server (server/index.mjs)', () => {
       distDir,
       dataDir,
       pin: opts.pin ?? '',
+      allowedOrigins: opts.allowedOrigins ?? '',
+      invosUpstream: opts.invosUpstream,
       maxBackups: opts.maxBackups ?? 2,
       appVersion: '7.15.0',
     });
@@ -135,5 +142,97 @@ describe('NAS Docker server (server/index.mjs)', () => {
       body: validBackup,
     });
     expect(authRes.status).toBe(200);
+
+    // Rejects backup containing ft_nas_pin secret key
+    const nasPinSecretRes = await fetch(`${baseUrl}/api/backups/latest`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-FinTrack-Pin': 'my-secret-pin',
+      },
+      body: JSON.stringify({
+        metadata: { format: 'fintrack-ai-backup', schemaVersion: 1 },
+        data: { ft_nas_pin: 'leaked-pin' },
+      }),
+    });
+    expect(nasPinSecretRes.status).toBe(400);
+
+    // Invos MCP proxy also requires PIN when configured
+    const invosNoPin = await fetch(`${baseUrl}/api/invos-mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }),
+    });
+    expect(invosNoPin.status).toBe(401);
+    expect(await invosNoPin.json()).toMatchObject({ code: 'NAS_PIN_REQUIRED' });
+  });
+
+  it('supports CORS preflight & ALLOWED_ORIGINS with mandatory PIN for cross-origin access', async () => {
+    const ghOrigin = 'https://s9726229-hash.github.io';
+    const { baseUrl } = await startTestServer({
+      pin: 'remote-pin-123',
+      allowedOrigins: `${ghOrigin}/, http://localhost:3000`,
+    });
+
+    // Allowed origin preflight -> 204 with CORS + exposed Mcp-Session-Id
+    const preflightOk = await fetch(`${baseUrl}/api/invos-mcp`, {
+      method: 'OPTIONS',
+      headers: { Origin: ghOrigin },
+    });
+    expect(preflightOk.status).toBe(204);
+    expect(preflightOk.headers.get('access-control-allow-origin')).toBe(ghOrigin);
+    expect(preflightOk.headers.get('access-control-expose-headers')).toContain('Mcp-Session-Id');
+    expect(preflightOk.headers.get('access-control-allow-headers')).toContain('X-FinTrack-Pin');
+
+    // Disallowed origin preflight -> 403 without ACAO
+    const preflightBad = await fetch(`${baseUrl}/api/backups`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example.com' },
+    });
+    expect(preflightBad.status).toBe(403);
+    expect(preflightBad.headers.get('access-control-allow-origin')).toBeNull();
+
+    // Allowed origin health check -> 200 with CORS
+    const healthRes = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: ghOrigin },
+    });
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.headers.get('access-control-allow-origin')).toBe(ghOrigin);
+    expect(await healthRes.json()).toMatchObject({
+      ok: true,
+      authRequired: true,
+      pinMissingForRemote: false,
+      latestBackup: null,
+    });
+
+    // Allowed origin backup list without PIN -> 401
+    const noPinRes = await fetch(`${baseUrl}/api/backups`, {
+      headers: { Origin: ghOrigin },
+    });
+    expect(noPinRes.status).toBe(401);
+    expect(noPinRes.headers.get('access-control-allow-origin')).toBe(ghOrigin);
+
+    // Allowed origin backup list with PIN -> 200
+    const withPinRes = await fetch(`${baseUrl}/api/backups`, {
+      headers: { Origin: ghOrigin, 'X-FinTrack-Pin': 'remote-pin-123' },
+    });
+    expect(withPinRes.status).toBe(200);
+    expect(withPinRes.headers.get('access-control-allow-origin')).toBe(ghOrigin);
+  });
+
+  it('rejects cross-origin API writes/reads when ALLOWED_ORIGINS is set without FINTRACK_SYNC_PIN', async () => {
+    const ghOrigin = 'https://s9726229-hash.github.io';
+    const { baseUrl } = await startTestServer({
+      pin: '',
+      allowedOrigins: ghOrigin,
+    });
+
+    const health = await (await fetch(`${baseUrl}/api/health`, { headers: { Origin: ghOrigin } })).json();
+    expect(health.pinMissingForRemote).toBe(true);
+    expect(health.latestBackup).toBeNull();
+
+    const listRes = await fetch(`${baseUrl}/api/backups`, { headers: { Origin: ghOrigin } });
+    expect(listRes.status).toBe(403);
+    expect(await listRes.json()).toMatchObject({ code: 'NAS_PIN_NOT_CONFIGURED' });
   });
 });

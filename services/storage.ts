@@ -193,6 +193,32 @@ export const saveInvosToken = (token: string) => {
     localStorage.setItem('ft_invos_token', token);
 };
 
+export const getNasServerUrl = (): string => {
+    return localStorage.getItem('ft_nas_url') || '';
+};
+
+export const saveNasServerUrl = (url: string) => {
+    const clean = url.trim().replace(/\/+$/, '');
+    if (clean) {
+        localStorage.setItem('ft_nas_url', clean);
+    } else {
+        localStorage.removeItem('ft_nas_url');
+    }
+};
+
+export const getNasSyncPin = (): string => {
+    return localStorage.getItem('ft_nas_pin') || '';
+};
+
+export const saveNasSyncPin = (pin: string) => {
+    const clean = pin.trim();
+    if (clean) {
+        localStorage.setItem('ft_nas_pin', clean);
+    } else {
+        localStorage.removeItem('ft_nas_pin');
+    }
+};
+
 export const getGoogleClientId = (): string => {
     return localStorage.getItem('ft_google_client_id') || '';
 };

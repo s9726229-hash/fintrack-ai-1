@@ -1,16 +1,35 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { Card, Button, Input, Modal, Select } from '../components/ui';
-import { clearAllData, downloadBackupFile, getGoogleClientId, saveGoogleClientId, getFeeDiscount, saveFeeDiscount, getInvosToken, saveInvosToken } from '../services/storage';
+import {
+  clearAllData,
+  downloadBackupFile,
+  getGoogleClientId,
+  saveGoogleClientId,
+  getFeeDiscount,
+  saveFeeDiscount,
+  getInvosToken,
+  saveInvosToken,
+  getNasServerUrl,
+  saveNasServerUrl,
+  getNasSyncPin,
+  saveNasSyncPin,
+} from '../services/storage';
 import { initGapi, initGis, handleAuthClick, uploadToDrive, downloadFromDrive, getBackupMetadata, checkConnection } from '../services/googleDrive';
 import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent, Receipt, Copy, HardDrive } from 'lucide-react';
 import { fetchFinMindUsage } from '../services/stock';
-import { isInvosLocalProxyAvailable, listInvosTools, type InvosMcpInspectResult } from '../services/invosMcp';
+import {
+  isInvosLocalProxyAvailable,
+  listInvosTools,
+  subscribeInvosProxyAvailability,
+  type InvosMcpInspectResult,
+} from '../services/invosMcp';
 import {
   checkNasServerStatus,
   downloadBackupFromNas,
   listNasBackups,
   uploadBackupToNas,
+  validateNasBaseUrl,
   type NasBackupEntry,
   type NasServerStatus,
 } from '../services/nasSync';
@@ -54,13 +73,22 @@ export const Settings: React.FC<SettingsProps> = ({
     backupEnabled: false,
     invosProxy: false,
     authRequired: false,
+    pinMissingForRemote: false,
+    remoteMode: false,
+    baseUrl: '',
     latestBackup: null,
   });
+  const [nasUrl, setNasUrl] = useState('');
   const [nasPin, setNasPin] = useState('');
   const [nasBackups, setNasBackups] = useState<NasBackupEntry[]>([]);
   const [selectedNasBackup, setSelectedNasBackup] = useState<string>('');
   const [isNasLoading, setIsNasLoading] = useState(false);
-  const invosLocalAvailable = isInvosLocalProxyAvailable() || nasStatus.invosProxy;
+  const invosProxyFlag = useSyncExternalStore(
+    subscribeInvosProxyAvailability,
+    isInvosLocalProxyAvailable
+  );
+  const invosLocalAvailable = invosProxyFlag || nasStatus.invosProxy;
+  const nasUrlValidation = validateNasBaseUrl(nasUrl);
   const [googleClientId, setGoogleClientId] = useState('');
   const [isDriveConnected, setIsDriveConnected] = useState(false);
   const [isDriveLoading, setIsDriveLoading] = useState(false);
@@ -79,12 +107,16 @@ export const Settings: React.FC<SettingsProps> = ({
         setGoogleClientId(storedClientId);
         autoInitDrive(storedClientId);
     }
+    const storedNasUrl = getNasServerUrl();
+    const storedNasPin = getNasSyncPin();
+    setNasUrl(storedNasUrl);
+    setNasPin(storedNasPin);
     void (async () => {
-      const status = await checkNasServerStatus();
+      const status = await checkNasServerStatus(storedNasUrl);
       setNasStatus(status);
-      if (status.available && !status.authRequired) {
+      if (status.available && !status.pinMissingForRemote && (!status.authRequired || storedNasPin.trim())) {
         try {
-          const list = await listNasBackups();
+          const list = await listNasBackups(storedNasPin, storedNasUrl);
           setNasBackups(list.backups);
           if (list.latest) {
             setNasStatus(prev => ({ ...prev, latestBackup: list.latest }));
@@ -156,12 +188,81 @@ export const Settings: React.FC<SettingsProps> = ({
       showNotify('success', '發票存摺 MCP 金鑰已儲存於本機。');
   };
 
-  const handleRefreshNasBackups = async (overridePin?: string) => {
+  const handleSaveAndTestNas = async () => {
+      const validation = validateNasBaseUrl(nasUrl);
+      if (!validation.ok) {
+          showNotify('error', validation.error);
+          return;
+      }
+      const cleanUrl = validation.normalized;
+      const cleanPin = nasPin.trim();
+      saveNasServerUrl(cleanUrl);
+      saveNasSyncPin(cleanPin);
+      setNasUrl(cleanUrl);
+      setNasPin(cleanPin);
+
       setIsNasLoading(true);
       try {
-          const list = await listNasBackups(overridePin ?? nasPin);
+          const status = await checkNasServerStatus(cleanUrl);
+          setNasStatus(status);
+          if (!status.available) {
+              setNasBackups([]);
+              showNotify('error', status.error || '無法連線至 NAS 伺服器，請確認網址與容器狀態。');
+              return;
+          }
+          if (status.pinMissingForRemote) {
+              setNasBackups([]);
+              showNotify('error', '已連上遠端 NAS，但 NAS 尚未設定 FINTRACK_SYNC_PIN，跨網域讀寫與發票代理會被拒絕。');
+              return;
+          }
+          if (status.authRequired && !cleanPin) {
+              setNasBackups([]);
+              showNotify('error', '已連上 NAS，請輸入 NAS 同步密碼（FINTRACK_SYNC_PIN）以完成驗證。');
+              return;
+          }
+          const list = await listNasBackups(cleanPin, cleanUrl);
           setNasBackups(list.backups);
           setNasStatus(prev => ({ ...prev, latestBackup: list.latest }));
+          showNotify(
+              'success',
+              status.remoteMode
+                  ? '遠端 NAS 連線成功！備份同步與發票存摺代理皆已就緒。'
+                  : 'NAS 連線成功！'
+          );
+      } catch (e: any) {
+          setNasBackups([]);
+          showNotify('error', e?.message || 'NAS 驗證失敗，請檢查同步密碼與 NAS 設定。');
+      } finally {
+          setIsNasLoading(false);
+      }
+  };
+
+  const handleClearRemoteNas = async () => {
+      saveNasServerUrl('');
+      setNasUrl('');
+      setSelectedNasBackup('');
+      setIsNasLoading(true);
+      try {
+          const status = await checkNasServerStatus('');
+          setNasStatus(status);
+          if (!status.available) {
+              setNasBackups([]);
+          }
+          showNotify('success', '已清除遠端 NAS 網址設定。');
+      } finally {
+          setIsNasLoading(false);
+      }
+  };
+
+  const handleRefreshNasBackups = async (overridePin?: string) => {
+      const effectivePin = (overridePin ?? nasPin).trim();
+      saveNasSyncPin(effectivePin);
+      setIsNasLoading(true);
+      try {
+          const list = await listNasBackups(effectivePin, nasUrl);
+          setNasBackups(list.backups);
+          setNasStatus(prev => ({ ...prev, latestBackup: list.latest }));
+          showNotify('success', '已驗證並更新 NAS 備份清單。');
       } catch (e: any) {
           showNotify('error', e?.message || '無法讀取 NAS 備份清單。');
       } finally {
@@ -170,14 +271,16 @@ export const Settings: React.FC<SettingsProps> = ({
   };
 
   const handleBackupToNas = async () => {
+      const effectivePin = nasPin.trim();
+      saveNasSyncPin(effectivePin);
       setIsNasLoading(true);
       try {
           const serialized = serializeCurrentBackup();
-          const result = await uploadBackupToNas(serialized, nasPin);
+          const result = await uploadBackupToNas(serialized, effectivePin, nasUrl);
           recordBackup(localStorage, 'nasAt');
           setNasStatus(prev => ({ ...prev, latestBackup: result.latest }));
           try {
-              const list = await listNasBackups(nasPin);
+              const list = await listNasBackups(effectivePin, nasUrl);
               setNasBackups(list.backups);
           } catch {
               // ignore secondary refresh error
@@ -191,9 +294,11 @@ export const Settings: React.FC<SettingsProps> = ({
   };
 
   const handleRestoreFromNas = async () => {
+      const effectivePin = nasPin.trim();
+      saveNasSyncPin(effectivePin);
       setIsNasLoading(true);
       try {
-          const raw = await downloadBackupFromNas(selectedNasBackup || undefined, nasPin);
+          const raw = await downloadBackupFromNas(selectedNasBackup || undefined, effectivePin, nasUrl);
           prepareImport(raw);
       } catch (e: any) {
           showNotify('error', e?.message || '無法從 NAS 讀取備份檔案。');
@@ -379,6 +484,9 @@ export const Settings: React.FC<SettingsProps> = ({
     if (confirm("確定要重置系統嗎？所有資料都會被刪除。")) {
         clearAllData();
         setGoogleClientId('');
+        setNasUrl('');
+        setNasPin('');
+        setNasBackups([]);
         setIsDriveConnected(false);
         onDataChange();
         showNotify('success', '系統已重置。');
@@ -436,7 +544,11 @@ export const Settings: React.FC<SettingsProps> = ({
                           <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機／NAS 直連）
                       </label>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
-                          {nasStatus.invosProxy ? 'NAS 代理就緒' : invosLocalAvailable ? '本機代理就緒' : '僅本機／NAS 模式可用'}
+                          {nasStatus.invosProxy
+                            ? (nasStatus.remoteMode ? '遠端 NAS 代理就緒' : 'NAS 代理就緒')
+                            : invosLocalAvailable
+                              ? '本機代理就緒'
+                              : '需設定 NAS 或本機代理'}
                       </span>
                   </div>
                   <div className="flex gap-2">
@@ -444,7 +556,7 @@ export const Settings: React.FC<SettingsProps> = ({
                       <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
                   <p className="text-xs text-[#A69B87] mt-2">
-                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。透過本機 <code className="font-mono">npm run dev</code> 或綠聯 NAS Docker 代理連線，金鑰只存於本機、不會寫入備份檔。
+                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。在 GitHub Pages 使用時，請先於下方「NAS 備份與遠端代理」填入綠聯 NAS HTTPS 網址與同步密碼；金鑰只存於本機、不會寫入備份檔。
                   </p>
                   <div className="mt-3 flex items-center gap-2 flex-wrap">
                       <Button
@@ -477,99 +589,182 @@ export const Settings: React.FC<SettingsProps> = ({
           </div>
       </Card>
 
-      {/* UGREEN NAS Self-Hosted Backup & Restore (auto-shown when running on NAS Docker) */}
-      {nasStatus.available && (
-        <Card>
-          <div className="flex justify-between items-start gap-2 mb-4">
-            <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
-              <span className="w-8 h-8 rounded-xl bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)] flex items-center justify-center">
-                <HardDrive size={15} />
-              </span>
-              NAS 備份與還原（綠聯 Docker）
-            </h3>
+      {/* UGREEN NAS Backup & Remote Proxy (supports same-origin NAS Docker & GitHub Pages HTTPS remote access) */}
+      <Card>
+        <div className="flex justify-between items-start gap-2 mb-4">
+          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
+            <span className="w-8 h-8 rounded-xl bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)] flex items-center justify-center">
+              <HardDrive size={15} />
+            </span>
+            NAS 備份與遠端代理（綠聯 Docker）
+          </h3>
+          {nasStatus.available ? (
             <span className="bg-[var(--loss-soft)] text-[var(--loss)] text-[10px] px-2.5 py-1 rounded-full border border-[var(--loss-border)] flex items-center gap-1.5 font-semibold shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--loss)]" />
-              NAS 已連線
+              {nasStatus.remoteMode ? '遠端 NAS 已連線' : 'NAS 已連線'}
             </span>
-          </div>
+          ) : (
+            <span className="bg-[var(--bg-elevated)] text-[var(--text-muted)] text-[10px] px-2.5 py-1 rounded-full border border-[var(--border-subtle)] font-semibold shrink-0">
+              未連線
+            </span>
+          )}
+        </div>
 
-          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
-            <div className="text-xs text-[var(--text-secondary)] space-y-1">
-              <p>
-                直接讀寫綠聯 NAS 掛載資料夾（<code className="font-mono">/data/backups</code>），不含任何 API 憑證，並自動保留最近 30 份歷史快照。
+        <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
+          {/* Remote NAS Connection Config (shown on GitHub Pages / local dev / remote mode) */}
+          {(!nasStatus.available || nasStatus.remoteMode) && (
+            <div className="space-y-3 pb-4 border-b border-[var(--border-subtle)]">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                從 GitHub Pages 直連家裡綠聯 NAS 的 Docker 服務，設定完成後即可一鍵讀寫 NAS 備份（保留 30 份快照），並同步啟用「發票存摺 MCP」雲端同步。
               </p>
-              <p className="tabular-nums text-[var(--text-muted)]">
-                NAS 最新備份：
-                {nasStatus.latestBackup
-                  ? `${new Date(nasStatus.latestBackup.updatedAt).toLocaleString('zh-TW')}（共保留 ${nasStatus.latestBackup.historyCount} 份快照）`
-                  : '尚無備份紀錄'}
-              </p>
-            </div>
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                    遠端 NAS 伺服器網址（HTTPS）
+                  </label>
+                  <Input
+                    type="url"
+                    value={nasUrl}
+                    onChange={e => setNasUrl(e.target.value)}
+                    placeholder="例如 https://nas.tailnet.ts.net 或 https://fintrack.yourdomain.com"
+                    className="text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                    NAS 同步密碼（FINTRACK_SYNC_PIN，僅存於此裝置、不寫入備份）
+                  </label>
+                  <Input
+                    type="password"
+                    value={nasPin}
+                    onChange={e => setNasPin(e.target.value)}
+                    placeholder="輸入 NAS docker-compose.yml 設定的 FINTRACK_SYNC_PIN"
+                    className="text-xs"
+                  />
+                </div>
+              </div>
 
-            {nasStatus.authRequired && (
-              <div className="flex gap-2">
-                <Input
-                  type="password"
-                  value={nasPin}
-                  onChange={e => setNasPin(e.target.value)}
-                  placeholder="輸入 FINTRACK_SYNC_PIN 同步密碼"
-                  className="text-xs"
-                />
+              {nasUrlValidation.ok && nasUrlValidation.mixedContentWarning && (
+                <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
+                  {nasUrlValidation.mixedContentWarning}
+                </div>
+              )}
+
+              {nasStatus.pinMissingForRemote && (
+                <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
+                  已連上遠端 NAS，但 NAS 尚未設定 <code className="font-mono">FINTRACK_SYNC_PIN</code>。請於 NAS 的 <code className="font-mono">docker-compose.yml</code> 補上同步密碼並重啟容器。
+                </div>
+              )}
+
+              {!nasStatus.available && nasStatus.error && (
+                <div className="text-xs text-[#C4523A] bg-[#FBEAEA] border border-[#C4523A]/30 rounded-lg p-2.5">
+                  {nasStatus.error}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
-                  onClick={() => handleRefreshNasBackups()}
-                  disabled={isNasLoading || !nasPin.trim()}
-                  className="shrink-0 text-xs"
-                >
-                  驗證並讀取清單
-                </Button>
-              </div>
-            )}
-
-            {nasBackups.length > 0 && (
-              <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                  選擇要還原的 NAS 備份版本
-                </label>
-                <Select
-                  aria-label="選擇 NAS 備份版本"
-                  value={selectedNasBackup}
-                  onChange={e => setSelectedNasBackup(e.target.value)}
+                  onClick={handleSaveAndTestNas}
+                  loading={isNasLoading}
+                  disabled={isNasLoading || (!nasUrl.trim() && !nasStatus.available)}
                   className="text-xs"
                 >
-                  <option value="">最新備份（latest.json）</option>
-                  {nasBackups.map(item => (
-                    <option key={item.filename} value={item.filename}>
-                      {new Date(item.updatedAt).toLocaleString('zh-TW')} · {(item.sizeBytes / 1024).toFixed(1)} KB
-                    </option>
-                  ))}
-                </Select>
+                  儲存並測試連線
+                </Button>
+                {nasUrl.trim() && (
+                  <Button
+                    variant="secondary"
+                    onClick={handleClearRemoteNas}
+                    disabled={isNasLoading}
+                    className="text-xs"
+                  >
+                    清除遠端網址
+                  </Button>
+                )}
               </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Button
-                onClick={handleBackupToNas}
-                disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
-                loading={isNasLoading}
-                className="w-full"
-              >
-                <Upload size={15} />
-                <span>立即備份到 NAS</span>
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={handleRestoreFromNas}
-                disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
-                className="w-full"
-              >
-                <Download size={15} />
-                <span>從 NAS 預覽並還原</span>
-              </Button>
             </div>
-          </div>
-        </Card>
-      )}
+          )}
+
+          {nasStatus.available && !nasStatus.pinMissingForRemote && (
+            <>
+              <div className="text-xs text-[var(--text-secondary)] space-y-1">
+                <p>
+                  直接讀寫綠聯 NAS 掛載資料夾（<code className="font-mono">/data/backups</code>），不含任何 API 憑證與同步密碼，並自動保留最近 30 份歷史快照。
+                </p>
+                <p className="tabular-nums text-[var(--text-muted)]">
+                  NAS 最新備份：
+                  {nasStatus.latestBackup
+                    ? `${new Date(nasStatus.latestBackup.updatedAt).toLocaleString('zh-TW')}（共保留 ${nasStatus.latestBackup.historyCount} 份快照）`
+                    : '尚無備份紀錄'}
+                </p>
+              </div>
+
+              {!nasStatus.remoteMode && nasStatus.authRequired && (
+                <div className="flex gap-2">
+                  <Input
+                    type="password"
+                    value={nasPin}
+                    onChange={e => setNasPin(e.target.value)}
+                    placeholder="輸入 FINTRACK_SYNC_PIN 同步密碼"
+                    className="text-xs"
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={() => handleRefreshNasBackups()}
+                    disabled={isNasLoading || !nasPin.trim()}
+                    className="shrink-0 text-xs"
+                  >
+                    驗證並讀取清單
+                  </Button>
+                </div>
+              )}
+
+              {nasBackups.length > 0 && (
+                <div>
+                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                    選擇要還原的 NAS 備份版本
+                  </label>
+                  <Select
+                    aria-label="選擇 NAS 備份版本"
+                    value={selectedNasBackup}
+                    onChange={e => setSelectedNasBackup(e.target.value)}
+                    className="text-xs"
+                  >
+                    <option value="">最新備份（latest.json）</option>
+                    {nasBackups.map(item => (
+                      <option key={item.filename} value={item.filename}>
+                        {new Date(item.updatedAt).toLocaleString('zh-TW')} · {(item.sizeBytes / 1024).toFixed(1)} KB
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Button
+                  onClick={handleBackupToNas}
+                  disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
+                  loading={isNasLoading}
+                  className="w-full"
+                >
+                  <Upload size={15} />
+                  <span>立即備份到 NAS</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={handleRestoreFromNas}
+                  disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
+                  className="w-full"
+                >
+                  <Download size={15} />
+                  <span>從 NAS 預覽並還原</span>
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      </Card>
 
       <Card>
         <h3 className="text-base font-semibold mb-4 flex items-center gap-2.5 text-[var(--text-primary)]">
@@ -586,7 +781,7 @@ export const Settings: React.FC<SettingsProps> = ({
                 <Button theme="warm" variant="secondary" className="w-full text-xs" as="div"><Upload size={16} className="mr-2"/> 匯入備份還原</Button>
             </div>
         </div>
-        <p className="mt-3 text-xs text-[#A69B87]">備份不包含 FinMind Token、發票存摺金鑰與本機設定，換裝置後需重新設定。</p>
+        <p className="mt-3 text-xs text-[#A69B87]">備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定，換裝置後需重新設定。</p>
         <div className="mt-6 pt-6 border-t border-[#EDE4D6]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-[10px] uppercase font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
       </Card>
 

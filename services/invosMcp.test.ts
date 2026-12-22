@@ -8,7 +8,10 @@ import {
   normalizeInvoiceId,
   parseInvosInvoicesPayload,
   previousRocPeriod,
+  setNasInvosProxyAvailable,
+  subscribeInvosProxyAvailability,
 } from './invosMcp';
+import { saveNasServerUrl, saveNasSyncPin } from './storage';
 
 describe('invosMcp helpers', () => {
   it('computes previous ROC even-month periods including year rollover', () => {
@@ -95,6 +98,8 @@ describe('invosMcp helpers', () => {
 describe('invosMcp client', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.clear();
+    setNasInvosProxyAvailable(false);
   });
 
   it('parses SSE streamable HTTP responses and propagates mcp-session-id', async () => {
@@ -168,5 +173,45 @@ describe('invosMcp client', () => {
   it('surfaces a clear message on 401 unauthorized token', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 401 })));
     await expect(listInvosTools('inv_bad')).rejects.toThrow('發票存摺金鑰無效或已過期');
+  });
+
+  it('forwards remote NAS URL + X-FinTrack-Pin and distinguishes NAS PIN 401 from Invos token 401', async () => {
+    saveNasServerUrl('https://nas.example.ts.net');
+    saveNasSyncPin('wrong-pin');
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: false,
+          code: 'NAS_PIN_REQUIRED',
+          error: '需要正確的 NAS 同步密碼（FINTRACK_SYNC_PIN）。',
+        }),
+        { status: 401, headers: { 'content-type': 'application/json' } }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listInvosTools('inv_valid')).rejects.toThrow('需要正確的 NAS 同步密碼');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://nas.example.ts.net/api/invos-mcp',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer inv_valid',
+          'X-FinTrack-Pin': 'wrong-pin',
+        }),
+      })
+    );
+  });
+
+  it('notifies subscribers when NAS Invos proxy availability changes', () => {
+    const listener = vi.fn();
+    const unsub = subscribeInvosProxyAvailability(listener);
+    setNasInvosProxyAvailable(true);
+    setNasInvosProxyAvailable(true);
+    setNasInvosProxyAvailable(false);
+    unsub();
+    setNasInvosProxyAvailable(true);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });

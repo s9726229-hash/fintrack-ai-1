@@ -439,7 +439,7 @@ export default function App() {
       <div className={view === 'INVESTMENTS' ? 'block' : 'hidden'}>
         <Investments assets={assets} stockTransactions={stockTransactions} transactions={transactions} dividendEvents={dividendEvents} onAdd={addAsset} onUpdate={updateAsset} onDelete={deleteAsset} enrichStatus={enrichStatus} onUpdatePrices={handleUpdatePrices} onUpdateDividends={handleUpdateDividends} onImportTransactions={handleImportTransactions} onImportInventory={handleImportInventory} onToggleRecurringTransaction={handleToggleRecurringTransaction} onBulkMarkRecurringTransactions={handleBulkMarkRecurringTransactions} onAddDividendTransactions={addBatchTransactions} onMarkDividendEventsRecorded={handleMarkDividendEventsRecorded} />
       </div>
-      {view === 'TRANSACTIONS' && <Transactions transactions={transactions} onAdd={addTransaction} onUpdate={updateTransaction} onDelete={deleteTransaction} />}
+      {view === 'TRANSACTIONS' && <Transactions transactions={transactions} onAdd={addTransaction} onAddBatch={addBatchTransactions} onUpdate={updateTransaction} onDelete={deleteTransaction} />}
       {view === 'BUDGET' && <Budget transactions={transactions} recurring={recurring} budgets={budgets} onUpdateBudgets={updateBudgets} onMigrateCategories={handleMigrateCategories} />}
       {view === 'RECURRING' && <Recurring items={recurring} executedLog={recurringExecuted} onAdd={addRecurring} onUpdate={updateRecurring} onDelete={deleteRecurring} onExecute={() => {}} />}
       {view === 'GUIDE' && <GuideView />}

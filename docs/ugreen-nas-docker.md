@@ -34,21 +34,42 @@ http://<你的綠聯NAS內網IP>:3080
 
 ---
 
-## 二、手機在外面如何安全連回家？（兩種推薦方式）
+## 二、讓 GitHub Pages 遠端直連綠聯 NAS（備份＋發票 MCP）
 
-綠聯官方的 UGREENlink 主要對應 UGOS Pro 系統界面，不直接轉發自訂 Docker 埠；外出用手機存取 FinTrack 建議使用以下任一種**免開路由器 Port** 的安全方案：
+如果你平常想直接開啟最新版 **GitHub Pages**（`https://s9726229-hash.github.io/fintrack-ai-1/`），同時直接把備份讀寫回家裡綠聯 NAS、並透過 NAS 同步「發票存摺 MCP」，只要一次設定好 HTTPS 通道與密碼即可（之後 FinTrack 改版免重編 Docker）：
 
-### 方式 A：Tailscale（最推薦、隱私最高）
-1. 在綠聯 Docker 跑一個 `tailscale/tailscale` 容器並登入免費帳號。
-2. 手機安裝 Tailscale App 並開啟連線。
-3. 手機瀏覽器開啟 `http://<NAS的Tailscale_IP>:3080`，即可像在家裡一樣使用，且外網完全掃描不到你的服務。
+### 步驟 1：在 NAS 的 `docker-compose.yml` 開啟密碼與允許來源
+在 `environment:` 填入兩行並重新部署容器：
+```yaml
+environment:
+  - FINTRACK_SYNC_PIN=自訂一組強密碼
+  - ALLOWED_ORIGINS=https://s9726229-hash.github.io
+```
+> 安全機制：伺服器偵測到跨網域請求時，會同時檢查 `Origin` 是否在 `ALLOWED_ORIGINS` 白名單內，且**強制要求**已設定並帶上正確的 `FINTRACK_SYNC_PIN`，否則一律拒絕。
 
-### 方式 B：Cloudflare Tunnel（免開 VPN，支援 HTTPS + PWA 安裝）
-1. 在綠聯 Docker 跑 `cloudflare/cloudflared` 容器，將自訂網域（如 `fintrack.yourdomain.com`）指向 `http://fintrack-ai:3080` 或 `http://<NAS_IP>:3080`。
-2. **強烈建議**：
-   - 在 Cloudflare Zero Trust 加上 Access 登入保護（例如只允許自己的 Email 驗證碼登入）；
-   - 並在 `docker-compose.yml` 設定 `FINTRACK_SYNC_PIN=你的密碼`，雙重保護備份讀寫端點。
-3. 透過 HTTPS 網址開啟後，iPhone／Android 也能直接「加入主畫面」當成原生 App 使用！
+### 步驟 2：替 NAS 的 `3080` 埠套上免費 HTTPS（二選一）
+因為 GitHub Pages 是 `https://`，瀏覽器不允許直接請求 `http://192.168.x.x:3080`，需替 `3080` 埠加上 HTTPS 入口（免開路由器 Port）：
+
+#### 方式 A：Tailscale Funnel（免買網域、免開 VPN）
+1. 在綠聯 NAS 安裝並登入 Tailscale，至 Tailscale 管理後台啟用 **MagicDNS** 與 **HTTPS Certificates**。
+2. 在 NAS 執行：
+   ```bash
+   tailscale funnel --bg 3080
+   ```
+3. 取得 Tailscale 分配的免費 HTTPS 網址（例如 `https://ugreen-nas.tailxxxx.ts.net`）。
+
+#### 方式 B：Cloudflare Tunnel（自有網域，免開 VPN）
+1. 在綠聯 Docker 跑 `cloudflare/cloudflared` 容器，將自訂網域（如 `fintrack-nas.yourdomain.com`）指向 `http://fintrack-ai:3080` 或 `http://<NAS_IP>:3080`。
+2. （可選）若要在外直接開 NAS 頁面當 PWA，也可在 Cloudflare Zero Trust 加上 Access 登入保護；注意若用於 GitHub Pages 跨網域 API 呼叫，Zero Trust 不可阻擋 `OPTIONS` 預檢請求（建議直接依賴 `ALLOWED_ORIGINS` ＋ `FINTRACK_SYNC_PIN`）。
+
+### 步驟 3：在 GitHub Pages 系統設定完成綁定
+1. 開啟 GitHub Pages 版 FinTrack → **系統設定** → **「NAS 備份與遠端代理（綠聯 Docker）」**。
+2. 填入你的遠端 NAS **HTTPS 網址**與 **`FINTRACK_SYNC_PIN`**，點 **「儲存並測試連線」**。
+3. 看到綠燈 **`遠端 NAS 已連線`** 後：
+   - 可直接一鍵 **「立即備份到 NAS」** 與 **「從 NAS 預覽並還原」**；
+   - 「API 金鑰設定」的發票存摺狀態會自動轉為 **`遠端 NAS 代理就緒`**，點 **「測試連線並檢視工具規格」** 通過後，就能在 **「收支記帳」** 直接點 **「發票存摺同步」**！
+
+> 若僅想在外出時透過私人網路直開 NAS 頁面（不經過 GitHub Pages），也可直接用 **Tailscale** 連內網 `http://<NAS的Tailscale_IP>:3080`，完全不暴露公網。
 
 ---
 
