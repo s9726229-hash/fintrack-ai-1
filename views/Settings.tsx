@@ -685,7 +685,7 @@ export const Settings: React.FC<SettingsProps> = ({
       </div>
 
       {notification && (
-        <div className={`p-4 rounded-xl border flex items-start gap-3 animate-fade-in sticky top-4 z-50 ${notification.type === 'success' ? 'bg-[#EAF1EC] border-[#6B9080]/50 text-[#6B9080]' : 'bg-[#FBEAEA] border-[#C4523A]/50 text-[#C4523A]'}`}>
+        <div className={`p-4 rounded-xl border flex items-start gap-3 animate-fade-in sticky top-4 z-50 ${notification.type === 'success' ? 'bg-[var(--loss-soft)] border-[var(--loss-border)] text-[var(--loss)]' : 'bg-[var(--gain-soft)] border-[var(--gain-border)] text-[var(--gain)]'}`}>
             {notification.type === 'success' ? <CheckCircle2 size={24}/> : <AlertCircle size={24}/>}
             <div className="flex-1 pt-0.5">
                 <p className="text-sm font-bold">{notification.message}</p>
@@ -702,32 +702,32 @@ export const Settings: React.FC<SettingsProps> = ({
             </span>
             API 金鑰設定
           </h3>
-          <div className="bg-[#FBF7F0] p-4 rounded-xl border border-[#EDE4D6] space-y-4">
+          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
               <div>
-                  <label className="text-sm text-[#3D3428] mb-2 block">FinMind API Token</label>
+                  <label className="text-sm text-[var(--text-primary)] mb-2 block">FinMind API Token</label>
                   <div className="flex gap-2">
                       <Input theme="warm" type="password" value={finmindToken} onChange={(e) => setFinmindToken(e.target.value)} placeholder="輸入 FinMind Token" className="text-sm" />
                       <Button theme="warm" onClick={handleSaveFinMindToken} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
-                                      <p className="text-xs text-[#A69B87] mt-2">用於取得台股日線收盤價、股票名稱與官方股利資料。若不輸入預設使用免費額度 (每小時 300 次)</p>
+                                      <p className="text-xs text-[var(--text-secondary)] mt-2">用於取得台股日線收盤價、股票名稱與官方股利資料。若不輸入預設使用免費額度 (每小時 300 次)</p>
                     {apiUsage && (
-                        <div className="mt-4 p-3 bg-white rounded-lg border border-[#EDE4D6]">
-                            <h4 className="text-sm font-bold text-[#3D3428] mb-2">API 使用量 (每小時重置)</h4>
+                        <div className="mt-4 p-3 bg-[var(--bg-surface)] rounded-lg border border-[var(--border-subtle)]">
+                            <h4 className="text-sm font-bold text-[var(--text-primary)] mb-2">API 使用量 (每小時重置)</h4>
                             <div className="flex justify-between items-center text-xs">
-                                <span className="text-[#A69B87]">目前用量</span>
-                                <span className={apiUsage.user_count >= apiUsage.api_request_limit * 0.8 ? "text-red-600" : "text-[#6B9080]"}>
+                                <span className="text-[var(--text-secondary)]">目前用量</span>
+                                <span className={apiUsage.user_count >= apiUsage.api_request_limit * 0.8 ? "text-red-600" : "text-[var(--loss)]"}>
                                     {apiUsage.user_count} / {apiUsage.api_request_limit}
                                 </span>
                             </div>
                         </div>
                     )}
               </div>
-              <div className="pt-4 border-t border-[#EDE4D6]">
+              <div className="pt-4 border-t border-[var(--border-subtle)]">
                   <div className="flex items-center justify-between gap-2 mb-2">
-                      <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
-                          <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機／NAS 直連）
+                      <label className="text-sm text-[var(--text-primary)] flex items-center gap-1.5 font-medium">
+                          <Receipt size={15} className="text-[var(--gain)]" /> 發票存摺 MCP 金鑰（本機／NAS 直連）
                       </label>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0 ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0 ${invosLocalAvailable ? 'bg-[var(--loss-soft)] text-[var(--loss)]' : 'bg-amber-500/10 text-amber-700'}`}>
                           {nasStatus.invosProxy
                             ? (nasStatus.remoteMode ? '遠端 NAS 代理就緒' : 'NAS 代理就緒')
                             : invosLocalAvailable
@@ -739,7 +739,7 @@ export const Settings: React.FC<SettingsProps> = ({
                       <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
                       <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
-                  <p className="text-xs text-[#A69B87] mt-2">
+                  <p className="text-xs text-[var(--text-secondary)] mt-2">
                       至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。在 GitHub Pages 使用時，請先於下方「NAS 備份與遠端代理」填入綠聯 NAS HTTPS 網址與同步密碼；金鑰只存於本機、不會寫入備份檔。
                   </p>
                   <div className="mt-3 flex items-center gap-2 flex-wrap">
@@ -760,11 +760,11 @@ export const Settings: React.FC<SettingsProps> = ({
                       )}
                   </div>
                   {invosInspectResult && (
-                      <div className="mt-3 p-3 bg-white rounded-lg border border-[#EDE4D6] space-y-2">
-                          <div className="text-xs font-bold text-[#6B9080]">
+                      <div className="mt-3 p-3 bg-[var(--bg-surface)] rounded-lg border border-[var(--border-subtle)] space-y-2">
+                          <div className="text-xs font-bold text-[var(--loss)]">
                               已連線：{invosInspectResult.serverInfo?.name || 'invoice-mcp'}（{invosInspectResult.tools.length} 個工具，以下僅含規格、不含個人發票）
                           </div>
-                          <pre className="text-[11px] font-mono text-[#3D3428] bg-[#FBF7F0] p-2.5 rounded border border-[#EDE4D6] overflow-x-auto max-h-56">
+                          <pre className="text-[11px] font-mono text-[var(--text-primary)] bg-[var(--bg-elevated)] p-2.5 rounded border border-[var(--border-subtle)] overflow-x-auto max-h-56">
                               {JSON.stringify(invosInspectResult, null, 2)}
                           </pre>
                       </div>
@@ -841,7 +841,7 @@ export const Settings: React.FC<SettingsProps> = ({
               )}
 
               {!nasStatus.available && nasStatus.error && (
-                <div className="text-xs text-[#C4523A] bg-[#FBEAEA] border border-[#C4523A]/30 rounded-lg p-2.5">
+                <div className="text-xs text-[var(--gain)] bg-[var(--gain-soft)] border border-[var(--gain-border)] rounded-lg p-2.5">
                   {nasStatus.error}
                 </div>
               )}
@@ -1029,8 +1029,8 @@ export const Settings: React.FC<SettingsProps> = ({
                 <Button theme="warm" variant="secondary" className="w-full text-xs" as="div"><Upload size={16} className="mr-2"/> 匯入備份還原</Button>
             </div>
         </div>
-        <p className="mt-3 text-xs text-[#A69B87]">備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定，換裝置後需重新設定。</p>
-        <div className="mt-6 pt-6 border-t border-[#EDE4D6]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-[10px] uppercase font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
+        <p className="mt-3 text-xs text-[var(--text-secondary)]">備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定，換裝置後需重新設定。</p>
+        <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-[10px] uppercase font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
       </Card>
 
       {/* Google Drive Sync */}
@@ -1043,27 +1043,27 @@ export const Settings: React.FC<SettingsProps> = ({
                 Google Drive 備份與還原
               </h3>
               {isDriveConnected && (
-                  <span className="bg-[#EAF1EC] text-[#6B9080] text-[10px] px-2 py-1 rounded-full border border-[#6B9080]/30 flex items-center gap-1">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#6B9080] animate-pulse"></div> 已連線
+                  <span className="bg-[var(--loss-soft)] text-[var(--loss)] text-[10px] px-2 py-1 rounded-full border border-[var(--loss-border)] flex items-center gap-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-[var(--loss)] animate-pulse"></div> 已連線
                   </span>
               )}
           </div>
-          <div className="bg-[#FBF7F0] p-4 rounded-xl border border-[#EDE4D6] space-y-4">
-              <div className="text-sm text-[#A69B87]">
+          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
+              <div className="text-sm text-[var(--text-secondary)]">
                   <p className="mb-4">手動備份至私人 Google Drive，再於其他裝置還原。這不是即時同步：還原會取代本機帳目，不會合併兩台裝置的資料。</p>
 
                   <div className="space-y-2">
-                      <label className="block text-xs font-medium text-[#A69B87] uppercase tracking-wider">OAuth Client ID</label>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">OAuth Client ID</label>
                       <div className="flex gap-2">
                           <Input theme="warm" type="text" value={googleClientId} onChange={(e) => setGoogleClientId(e.target.value)} placeholder="輸入 Google Cloud Client ID" className="text-xs" />
                           <Button theme="warm" onClick={handleSaveClientId} variant="secondary" className="shrink-0 h-10 px-3">儲存</Button>
                       </div>
-                      <p className="text-[10px] text-[#C4A98A]">* 請在 Google Cloud Console 設定授權來源 (Javascript Origins)。</p>
+                      <p className="text-[10px] text-[var(--text-muted)]">* 請在 Google Cloud Console 設定授權來源 (Javascript Origins)。</p>
                   </div>
               </div>
 
               <div className="flex flex-col md:flex-row gap-3 pt-2">
-                  <Button theme="warm" onClick={handleConnectDrive} disabled={isDriveLoading || (isDriveConnected && checkConnection())} className={`flex-1 ${isDriveConnected ? 'bg-[#6B9080] hover:bg-[#5f8272] cursor-default' : 'bg-blue-600 hover:bg-blue-500'}`}>
+                  <Button theme="warm" onClick={handleConnectDrive} disabled={isDriveLoading || (isDriveConnected && checkConnection())} className={`flex-1 ${isDriveConnected ? 'bg-[var(--loss)] hover:brightness-110 cursor-default' : 'bg-blue-600 hover:bg-blue-500'}`}>
                       {isDriveLoading ? <RefreshCw className="animate-spin" size={18}/> : isDriveConnected ? <CheckCircle2 size={18}/> : <LogIn size={18}/>}
                       {isDriveConnected ? '雲端服務已就緒' : '連接 Google 帳號'}
                   </Button>
@@ -1080,17 +1080,17 @@ export const Settings: React.FC<SettingsProps> = ({
             </span>
             投資設定
           </h3>
-          <div className="bg-[#FBF7F0] p-4 rounded-xl border border-[#EDE4D6] space-y-6">
+          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-6">
               <div>
-                  <label className="text-sm text-[#3D3428] mb-2 block">股票手續費折扣</label>
+                  <label className="text-sm text-[var(--text-primary)] mb-2 block">股票手續費折扣</label>
                   <div className="flex gap-2">
                       <div className="relative flex-1">
                            <Input theme="warm" type="number" step="0.01" value={feeDiscount} onChange={(e) => setFeeDiscount(Number(e.target.value))} placeholder="例如: 0.28" className="pl-9 text-sm" />
-                           <Percent size={16} className="absolute left-3 top-3 text-[#A69B87]"/>
+                           <Percent size={16} className="absolute left-3 top-3 text-[var(--text-secondary)]"/>
                       </div>
                       <Button theme="warm" onClick={handleSaveFeeDiscount} variant="secondary" className="shrink-0">儲存</Button>
                   </div>
-                  <p className="text-xs text-[#A69B87] mt-2">請輸入您的券商折扣，例如 2.8 折請輸入 0.28。此設定將影響損益計算的準確性。</p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-2">請輸入您的券商折扣，例如 2.8 折請輸入 0.28。此設定將影響損益計算的準確性。</p>
               </div>
           </div>
       </Card>
@@ -1098,7 +1098,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
 
 
-      <div className="text-center text-[10px] text-[#C4A98A] pb-4">
+      <div className="text-center text-[10px] text-[var(--text-muted)] pb-4">
           <p>FinTrack AI v{APP_VERSION}</p>
       </div>
 
@@ -1109,14 +1109,14 @@ export const Settings: React.FC<SettingsProps> = ({
         title="上鎖匯出加密連線設定包"
       >
         <div className="space-y-4">
-          <div className="bg-[#FBF7F0] p-3 rounded-lg border border-[#EDE4D6] text-xs space-y-1.5">
-            <p className="font-bold text-[#3D3428]">將上鎖以下 {currentVaultLabels.length} 項本機設定：</p>
-            <p className="text-[#8A7A63]">{currentVaultLabels.join('、')}</p>
+          <div className="bg-[var(--bg-elevated)] p-3 rounded-lg border border-[var(--border-subtle)] text-xs space-y-1.5">
+            <p className="font-bold text-[var(--text-primary)]">將上鎖以下 {currentVaultLabels.length} 項本機設定：</p>
+            <p className="text-[var(--text-secondary)]">{currentVaultLabels.join('、')}</p>
           </div>
 
           <div className="space-y-2.5">
             <div>
-              <label className="block text-xs font-medium text-[#8A7A63] mb-1">設定解鎖密碼</label>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">設定解鎖密碼</label>
               <Input
                 theme="warm"
                 type="password"
@@ -1127,7 +1127,7 @@ export const Settings: React.FC<SettingsProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#8A7A63] mb-1">再次確認解鎖密碼</label>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">再次確認解鎖密碼</label>
               <Input
                 theme="warm"
                 type="password"
@@ -1140,25 +1140,25 @@ export const Settings: React.FC<SettingsProps> = ({
           </div>
 
           {vaultExportError && (
-            <div className="text-xs text-[#C4523A] bg-[#FBEAEA] border border-[#C4523A]/30 rounded-lg p-2.5">
+            <div className="text-xs text-[var(--gain)] bg-[var(--gain-soft)] border border-[var(--gain-border)] rounded-lg p-2.5">
               {vaultExportError}
             </div>
           )}
 
           {vaultExportText && (
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#6B9080]">加密設定密文（可貼至手機備忘錄／LINE）</label>
+              <label className="block text-xs font-medium text-[var(--loss)]">加密設定密文（可貼至手機備忘錄／LINE）</label>
               <textarea
                 readOnly
                 rows={4}
                 value={vaultExportText}
                 onFocus={(e) => e.currentTarget.select()}
-                className="w-full rounded-lg border border-[#EDE4D6] bg-[#FBF7F0] p-2.5 text-[11px] font-mono text-[#3D3428] break-all"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-[11px] font-mono text-[var(--text-primary)] break-all"
               />
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#EDE4D6]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[var(--border-subtle)]">
             <Button
               theme="warm"
               onClick={handleDownloadVaultFile}
@@ -1201,7 +1201,7 @@ export const Settings: React.FC<SettingsProps> = ({
                 <Upload size={14} /> {vaultImportFileName ? `已選擇：${vaultImportFileName}` : '選擇加密設定檔 (.json)'}
               </Button>
             </div>
-            <label className="block text-xs text-[#8A7A63]">或直接貼上 FINTRACK-VAULT:... 密文／JSON 內容</label>
+            <label className="block text-xs text-[var(--text-secondary)]">或直接貼上 FINTRACK-VAULT:... 密文／JSON 內容</label>
             <textarea
               rows={4}
               value={vaultImportRaw}
@@ -1210,12 +1210,12 @@ export const Settings: React.FC<SettingsProps> = ({
                 setVaultImportFileName('');
               }}
               placeholder="貼上 FINTRACK-VAULT:... 密文或加密檔內容"
-              className="w-full rounded-lg border border-[#EDE4D6] bg-[#FBF7F0] p-2.5 text-xs font-mono text-[#3D3428]"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs font-mono text-[var(--text-primary)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#8A7A63] mb-1">輸入解鎖密碼</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">輸入解鎖密碼</label>
             <Input
               theme="warm"
               type="password"
@@ -1227,12 +1227,12 @@ export const Settings: React.FC<SettingsProps> = ({
           </div>
 
           {vaultImportError && (
-            <div className="text-xs text-[#C4523A] bg-[#FBEAEA] border border-[#C4523A]/30 rounded-lg p-2.5">
+            <div className="text-xs text-[var(--gain)] bg-[var(--gain-soft)] border border-[var(--gain-border)] rounded-lg p-2.5">
               {vaultImportError}
             </div>
           )}
 
-          <div className="flex gap-2 pt-2 border-t border-[#EDE4D6]">
+          <div className="flex gap-2 pt-2 border-t border-[var(--border-subtle)]">
             <Button
               theme="warm"
               variant="secondary"
@@ -1258,26 +1258,26 @@ export const Settings: React.FC<SettingsProps> = ({
       <Modal theme="warm" isOpen={isPreviewModalOpen} onClose={closePreview} title="匯入預覽">
         {previewContent && (
             <div className="space-y-4">
-                <div className="bg-[#FBF7F0] p-3 rounded-lg border border-[#EDE4D6] text-xs">
-                    <p className="text-[#3D3428]">備份時間：<span className="text-[#3D3428] font-bold">{new Date(previewContent.preview.metadata.createdAt).toLocaleString()}</span></p>
-                    <p className="text-[#A69B87]">備份版本：<span className="text-[#3D3428] font-bold">{previewContent.preview.metadata.appVersion}</span></p>
-                    <p className="text-[#A69B87]">備份格式：<span className="text-[#3D3428] font-bold">Schema {previewContent.preview.metadata.schemaVersion}</span></p>
+                <div className="bg-[var(--bg-elevated)] p-3 rounded-lg border border-[var(--border-subtle)] text-xs">
+                    <p className="text-[var(--text-primary)]">備份時間：<span className="text-[var(--text-primary)] font-bold">{new Date(previewContent.preview.metadata.createdAt).toLocaleString()}</span></p>
+                    <p className="text-[var(--text-secondary)]">備份版本：<span className="text-[var(--text-primary)] font-bold">{previewContent.preview.metadata.appVersion}</span></p>
+                    <p className="text-[var(--text-secondary)]">備份格式：<span className="text-[var(--text-primary)] font-bold">Schema {previewContent.preview.metadata.schemaVersion}</span></p>
                 </div>
                 <div className="bg-amber-500/10 p-3 rounded-lg border border-amber-500/30 text-xs text-amber-700 flex items-start gap-2">
                     <AlertCircle size={20}/><span><span className="font-bold">完整取代</span>：確認前會先下載目前財務資料；API 憑證與此裝置設定不會被匯入檔覆蓋。</span>
                 </div>
-                <div className="overflow-x-auto rounded-lg border border-[#EDE4D6]">
-                    <table className="w-full text-xs text-[#3D3428]">
-                        <thead className="bg-[#FBF7F0] text-[#8A7A63]">
+                <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+                    <table className="w-full text-xs text-[var(--text-primary)]">
+                        <thead className="bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                             <tr><th className="p-2 text-left">資料</th><th className="p-2 text-right">目前</th><th className="p-2 text-right">匯入後</th><th className="p-2 text-right">差異</th></tr>
                         </thead>
                         <tbody>
                             {previewContent.preview.rows.map((row) => (
-                                <tr key={row.key} className="border-t border-[#EDE4D6]">
+                                <tr key={row.key} className="border-t border-[var(--border-subtle)]">
                                     <td className="p-2">{row.label}</td>
                                     <td className="p-2 text-right tabular-nums">{row.before}</td>
                                     <td className="p-2 text-right tabular-nums">{row.after}</td>
-                                    <td className={`p-2 text-right tabular-nums ${row.delta < 0 ? 'text-[#C4523A]' : 'text-[#6B9080]'}`}>{row.delta > 0 ? `+${row.delta}` : row.delta}</td>
+                                    <td className={`p-2 text-right tabular-nums ${row.delta < 0 ? 'text-[var(--gain)]' : 'text-[var(--loss)]'}`}>{row.delta > 0 ? `+${row.delta}` : row.delta}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -1285,16 +1285,16 @@ export const Settings: React.FC<SettingsProps> = ({
                 </div>
 
                 {previewContent.preview.migrationNotes.length > 0 && (
-                    <div className="text-xs text-[#8A7A63]"><p className="font-bold">格式遷移</p>{previewContent.preview.migrationNotes.map((note) => <p key={note}>{note}</p>)}</div>
+                    <div className="text-xs text-[var(--text-secondary)]"><p className="font-bold">格式遷移</p>{previewContent.preview.migrationNotes.map((note) => <p key={note}>{note}</p>)}</div>
                 )}
                 {Object.entries(previewContent.preview.deduplicationCounts).some(([, count]) => count > 0) && (
-                    <div className="text-xs text-[#8A7A63]"><p className="font-bold">重複資料處理</p>{Object.entries(previewContent.preview.deduplicationCounts).filter(([, count]) => count > 0).map(([key, count]) => <p key={key}>{key} 已去除 {count} 筆重複資料。</p>)}</div>
+                    <div className="text-xs text-[var(--text-secondary)]"><p className="font-bold">重複資料處理</p>{Object.entries(previewContent.preview.deduplicationCounts).filter(([, count]) => count > 0).map(([key, count]) => <p key={key}>{key} 已去除 {count} 筆重複資料。</p>)}</div>
                 )}
                 <BackupIgnoredFields secrets={previewContent.preview.ignoredSecretKeys} unknown={previewContent.preview.ignoredUnknownKeys} />
                 {previewContent.preview.rows.some((row) => row.reset) && (
-                    <div className="text-xs text-[#C4523A]"><p className="font-bold">歸零提醒</p>{previewContent.preview.rows.filter((row) => row.reset).map((row) => <p key={row.key}>{row.label}將歸零。</p>)}</div>
+                    <div className="text-xs text-[var(--gain)]"><p className="font-bold">歸零提醒</p>{previewContent.preview.rows.filter((row) => row.reset).map((row) => <p key={row.key}>{row.label}將歸零。</p>)}</div>
                 )}
-                <div className="flex gap-2 pt-4 border-t border-[#EDE4D6]">
+                <div className="flex gap-2 pt-4 border-t border-[var(--border-subtle)]">
                     <Button theme="warm" variant="secondary" onClick={closePreview} disabled={isImporting} className="shrink-0 px-4">取消</Button>
                     <Button theme="warm" onClick={handleConfirmImport} disabled={isImporting} loading={isImporting} className="flex-1 text-xs sm:text-sm whitespace-nowrap">完整取代目前財務資料</Button>
                 </div>

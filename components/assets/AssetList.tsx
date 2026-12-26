@@ -62,10 +62,10 @@ export const AssetList: React.FC<AssetListProps> = ({
   const visibleSummaryCount = [showAssetsCard, showDebtCard, showNetCard].filter(Boolean).length;
 
   return (
-    <div className="bg-white border border-[#EDE4D6] rounded-2xl overflow-hidden max-h-[calc(100vh-230px)] min-h-[360px] flex flex-col">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden max-h-[calc(100vh-230px)] min-h-[360px] flex flex-col">
          {filteredAssets.length > 0 && visibleSummaryCount > 0 && (
              <div
-               className={`grid gap-2 p-3 border-b border-[#EDE4D6] bg-[#FBF7F0] shrink-0 ${
+               className={`grid gap-2 p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] shrink-0 ${
                  visibleSummaryCount === 1
                    ? 'grid-cols-1'
                    : visibleSummaryCount === 2
@@ -74,21 +74,21 @@ export const AssetList: React.FC<AssetListProps> = ({
                }`}
              >
                  {showAssetsCard && (
-                     <div className="bg-white rounded-lg p-2.5 min-w-0">
-                         <div className="text-[#A69B87] text-[10px] font-bold uppercase truncate">資產小計</div>
-                         <div className="text-sm sm:text-[15px] font-bold text-[#3D3428] tabular-nums whitespace-nowrap">{formatMoney(subtotalAssets)}</div>
+                     <div className="bg-[var(--bg-surface)] rounded-lg p-2.5 min-w-0">
+                         <div className="text-[var(--text-secondary)] text-[10px] font-bold uppercase truncate">資產小計</div>
+                         <div className="text-sm sm:text-[15px] font-bold text-[var(--text-primary)] tabular-nums whitespace-nowrap">{formatMoney(subtotalAssets)}</div>
                      </div>
                  )}
                  {showDebtCard && (
-                     <div className="bg-white rounded-lg p-2.5 min-w-0">
-                         <div className="text-[#A69B87] text-[10px] font-bold uppercase truncate">負債小計</div>
-                         <div className="text-sm sm:text-[15px] font-bold text-[#B45B45] tabular-nums whitespace-nowrap">{formatMoney(-subtotalDebt)}</div>
+                     <div className="bg-[var(--bg-surface)] rounded-lg p-2.5 min-w-0">
+                         <div className="text-[var(--text-secondary)] text-[10px] font-bold uppercase truncate">負債小計</div>
+                         <div className="text-sm sm:text-[15px] font-bold text-[var(--gain)] tabular-nums whitespace-nowrap">{formatMoney(-subtotalDebt)}</div>
                      </div>
                  )}
                  {showNetCard && (
-                     <div className="bg-white rounded-lg p-2.5 min-w-0 col-span-2 sm:col-span-1">
-                         <div className="text-[#A69B87] text-[10px] font-bold uppercase truncate">淨值小計</div>
-                         <div className={`text-sm sm:text-[15px] font-bold tabular-nums whitespace-nowrap ${subtotalNet < 0 ? 'text-[#B45B45]' : 'text-[#3D3428]'}`}>
+                     <div className="bg-[var(--bg-surface)] rounded-lg p-2.5 min-w-0 col-span-2 sm:col-span-1">
+                         <div className="text-[var(--text-secondary)] text-[10px] font-bold uppercase truncate">淨值小計</div>
+                         <div className={`text-sm sm:text-[15px] font-bold tabular-nums whitespace-nowrap ${subtotalNet < 0 ? 'text-[var(--gain)]' : 'text-[var(--text-primary)]'}`}>
                              {formatMoney(subtotalNet)}
                          </div>
                      </div>
@@ -98,12 +98,12 @@ export const AssetList: React.FC<AssetListProps> = ({
 
          <div className="overflow-y-auto flex-1">
             {/* Desktop column header (mobile uses stacked 2-row cards so full names never truncate to 1 char) */}
-            <div className="hidden sm:flex sticky top-0 z-10 items-center gap-2 bg-[#FBF7F0]/95 backdrop-blur-sm px-3 py-2 border-b border-[#EDE4D6] text-xs text-[#A69B87] uppercase tracking-wider font-medium">
+            <div className="hidden sm:flex sticky top-0 z-10 items-center gap-2 bg-[var(--bg-elevated)]/95 backdrop-blur-sm px-3 py-2 border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] uppercase tracking-wider font-medium">
                 <div className="flex-1 pl-10">資產名稱</div>
                 <div className="w-36 sm:w-40 flex-shrink-0 text-right pr-2">金額</div>
                 <div className="w-20 flex-shrink-0 text-center">操作</div>
             </div>
-            <div className="divide-y divide-[#F3ECDF]">
+            <div className="divide-y divide-[var(--border-subtle)]">
                 {sortedAssets.map(asset => {
                     const daysOld = calculateDaysSinceUpdate(asset.lastUpdated);
                     const isStale = daysOld > 14;
@@ -111,7 +111,7 @@ export const AssetList: React.FC<AssetListProps> = ({
                     const TypeIcon = ASSET_TYPE_ICONS[asset.type] || MoreHorizontal;
                     const hasProgress = asset.type === AssetType.DEBT && !!asset.originalAmount && asset.originalAmount > 0;
                     return (
-                        <div key={asset.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 p-3 hover:bg-[#FBF7F0] transition-colors group">
+                        <div key={asset.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 p-3 hover:bg-[var(--bg-elevated)] transition-colors group">
                             <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1 basis-[calc(100%-8rem)] sm:basis-auto">
                                 <div
                                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border mt-0.5 sm:mt-0"
@@ -121,10 +121,10 @@ export const AssetList: React.FC<AssetListProps> = ({
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="font-bold text-[#3D3428] text-sm truncate">{asset.name}</span>
+                                        <span className="font-bold text-[var(--text-primary)] text-sm truncate">{asset.name}</span>
                                         {isStale && asset.type !== AssetType.DEBT && <AlertCircle size={12} className="text-amber-500 shrink-0" />}
                                     </div>
-                                    <div className="text-[11px] text-[#A69B87] truncate tabular-nums mt-0.5">
+                                    <div className="text-[11px] text-[var(--text-secondary)] truncate tabular-nums mt-0.5">
                                         {ASSET_TYPE_LABELS[asset.type]} · {formatDate(asset.lastUpdated)}
                                         {asset.currency !== Currency.TWD && ` · ${asset.currency} ${asset.originalAmount?.toLocaleString()}`}
                                     </div>
@@ -134,11 +134,11 @@ export const AssetList: React.FC<AssetListProps> = ({
                             <div className="shrink-0 sm:w-36 md:w-40 text-right">
                                 <AssetAmountCell asset={asset} />
                             </div>
-                            <div className="w-full sm:w-20 shrink-0 flex items-center justify-end sm:justify-center gap-2 pt-1 sm:pt-0 border-t border-[#F3ECDF]/60 sm:border-t-0">
-                                <button onClick={() => onEdit(asset)} className="p-1.5 sm:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#C4523A] transition-all" title="編輯" aria-label={`編輯 ${asset.name}`}>
+                            <div className="w-full sm:w-20 shrink-0 flex items-center justify-end sm:justify-center gap-2 pt-1 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
+                                <button onClick={() => onEdit(asset)} className="p-1.5 sm:p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-all" title="編輯" aria-label={`編輯 ${asset.name}`}>
                                     <Edit2 size={15}/>
                                 </button>
-                                <button onClick={() => onDelete(asset.id)} className="p-1.5 sm:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all" title="刪除" aria-label={`刪除 ${asset.name}`}>
+                                <button onClick={() => onDelete(asset.id)} className="p-1.5 sm:p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-all" title="刪除" aria-label={`刪除 ${asset.name}`}>
                                     <Trash2 size={15}/>
                                 </button>
                             </div>
@@ -146,7 +146,7 @@ export const AssetList: React.FC<AssetListProps> = ({
                     );
                 })}
                 {filteredAssets.length === 0 && (
-                    <div className="text-center py-10 text-[#A69B87] text-sm">尚無資產資料</div>
+                    <div className="text-center py-10 text-[var(--text-secondary)] text-sm">尚無資產資料</div>
                 )}
             </div>
          </div>
@@ -166,10 +166,10 @@ const DebtProgressBar: React.FC<{ asset: Asset; className?: string }> = ({ asset
   const percent = debtPaidPercent(asset);
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
-      <div className="w-20 sm:w-16 bg-[#F3ECDF] rounded-full h-1.5 overflow-hidden shrink-0">
-        <div className="bg-[#B45B45] h-1.5 rounded-full" style={{ width: `${percent}%` }}></div>
+      <div className="w-20 sm:w-16 bg-[var(--bg-elevated)] rounded-full h-1.5 overflow-hidden shrink-0">
+        <div className="bg-[var(--gain)] h-1.5 rounded-full" style={{ width: `${percent}%` }}></div>
       </div>
-      <span className="text-[11px] text-[#A69B87] font-medium whitespace-nowrap">已還 {percent.toFixed(1)}%</span>
+      <span className="text-[11px] text-[var(--text-secondary)] font-medium whitespace-nowrap">已還 {percent.toFixed(1)}%</span>
     </div>
   );
 };
@@ -177,7 +177,7 @@ const DebtProgressBar: React.FC<{ asset: Asset; className?: string }> = ({ asset
 // 金額欄：固定字級（不分裝置），一般資產用主文字色，負債用負債分類色；
 // 持有投資顯示未實現損益 badge（紅賺綠賠），另起一行避免跟金額擠在一起。
 const AssetAmountCell: React.FC<{ asset: Asset }> = ({ asset }) => {
-  const amountColor = asset.type === AssetType.DEBT ? 'text-[#B45B45]' : 'text-[#3D3428]';
+  const amountColor = asset.type === AssetType.DEBT ? 'text-[var(--gain)]' : 'text-[var(--text-primary)]';
 
   const investBadge = (asset.type === AssetType.STOCK || asset.type === AssetType.FUND) && asset.avgCost && asset.shares
     ? (() => {
@@ -194,7 +194,7 @@ const AssetAmountCell: React.FC<{ asset: Asset }> = ({ asset }) => {
         }
         const isProfit = unrealized >= 0;
         return (
-          <span className={`text-[10px] px-1.5 py-0.5 rounded tabular-nums font-bold whitespace-nowrap ${isProfit ? 'bg-[#FBEAEA] text-[#C4523A]' : 'bg-[#EAF1EC] text-[#6B9080]'}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded tabular-nums font-bold whitespace-nowrap ${isProfit ? 'bg-[var(--gain-soft)] text-[var(--gain)]' : 'bg-[var(--loss-soft)] text-[var(--loss)]'}`}>
             {isProfit ? '+$' : '-$'}{Math.abs(unrealized).toLocaleString(undefined, { maximumFractionDigits: 0 })} ({isProfit ? '+' : ''}{roi.toFixed(1)}%)
           </span>
         );

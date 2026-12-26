@@ -55,7 +55,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     <Modal theme="warm" isOpen={isOpen} onClose={onClose} title={editingId ? "編輯資產" : "新增資產"}>
         <div className="space-y-6">
           <div>
-            <label className="block text-sm text-[#A69B87] mb-2 font-medium">資產名稱 (Name)</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">資產名稱 (Name)</label>
             <Input
                 theme="warm"
                 value={formData.name || ''}
@@ -66,7 +66,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           </div>
 
           <div>
-             <label className="block text-sm text-[#A69B87] mb-2 font-medium">資產類別 (Type)</label>
+             <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">資產類別 (Type)</label>
              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {[
                     AssetType.CASH, AssetType.STOCK, AssetType.FUND,
@@ -96,13 +96,13 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
              </div>
           </div>
 
-          <div className="relative border border-[#EDE4D6] rounded-xl p-4 bg-[#FBF7F0]">
-             <div className="absolute -top-3 left-3 bg-white px-2 text-xs font-bold text-amber-600 flex items-center gap-1">
+          <div className="relative border border-[var(--border-subtle)] rounded-xl p-4 bg-[var(--bg-elevated)]">
+             <div className="absolute -top-3 left-3 bg-[var(--bg-surface)] px-2 text-xs font-bold text-amber-600 flex items-center gap-1">
                 <Coins size={12}/> {formData.type === AssetType.DEBT ? '貸款原始金額' : '金額與幣別'}
              </div>
              <div className="flex gap-4">
                  <div className="w-1/3">
-                    <label className="block text-[10px] text-[#A69B87] mb-1 uppercase">幣別</label>
+                    <label className="block text-[10px] text-[var(--text-secondary)] mb-1 uppercase">幣別</label>
                     <Select theme="warm" value={formData.currency} onChange={e => {
                         setFormData({...formData, currency: e.target.value as Currency});
                         if(e.target.value === Currency.TWD) handleAmountChange('exchangeRate', 1);
@@ -111,7 +111,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                     </Select>
                  </div>
                  <div className="flex-1">
-                    <label className="block text-[10px] text-[#A69B87] mb-1 uppercase">
+                    <label className="block text-[10px] text-[var(--text-secondary)] mb-1 uppercase">
                         {formData.type === AssetType.DEBT ? '原始貸款總額 (Original)' : `金額 (${formData.currency})`}
                     </label>
                     <Input
@@ -125,9 +125,9 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                  </div>
              </div>
              {formData.currency !== Currency.TWD && (
-                 <div className="mt-3 pt-3 border-t border-[#EDE4D6] flex items-center justify-between animate-fade-in">
+                 <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between animate-fade-in">
                     <div className="flex items-center gap-2">
-                        <span className="text-xs text-[#A69B87]">匯率</span>
+                        <span className="text-xs text-[var(--text-secondary)]">匯率</span>
                         <Input
                             theme="warm"
                             type="number"
@@ -137,19 +137,19 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                         />
                     </div>
                     <div className="text-right">
-                        <span className="text-xs text-[#A69B87] mr-2">折合台幣</span>
-                        <span className="text-base font-bold text-[#3D3428] tabular-nums">NT$ {formData.amount?.toLocaleString()}</span>
+                        <span className="text-xs text-[var(--text-secondary)] mr-2">折合台幣</span>
+                        <span className="text-base font-bold text-[var(--text-primary)] tabular-nums">NT$ {formData.amount?.toLocaleString()}</span>
                     </div>
                  </div>
              )}
 
              {formData.type === AssetType.DEBT && formData.startDate && (
-                 <div className="mt-3 pt-3 border-t border-[#EDE4D6] flex items-center justify-between animate-fade-in">
-                    <div className="text-xs text-[#A69B87] flex items-center gap-1">
+                 <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between animate-fade-in">
+                    <div className="text-xs text-[var(--text-secondary)] flex items-center gap-1">
                         <Calculator size={12}/> 系統試算當前剩餘本金
                     </div>
                     <div className="text-right">
-                        <span className="text-base font-bold text-[#B45B45] tabular-nums">
+                        <span className="text-base font-bold text-[var(--gain)] tabular-nums">
                             ${calculatedPreview !== null ? calculatedPreview.toLocaleString() : '-'}
                         </span>
                     </div>
@@ -158,28 +158,28 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           </div>
 
           {formData.type === AssetType.DEBT && (
-             <div className="bg-[#F6E4DE]/40 p-4 rounded-xl border border-[#B45B45]/20 space-y-4 animate-fade-in">
-                <h4 className="text-sm font-bold text-[#B45B45] flex items-center gap-2">
+             <div className="bg-[var(--gain-soft)] p-4 rounded-xl border border-[var(--gain-border)] space-y-4 animate-fade-in">
+                <h4 className="text-sm font-bold text-[var(--gain)] flex items-center gap-2">
                     <CreditCard size={16}/> 貸款詳細資訊
                 </h4>
                 <div>
-                     <label className="block text-xs text-[#B45B45]/80 mb-1 flex items-center gap-1">
+                     <label className="block text-xs text-[var(--gain)] mb-1 flex items-center gap-1">
                          <Calendar size={12}/> 貸款起始日 (Start Date)
                      </label>
                      <Input
                         theme="warm"
                         type="date"
-                        className="border-[#B45B45]/30 focus:border-[#B45B45]"
+                        className="border-[var(--gain-border)] focus:border-[var(--gain)]"
                         value={formData.startDate || ''}
                         onChange={e => setFormData({...formData, startDate: e.target.value})}
                      />
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[10px] text-[#B45B45]/80 mb-1">年利率 (%)</label>
+                      <label className="block text-[10px] text-[var(--gain)] mb-1">年利率 (%)</label>
                       <Input
                         theme="warm"
-                        className="border-[#B45B45]/30 focus:border-[#B45B45]"
+                        className="border-[var(--gain-border)] focus:border-[var(--gain)]"
                         type="number"
                         value={formData.interestRate ?? ''}
                         onChange={e => {
@@ -189,10 +189,10 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-[#B45B45]/80 mb-1">總年期 (年)</label>
+                      <label className="block text-[10px] text-[var(--gain)] mb-1">總年期 (年)</label>
                       <Input
                         theme="warm"
-                        className="border-[#B45B45]/30 focus:border-[#B45B45]"
+                        className="border-[var(--gain-border)] focus:border-[var(--gain)]"
                         type="number"
                         value={formData.termYears || ''}
                         onChange={e => {
@@ -202,10 +202,10 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-[#B45B45]/80 mb-1">寬限期 (年)</label>
+                      <label className="block text-[10px] text-[var(--gain)] mb-1">寬限期 (年)</label>
                       <Input
                         theme="warm"
-                        className="border-[#B45B45]/30 focus:border-[#B45B45]"
+                        className="border-[var(--gain-border)] focus:border-[var(--gain)]"
                         type="number"
                         placeholder="0"
                         value={formData.interestOnlyPeriod || ''}
@@ -218,12 +218,12 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                 </div>
                 {cashAccounts.length > 0 && (
                     <div>
-                        <label className="block text-[10px] text-[#B45B45]/80 mb-1 flex items-center gap-1">
+                        <label className="block text-[10px] text-[var(--gain)] mb-1 flex items-center gap-1">
                             <Wallet size={12}/> 每月扣款帳戶（用於扣款帳戶餘額監控）
                         </label>
                         <Select
                             theme="warm"
-                            className="border-[#B45B45]/30 focus:border-[#B45B45]"
+                            className="border-[var(--gain-border)] focus:border-[var(--gain)]"
                             value={formData.paymentAccountId || ''}
                             onChange={e => setFormData({ ...formData, paymentAccountId: e.target.value || undefined })}
                         >
@@ -232,7 +232,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                         </Select>
                     </div>
                 )}
-                <p className="text-[10px] text-[#B45B45]/70">
+                <p className="text-[10px] text-[var(--gain)]">
                     * 系統將依據起始日自動攤提本金，您無需手動更新餘額。
                 </p>
              </div>

@@ -14,9 +14,9 @@ export const TransactionStats: React.FC<TransactionStatsProps> = ({ income, expe
   return (
     <>
       {/* Mobile: Compact Dashboard */}
-      <div className="md:hidden flex items-center justify-between gap-3 bg-white rounded-xl p-3.5 border border-[#EDE4D6] mb-3">
+      <div className="md:hidden flex items-center justify-between gap-3 bg-[var(--bg-surface)] rounded-xl p-3.5 border border-[var(--border-subtle)] mb-3">
          <div className="flex flex-col gap-1 min-w-0">
-             <span className="text-[11px] text-[#A69B87] font-semibold tracking-wide">本月結餘</span>
+             <span className="text-[11px] text-[var(--text-secondary)] font-semibold tracking-wide">本月結餘</span>
              <span className={`text-xl font-bold tabular-nums whitespace-nowrap ${balance >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}`}>
                  {formatMoney(balance)}
              </span>

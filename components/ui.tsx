@@ -1,4 +1,5 @@
 import React, { PropsWithChildren } from 'react';
+import { formatMoney, formatMoneyCompact, MarketTone } from '../services/format';
 
 export const Card = ({
   children,
@@ -181,6 +182,145 @@ export const Select = ({
     >
       {props.children}
     </select>
+  );
+};
+
+export const Badge = ({
+  children,
+  tone = 'neutral',
+  className = '',
+}: {
+  children: React.ReactNode;
+  tone?: 'neutral' | 'accent' | 'gain' | 'loss' | 'warn';
+  className?: string;
+}) => {
+  const styles: Record<string, string> = {
+    neutral: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
+    accent: 'bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent-border)]',
+    gain: 'bg-[var(--gain-soft)] text-[var(--gain)] border-[var(--gain-border)]',
+    loss: 'bg-[var(--loss-soft)] text-[var(--loss)] border-[var(--loss-border)]',
+    warn: 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-border)]',
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${styles[tone]} ${className}`}
+    >
+      {children}
+    </span>
+  );
+};
+
+export const Amount = ({
+  value,
+  compact = false,
+  showPlus = false,
+  tone = 'default',
+  className = '',
+}: {
+  value: number;
+  compact?: boolean;
+  showPlus?: boolean;
+  /** default: 中性文字；market: 依台股紅漲綠跌上色；muted: 次要文字 */
+  tone?: 'default' | 'market' | 'muted' | MarketTone;
+  className?: string;
+}) => {
+  const formatted = compact
+    ? formatMoneyCompact(value, { showPlus })
+    : formatMoney(value, { showPlus });
+
+  let colorClass = 'text-[var(--text-primary)]';
+  if (tone === 'muted') {
+    colorClass = 'text-[var(--text-secondary)]';
+  } else if (tone === 'gain' || (tone === 'market' && Number.isFinite(value) && value > 0)) {
+    colorClass = 'text-[var(--gain)]';
+  } else if (tone === 'loss' || (tone === 'market' && Number.isFinite(value) && value < 0)) {
+    colorClass = 'text-[var(--loss)]';
+  }
+
+  return <span className={`tabular-nums whitespace-nowrap ${colorClass} ${className}`}>{formatted}</span>;
+};
+
+export const EmptyState = ({
+  icon,
+  title,
+  description,
+  action,
+  className = '',
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
+}) => {
+  return (
+    <div
+      className={`flex flex-col items-center justify-center text-center py-10 px-4 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/50 ${className}`}
+    >
+      {icon && (
+        <div className="w-11 h-11 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mb-3">
+          {icon}
+        </div>
+      )}
+      <p className="text-sm font-semibold text-[var(--text-primary)]">{title}</p>
+      {description && (
+        <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xs leading-relaxed">
+          {description}
+        </p>
+      )}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+};
+
+export const ListRow = ({
+  leading,
+  title,
+  subtitle,
+  trailing,
+  onClick,
+  className = '',
+}: {
+  leading?: React.ReactNode;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) => {
+  const interactive = Boolean(onClick);
+  return (
+    <div
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={
+        interactive
+          ? e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick?.();
+              }
+            }
+          : undefined
+      }
+      className={`min-h-[44px] flex items-center justify-between gap-3 py-3 px-1 border-b border-[var(--border-subtle)] last:border-b-0 ${
+        interactive
+          ? 'cursor-pointer hover:bg-[var(--bg-surface-hover)] rounded-xl px-2 -mx-1 transition-colors'
+          : ''
+      } ${className}`}
+    >
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        {leading && <div className="shrink-0">{leading}</div>}
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium text-[var(--text-primary)] truncate">{title}</div>
+          {subtitle && (
+            <div className="text-xs text-[var(--text-secondary)] truncate mt-0.5">{subtitle}</div>
+          )}
+        </div>
+      </div>
+      {trailing && <div className="shrink-0 text-right">{trailing}</div>}
+    </div>
   );
 };
 

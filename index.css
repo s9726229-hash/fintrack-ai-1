@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Semantic Design Tokens: Dark-First Wealth (Default) ===== */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #090B10;
+  --bg-sidebar: #0D1017;
+  --bg-surface: #121620;
+  --bg-surface-hover: #171D2B;
+  --bg-elevated: #1A2130;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #F5F7FA;
+  --text-secondary: #9AA4B2;
+  --text-muted: #647084;
+  --accent: #3B82F6;
+  --accent-hover: #2563EB;
+  --accent-text: #60A5FA;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(96, 165, 250, 0.30);
+  /* 台股慣例：紅漲 (--gain) / 綠跌 (--loss) */
+  --gain: #FB7185;
+  --gain-soft: rgba(251, 113, 133, 0.14);
+  --gain-border: rgba(251, 113, 133, 0.28);
+  --loss: #34D399;
+  --loss-soft: rgba(52, 211, 153, 0.14);
+  --loss-border: rgba(52, 211, 153, 0.28);
+  --warn: #FBBF24;
+  --warn-soft: rgba(251, 191, 36, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.28);
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-tooltip-bg: #171D2B;
+  --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px -16px rgba(0, 0, 0, 0.75);
+}
+
+/* ===== Modern Crisp Light Theme (when toggled) ===== */
+[data-theme="warm"] {
+  color-scheme: light;
+  --bg-canvas: #F4F6FA;
+  --bg-sidebar: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #F8FAFC;
+  --bg-elevated: #F1F5F9;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-text: #2563EB;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --accent-border: rgba(37, 99, 235, 0.25);
+  --gain: #E11D48;
+  --gain-soft: rgba(225, 29, 72, 0.10);
+  --gain-border: rgba(225, 29, 72, 0.24);
+  --loss: #059669;
+  --loss-soft: rgba(5, 150, 105, 0.10);
+  --loss-border: rgba(5, 150, 105, 0.24);
+  --warn: #D97706;
+  --warn-soft: rgba(217, 119, 6, 0.10);
+  --warn-border: rgba(217, 119, 6, 0.24);
+  --chart-grid: #E2E8F0;
+  --chart-tooltip-bg: #FFFFFF;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -8px rgba(15, 23, 42, 0.08);
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+
+  /* Modern crisp fine-line icons across all Lucide SVGs */
+  svg.lucide {
+    stroke-width: 1.75;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.glass-panel {
+  background: rgba(18, 22, 32, 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+}
+
+@keyframes row-flash-up {
+  0% { background-color: rgba(251, 113, 133, 0.28); }
+  100% { background-color: transparent; }
+}
+@keyframes row-flash-down {
+  0% { background-color: rgba(52, 211, 153, 0.28); }
+  100% { background-color: transparent; }
+}
+@keyframes row-flash-neutral {
+  0% { background-color: rgba(255, 255, 255, 0.12); }
+  100% { background-color: transparent; }
+}
+.flash-row-up { animation: row-flash-up 1.5s ease-out; }
+.flash-row-down { animation: row-flash-down 1.5s ease-out; }
+.flash-row-neutral { animation: row-flash-neutral 1.5s ease-out; }
+
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

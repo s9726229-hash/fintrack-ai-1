@@ -5,7 +5,7 @@ export function BackupStatusPanel({ compact = false, onOpenSettings }: { compact
   const status = readBackupStatus(localStorage);
   const reminder = needsBackupReminder(status);
   if (compact && !reminder) return null;
-  return <div className="rounded-xl border border-[#EDE4D6] bg-[#FBF7F0] p-3 text-sm text-[#8A7A63]" aria-label="備份狀態">
+  return <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-sm text-[var(--text-secondary)]" aria-label="備份狀態">
     {reminder && <p className="font-medium text-amber-800">備份提醒：本機尚無紀錄，或距離上次匯出／雲端備份已滿 7 天。整理完本週帳目後，記得備份。</p>}
     {!compact && <>
       <p>最近手動匯出：{status.exportedAt ? new Date(status.exportedAt).toLocaleString('zh-TW') : '尚無紀錄'}</p>

@@ -59,16 +59,16 @@ export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpe
       <div className="space-y-6">
              <div className="space-y-4 animate-fade-in">
                  <div className="grid grid-cols-2 gap-4">
-                     <div className="flex bg-[#FBF7F0] rounded-lg p-1 border border-[#EDE4D6]">
+                     <div className="flex bg-[var(--bg-elevated)] rounded-lg p-1 border border-[var(--border-subtle)]">
                         <button
                             onClick={() => setFormData({...formData, type: 'EXPENSE', category: '餐飲'})}
-                            className={`flex-1 py-1.5 text-sm rounded font-medium transition-all ${formData.type === 'EXPENSE' ? 'bg-[#EAF1EC] text-[#6B9080] shadow-sm' : 'text-[#A69B87] hover:text-[#3D3428]'}`}
+                            className={`flex-1 py-1.5 text-sm rounded font-medium transition-all ${formData.type === 'EXPENSE' ? 'bg-[var(--loss-soft)] text-[var(--loss)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
                         >
                             支出
                         </button>
                         <button
                             onClick={() => setFormData({...formData, type: 'INCOME', category: '薪資'})}
-                            className={`flex-1 py-1.5 text-sm rounded font-medium transition-all ${formData.type === 'INCOME' ? 'bg-[#FBEAEA] text-[#C4523A] shadow-sm' : 'text-[#A69B87] hover:text-[#3D3428]'}`}
+                            className={`flex-1 py-1.5 text-sm rounded font-medium transition-all ${formData.type === 'INCOME' ? 'bg-[var(--gain-soft)] text-[var(--gain)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
                         >
                             收入
                         </button>
@@ -83,7 +83,7 @@ export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpe
                  </div>
 
                  <div>
-                    <label className="block text-xs text-[#A69B87] mb-1">項目名稱</label>
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">項目名稱</label>
                     <Input
                         theme="warm"
                         placeholder="例如：午餐、薪水"
@@ -95,7 +95,7 @@ export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpe
 
                  <div className="grid grid-cols-2 gap-4">
                     <div>
-                       <label className="block text-xs text-[#A69B87] mb-1">分類</label>
+                       <label className="block text-xs text-[var(--text-secondary)] mb-1">分類</label>
                        <Select
                           theme="warm"
                           value={formData.category}
@@ -114,7 +114,7 @@ export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpe
                        </Select>
                     </div>
                     <div>
-                       <label className="block text-xs text-[#A69B87] mb-1">金額</label>
+                       <label className="block text-xs text-[var(--text-secondary)] mb-1">金額</label>
                        <Input
                             theme="warm"
                             type="number"

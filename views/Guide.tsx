@@ -106,8 +106,8 @@ export const GuideView: React.FC = () => {
         </FeatureSection>
 
         <div className="relative pl-8">
-            <div className="bg-[#FBF7F0] border border-[#EDE4D6] rounded-xl px-4 py-3 text-xs text-[#A69B87] leading-relaxed">
-                以下為 <span className="font-bold text-[#3D3428]">分拆前歷史紀錄</span>：V7.6.x 及更早版本描述的 DSS 分析、選股掃描、技術監控等功能，現已搬遷至獨立的 DSS Lab 專案，不再存在於 FinTrackAI 本體。
+            <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-xs text-[var(--text-secondary)] leading-relaxed">
+                以下為 <span className="font-bold text-[var(--text-primary)]">分拆前歷史紀錄</span>：V7.6.x 及更早版本描述的 DSS 分析、選股掃描、技術監控等功能，現已搬遷至獨立的 DSS Lab 專案，不再存在於 FinTrackAI 本體。
             </div>
         </div>
 

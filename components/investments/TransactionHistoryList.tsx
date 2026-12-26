@@ -54,7 +54,7 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
     const dismiss = () => { setCandidates(null); setSearched(false); };
 
     return (
-        <div className="bg-[#FFFDF7] border border-[#EDE4D6] rounded-xl shadow-[0_1px_2px_rgba(60,50,30,0.05)] max-h-[70vh] flex flex-col animate-fade-in">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-[0_1px_2px_rgba(60,50,30,0.05)] max-h-[70vh] flex flex-col animate-fade-in">
             <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between flex-wrap gap-2">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                     <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
@@ -75,7 +75,7 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
             </div>
 
             {searched && (
-                <div className="px-4 py-3 border-b border-[#EDE4D6] bg-[#FBF7F0]">
+                <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                     {candidates && candidates.length > 0 ? (
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
@@ -83,17 +83,17 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                                     偵測到 <span className="font-bold text-[var(--accent-text)]">{candidates.length}</span> 筆疑似定期定額交易，請確認後套用標記：
                                 </span>
                                 <div className="flex items-center gap-2">
-                                    <button onClick={() => setSelectedIds(new Set(candidates.map(t => t.id)))} className="text-xs text-[#A69B87] hover:text-[#3D3428]">全選</button>
-                                    <button onClick={() => setSelectedIds(new Set())} className="text-xs text-[#A69B87] hover:text-[#3D3428]">取消全選</button>
+                                    <button onClick={() => setSelectedIds(new Set(candidates.map(t => t.id)))} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]">全選</button>
+                                    <button onClick={() => setSelectedIds(new Set())} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]">取消全選</button>
                                 </div>
                             </div>
                             <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
                                 {candidates.map(tx => (
                                     <label key={tx.id} className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-surface-hover)] px-2 py-1 rounded-lg">
                                         <input type="checkbox" checked={selectedIds.has(tx.id)} onChange={() => toggleSelected(tx.id)} className="accent-blue-500" />
-                                        <span className="font-mono text-[#A69B87]">{tx.date}</span>
-                                        <span className="font-bold text-[#3D3428]">{stockNameMap[tx.symbol] || tx.symbol}</span>
-                                        <span className="text-[#A69B87] font-mono">{tx.symbol}</span>
+                                        <span className="font-mono text-[var(--text-secondary)]">{tx.date}</span>
+                                        <span className="font-bold text-[var(--text-primary)]">{stockNameMap[tx.symbol] || tx.symbol}</span>
+                                        <span className="text-[var(--text-secondary)] font-mono">{tx.symbol}</span>
                                         <span className="ml-auto font-mono">${Math.abs(tx.amount).toLocaleString()}</span>
                                     </label>
                                 ))}
@@ -106,18 +106,18 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                                 >
                                     套用標記（{selectedIds.size}）
                                 </button>
-                                <button onClick={dismiss} className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[#A69B87] hover:text-[#3D3428] text-xs">
+                                <button onClick={dismiss} className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs">
                                     <X size={12}/> 關閉
                                 </button>
                             </div>
                         </div>
                     ) : (
                         <div className="flex items-center justify-between">
-                            <span className="text-xs text-[#A69B87]">
+                            <span className="text-xs text-[var(--text-secondary)]">
                                 在未標記的交易中，未偵測到符合規律（同標的、約每月一次、金額相近）的新候選。
-                                {alreadyMarkedCount > 0 && <>目前已有 <span className="font-bold text-[#8A7A63]">{alreadyMarkedCount}</span> 筆交易標記為定期定額，本次偵測不重複列入。</>}
+                                {alreadyMarkedCount > 0 && <>目前已有 <span className="font-bold text-[var(--text-secondary)]">{alreadyMarkedCount}</span> 筆交易標記為定期定額，本次偵測不重複列入。</>}
                             </span>
-                            <button onClick={dismiss} className="text-[#A69B87] hover:text-[#3D3428]"><X size={14}/></button>
+                            <button onClick={dismiss} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><X size={14}/></button>
                         </div>
                     )}
                 </div>
@@ -125,14 +125,14 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
 
             <div className="flex-1 overflow-y-auto">
                 {/* 統一標記：不分桌面/手機 */}
-                <div className="sticky top-0 z-10 flex items-center gap-2 bg-[#FBF7F0]/95 backdrop-blur-sm px-3 py-2 border-b border-[#EDE4D6] text-xs text-[#A69B87] uppercase tracking-wider font-medium">
+                <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg-elevated)]/95 backdrop-blur-sm px-3 py-2 border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] uppercase tracking-wider font-medium">
                     <div className="flex-1 pl-10">股票</div>
                     <div className="w-24 flex-shrink-0 text-right pr-2">金額</div>
                     <div className="w-16 flex-shrink-0 text-center" title="標記為定期定額可與一般交易做視覺區分；此標記會保留在備份資料中，匯入 DSS Lab 後其回測分析會排除這類非訊號驅動的交易">定期</div>
                 </div>
-                <div className="divide-y divide-[#EDE4D6]">
+                <div className="divide-y divide-[var(--border-subtle)]">
                     {pagedTransactions.length > 0 ? pagedTransactions.map(tx => {
-                        const profitColor = tx.realizedProfit && tx.realizedProfit >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]';
+                        const profitColor = tx.realizedProfit && tx.realizedProfit >= 0 ? 'text-[var(--gain)]' : 'text-[var(--loss)]';
                         const costBasis = tx.amount - (tx.realizedProfit || 0);
                         const roi = costBasis > 0 ? ((tx.realizedProfit || 0) / costBasis) * 100 : 0;
                         const isBuy = tx.side === 'BUY';
@@ -146,18 +146,18 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                                         <span className="font-semibold text-[var(--text-primary)] text-sm truncate">{stockNameMap[tx.symbol] || tx.symbol}</span>
                                         {tx.isRecurring && <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">定期</span>}
                                     </div>
-                                    <div className="text-[11px] text-[#A69B87] truncate tabular-nums">
+                                    <div className="text-[11px] text-[var(--text-secondary)] truncate tabular-nums">
                                         {tx.symbol} · {tx.shares.toLocaleString()}股 × ${tx.price.toFixed(2)} · {tx.date.slice(5)}
                                     </div>
                                 </div>
                                 <div className="w-24 flex-shrink-0 text-right">
-                                    <div className="text-sm font-bold tabular-nums whitespace-nowrap text-[#3D3428]">${Math.abs(tx.amount).toLocaleString()}</div>
+                                    <div className="text-sm font-bold tabular-nums whitespace-nowrap text-[var(--text-primary)]">${Math.abs(tx.amount).toLocaleString()}</div>
                                     {tx.side === 'SELL' ? (
                                         <div className={`text-[11px] tabular-nums mt-0.5 ${profitColor}`}>
                                             {tx.realizedProfit?.toLocaleString(undefined, { signDisplay: 'always' })} ({roi > 0 ? '+' : ''}{roi.toFixed(1)}%)
                                         </div>
                                     ) : (
-                                        <div className="text-[11px] text-[#C4A98A] mt-0.5">-</div>
+                                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5">-</div>
                                     )}
                                 </div>
                                 <div className="w-16 flex-shrink-0 flex justify-center">
@@ -179,12 +179,12 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                             </div>
                         );
                     }) : (
-                        <div className="text-center py-10 text-[#A69B87] text-sm">尚無交易紀錄</div>
+                        <div className="text-center py-10 text-[var(--text-secondary)] text-sm">尚無交易紀錄</div>
                     )}
                 </div>
             </div>
             {transactions.length > PAGE_SIZE && (
-                <div className="flex items-center justify-between px-4 py-3 border-t border-[#EDE4D6] text-xs text-[#A69B87]">
+                <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
                     <span>
                         共 {transactions.length} 筆，第 {page} / {totalPages} 頁
                     </span>
@@ -193,7 +193,7 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                             onClick={() => setPage(p => Math.max(1, p - 1))}
                             disabled={page <= 1}
                             aria-label="上一頁"
-                            className="p-1.5 rounded-lg border border-[#EDE4D6] text-[#A69B87] hover:text-[#3D3428] hover:border-[#C4A98A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            className="p-1.5 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                         >
                             <ChevronLeft size={14}/>
                         </button>
@@ -201,7 +201,7 @@ export const TransactionHistoryList: React.FC<TransactionHistoryListProps> = ({ 
                             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                             disabled={page >= totalPages}
                             aria-label="下一頁"
-                            className="p-1.5 rounded-lg border border-[#EDE4D6] text-[#A69B87] hover:text-[#3D3428] hover:border-[#C4A98A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            className="p-1.5 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                         >
                             <ChevronRight size={14}/>
                         </button>

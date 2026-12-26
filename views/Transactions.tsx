@@ -391,12 +391,12 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
       
       <Modal theme="warm" isOpen={isInvosSyncOpen} onClose={() => { if (!isInvosSyncing) setIsInvosSyncOpen(false); }} title="發票存摺雲端同步">
           <div className="space-y-4">
-              <p className="text-xs text-[#A69B87] leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   透過本機或綠聯 NAS 代理直接讀取你的「發票存摺」雲端發票明細，同步後會先進入預覽清單並自動依發票號碼去重，確認後才入帳。
               </p>
 
               <div className="space-y-2">
-                  <label className="text-xs font-bold text-[#8A7A63] block">同步期別範圍</label>
+                  <label className="text-xs font-bold text-[var(--text-secondary)] block">同步期別範圍</label>
                   <div className="grid grid-cols-3 gap-2">
                       {([
                         ['CURRENT', '本期（最新）'],
@@ -410,8 +410,8 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
                           onClick={() => setInvosScope(value)}
                           className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
                             invosScope === value
-                              ? 'bg-[#FBEAEA] text-[#C4523A] border-[#C4523A]/40'
-                              : 'bg-[#FBF7F0] text-[#8A7A63] border-[#EDE4D6] hover:border-[#C4A98A]'
+                              ? 'bg-[var(--gain-soft)] text-[var(--gain)] border-[var(--gain-border)]'
+                              : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                           }`}
                         >
                           {label}
@@ -421,20 +421,20 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
               </div>
 
               {invosProgress && (
-                  <div className="flex items-center gap-2 text-xs text-[#8A7A63] bg-[#FBF7F0] p-3 rounded-lg border border-[#EDE4D6]">
-                      <Loader2 size={14} className="animate-spin text-[#C4523A] shrink-0" />
+                  <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-elevated)] p-3 rounded-lg border border-[var(--border-subtle)]">
+                      <Loader2 size={14} className="animate-spin text-[var(--gain)] shrink-0" />
                       <span>{invosProgress}</span>
                   </div>
               )}
 
               {invosError && (
-                  <div className="flex items-start gap-2 text-xs text-[#C4523A] bg-[#FBEAEA] p-3 rounded-lg border border-[#C4523A]/30">
+                  <div className="flex items-start gap-2 text-xs text-[var(--gain)] bg-[var(--gain-soft)] p-3 rounded-lg border border-[var(--gain-border)]">
                       <AlertTriangle size={15} className="shrink-0 mt-0.5" />
                       <span className="break-all">{invosError}</span>
                   </div>
               )}
 
-              <div className="flex gap-2 pt-2 border-t border-[#EDE4D6]">
+              <div className="flex gap-2 pt-2 border-t border-[var(--border-subtle)]">
                   <Button theme="warm" variant="secondary" onClick={() => setIsInvosSyncOpen(false)} disabled={isInvosSyncing} className="flex-1">取消</Button>
                   <Button theme="warm" onClick={handleStartInvosSync} loading={isInvosSyncing} className="flex-1">
                       {isInvosSyncing ? '同步中...' : '開始同步'}
@@ -445,35 +445,35 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
 
       <Modal theme="warm" isOpen={isImportModalOpen} onClose={() => setIsImportModalOpen(false)} title="電子發票匯入預覽">
           <div className="space-y-4">
-              <p className="text-xs text-[#A69B87]">來源：{importSourceLabel}</p>
-              <div className="bg-[#FBF7F0] p-4 rounded-xl border border-[#EDE4D6] grid grid-cols-3 divide-x divide-[#EDE4D6] text-center">
+              <p className="text-xs text-[var(--text-secondary)]">來源：{importSourceLabel}</p>
+              <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] grid grid-cols-3 divide-x divide-[var(--border-subtle)] text-center">
                   <div>
-                      <p className="text-xs text-[#A69B87]">來源總筆數</p>
-                      <p className="text-xl font-bold tabular-nums text-[#3D3428]">{importStats.total}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">來源總筆數</p>
+                      <p className="text-xl font-bold tabular-nums text-[var(--text-primary)]">{importStats.total}</p>
                   </div>
                   <div>
-                      <p className="text-xs text-[#A69B87]">本次新增</p>
-                      <p className="text-xl font-bold tabular-nums text-[#6B9080]">{importStats.new}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">本次新增</p>
+                      <p className="text-xl font-bold tabular-nums text-[var(--loss)]">{importStats.new}</p>
                   </div>
                   <div>
-                      <p className="text-xs text-[#A69B87]">重複跳過</p>
-                      <p className="text-xl font-bold tabular-nums text-[#A69B87]">{importStats.skipped}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">重複跳過</p>
+                      <p className="text-xl font-bold tabular-nums text-[var(--text-secondary)]">{importStats.skipped}</p>
                   </div>
               </div>
 
-              <h4 className="text-sm font-bold text-[#3D3428] pt-2">預計匯入 {importStats.new} 筆新交易：</h4>
+              <h4 className="text-sm font-bold text-[var(--text-primary)] pt-2">預計匯入 {importStats.new} 筆新交易：</h4>
 
               <div className="max-h-60 overflow-y-auto space-y-2 pr-2">
                   {newInvoices.map(t => (
                       editingInvoiceId === t.id ? (
-                        <div key={t.id} className="bg-[#FBF7F0] p-3 rounded-lg space-y-3 border border-[#C4523A]/40 shadow-lg">
+                        <div key={t.id} className="bg-[var(--bg-elevated)] p-3 rounded-lg space-y-3 border border-[var(--gain-border)] shadow-lg">
                             <div>
-                                <label className="text-xs text-[#A69B87]">項目</label>
+                                <label className="text-xs text-[var(--text-secondary)]">項目</label>
                                 <Input theme="warm" value={editFormData.item} onChange={e => setEditFormData({...editFormData, item: e.target.value})} className="h-8 text-sm"/>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label className="text-xs text-[#A69B87]">類別</label>
+                                    <label className="text-xs text-[var(--text-secondary)]">類別</label>
                                     <Select theme="warm" value={editFormData.category} onChange={e => setEditFormData({...editFormData, category: e.target.value})} className="h-8 text-sm">
                                         {(editFormData.category && !EXPENSE_CATEGORIES.includes(editFormData.category)
                                           ? [...EXPENSE_CATEGORIES, editFormData.category]
@@ -482,7 +482,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
                                     </Select>
                                 </div>
                                 <div>
-                                    <label className="text-xs text-[#A69B87]">金額</label>
+                                    <label className="text-xs text-[var(--text-secondary)]">金額</label>
                                     <Input theme="warm" type="number" value={editFormData.amount} onChange={e => setEditFormData({...editFormData, amount: Number(e.target.value)})} className="h-8 text-sm"/>
                                 </div>
                             </div>
@@ -492,15 +492,15 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
                             </div>
                         </div>
                       ) : (
-                        <div key={t.id} className="bg-[#FBF7F0] p-2 rounded-lg flex justify-between items-center gap-2 text-sm group hover:bg-[#F3ECDF]">
+                        <div key={t.id} className="bg-[var(--bg-elevated)] p-2 rounded-lg flex justify-between items-center gap-2 text-sm group hover:bg-[var(--bg-elevated)]">
                             <div className="min-w-0 flex-1">
-                                <p className="font-bold text-[#3D3428] truncate">{t.item}</p>
-                                <p className="text-xs text-[#A69B87]">{t.date} • {t.category}</p>
-                                {t.note && <p className="text-[11px] text-[#8A7A63] truncate mt-0.5">{t.note}</p>}
+                                <p className="font-bold text-[var(--text-primary)] truncate">{t.item}</p>
+                                <p className="text-xs text-[var(--text-secondary)]">{t.date} • {t.category}</p>
+                                {t.note && <p className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">{t.note}</p>}
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                                <p className="tabular-nums text-[#3D3428] font-medium">${t.amount.toLocaleString()}</p>
-                                <button onClick={() => handleStartInvoiceEdit(t)} aria-label={`編輯 ${t.item}`} className="p-1.5 text-[#A69B87] hover:text-[#3D3428] opacity-70 group-hover:opacity-100 transition-opacity">
+                                <p className="tabular-nums text-[var(--text-primary)] font-medium">${t.amount.toLocaleString()}</p>
+                                <button onClick={() => handleStartInvoiceEdit(t)} aria-label={`編輯 ${t.item}`} className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] opacity-70 group-hover:opacity-100 transition-opacity">
                                     <Pencil size={12}/>
                                 </button>
                             </div>
@@ -508,13 +508,13 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
                       )
                   ))}
                   {newInvoices.length === 0 && (
-                    <div className="text-center py-10 text-[#A69B87] text-sm">
+                    <div className="text-center py-10 text-[var(--text-secondary)] text-sm">
                         沒有可匯入的新發票紀錄。
                     </div>
                   )}
               </div>
 
-              <div className="flex gap-2 pt-4 border-t border-[#EDE4D6]">
+              <div className="flex gap-2 pt-4 border-t border-[var(--border-subtle)]">
                   <Button theme="warm" variant="secondary" onClick={() => setIsImportModalOpen(false)} className="flex-1">取消</Button>
                   <Button theme="warm" onClick={handleConfirmImport} disabled={newInvoices.length === 0} className="flex-1">
                       <FileCheck2 size={16} className="mr-2"/> 確認匯入

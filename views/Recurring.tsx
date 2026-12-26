@@ -77,8 +77,8 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
   const healthAdviceColor = {
     danger: 'text-red-600',
     warning: 'text-amber-600',
-    ok: 'text-[#3D3428]',
-    good: 'text-[#6B9080]',
+    ok: 'text-[var(--text-primary)]',
+    good: 'text-[var(--loss)]',
   }[healthAdvice.level];
 
   const currentMonth = new Date().getMonth() + 1;
@@ -183,23 +183,23 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
              </div>
              <div className="flex gap-6 text-sm">
                 <div>
-                   <span className="text-[#A69B87] block text-xs">預估每月結餘</span>
+                   <span className="text-[var(--text-secondary)] block text-xs">預估每月結餘</span>
                    <span className={`text-lg font-bold tabular-nums ${stats.balance >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}`}>
                       {formatMoney(stats.balance)}
                    </span>
                 </div>
                 <div>
-                   <span className="text-[#A69B87] block text-xs">儲蓄率</span>
+                   <span className="text-[var(--text-secondary)] block text-xs">儲蓄率</span>
                    <span className={`text-lg font-bold tabular-nums ${stats.savingsRate > 20 ? 'text-[var(--loss)]' : stats.savingsRate >= 0 ? 'text-[var(--warn)]' : 'text-[var(--gain)]'}`}>
                       {stats.savingsRate.toFixed(1)}%
                    </span>
                 </div>
              </div>
-             <p className={`text-xs leading-relaxed mt-3 pt-3 border-t border-[#EDE4D6] ${healthAdviceColor}`}>
+             <p className={`text-xs leading-relaxed mt-3 pt-3 border-t border-[var(--border-subtle)] ${healthAdviceColor}`}>
                 {healthAdvice.text}
              </p>
           </div>
-          <div className="absolute left-0 bottom-0 right-0 h-1 bg-gradient-to-r from-[#6B9080] via-[#C4523A] to-[#C4523A] opacity-50"></div>
+          <div className="absolute left-0 bottom-0 right-0 h-1 bg-gradient-to-r from-[var(--loss)] via-[var(--gain)] to-[var(--gain)] opacity-50"></div>
        </div>
 
        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
@@ -214,15 +214,15 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
              const isOverdue = isRecurringActive(item) && !executed && recurringPeriod(item)?.due;
 
              return (
-               <div key={item.id} className={`bg-white border border-[#EDE4D6] rounded-2xl overflow-hidden flex flex-col transition-all hover:border-[#C4A98A] ${executed ? 'opacity-80' : 'border-l-4 border-l-[#C4523A]'}`}>
+               <div key={item.id} className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden flex flex-col transition-all hover:border-[var(--border-strong)] ${executed ? 'opacity-80' : 'border-l-4 border-l-[var(--gain)]'}`}>
                   <div className="p-3 md:p-5 flex-1 relative">
                      <div className="flex justify-between items-start mb-2 md:mb-3">
                         <div className="flex gap-1 md:gap-2 min-w-0">
-                            <span className="px-1.5 md:px-2.5 py-0.5 md:py-1 rounded-full text-[9px] md:text-[10px] font-bold bg-[#FBF7F0] text-[#8A7A63] border border-[#EDE4D6] truncate">
+                            <span className="px-1.5 md:px-2.5 py-0.5 md:py-1 rounded-full text-[9px] md:text-[10px] font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] truncate">
                                 {item.category}
                             </span>
                             {item.frequency === 'YEARLY' && (
-                                <span className={`hidden sm:inline px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 ${isYearlyDue ? 'bg-amber-500/20 text-amber-700 border-amber-500/50' : 'bg-[#FBF7F0] text-[#A69B87] border-[#EDE4D6]'}`}>
+                                <span className={`hidden sm:inline px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 ${isYearlyDue ? 'bg-amber-500/20 text-amber-700 border-amber-500/50' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]'}`}>
                                     {isYearlyDue ? '本月到期' : '年繳'}
                                 </span>
                             )}
@@ -231,7 +231,7 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                            onClick={() => onDelete(item.id)}
                            aria-label={`刪除 ${item.name}`}
                            title="刪除"
-                           className="p-1 md:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all shrink-0"
+                           className="p-1 md:p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-all shrink-0"
                         >
                            <Trash2 size={15} className="md:hidden"/>
                            <Trash2 size={18} className="hidden md:block"/>
@@ -239,13 +239,13 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                      </div>
 
                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-base md:text-xl font-bold text-[#3D3428] truncate" title={item.name}>{item.name}</h3>
+                        <h3 className="text-base md:text-xl font-bold text-[var(--text-primary)] truncate" title={item.name}>{item.name}</h3>
                         <div className={`text-lg md:text-2xl font-bold tabular-nums whitespace-nowrap shrink-0 sm:hidden ${item.type === 'INCOME' ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}`}>
                            {item.type === 'INCOME' ? '+' : '-'}${item.amount.toLocaleString()}
                         </div>
                      </div>
 
-                     <div className="flex items-center gap-1.5 text-[#A69B87] text-xs mt-1 sm:mb-3">
+                     <div className="flex items-center gap-1.5 text-[var(--text-secondary)] text-xs mt-1 sm:mb-3">
                         <Calendar size={12}/> {dateLabel}
                      </div>
 
@@ -255,14 +255,14 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                   </div>
 
                   <div className="flex items-center gap-2 px-3 pb-3 text-xs">
-                    <button className="px-3 py-1.5 rounded-lg border border-[#EDE4D6] whitespace-nowrap" aria-label={`編輯 ${item.name}`} onClick={() => { setFormData({ ...item }); setIsModalOpen(true); }}>編輯</button>
+                    <button className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] whitespace-nowrap" aria-label={`編輯 ${item.name}`} onClick={() => { setFormData({ ...item }); setIsModalOpen(true); }}>編輯</button>
                     {item.status !== 'ENDED' && <>
-                      <button className="px-3 py-1.5 rounded-lg border border-[#EDE4D6] whitespace-nowrap" aria-label={`${isRecurringActive(item) ? '暫停' : '恢復'} ${item.name}`} onClick={() => onUpdate({ ...item, status: isRecurringActive(item) ? 'PAUSED' : 'ACTIVE' })}>{isRecurringActive(item) ? '暫停' : '恢復'}</button>
-                      <button className="px-3 py-1.5 rounded-lg border border-[#EDE4D6] whitespace-nowrap" aria-label={`結束 ${item.name}`} onClick={() => onUpdate({ ...item, status: 'ENDED' })}>結束</button>
+                      <button className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] whitespace-nowrap" aria-label={`${isRecurringActive(item) ? '暫停' : '恢復'} ${item.name}`} onClick={() => onUpdate({ ...item, status: isRecurringActive(item) ? 'PAUSED' : 'ACTIVE' })}>{isRecurringActive(item) ? '暫停' : '恢復'}</button>
+                      <button className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] whitespace-nowrap" aria-label={`結束 ${item.name}`} onClick={() => onUpdate({ ...item, status: 'ENDED' })}>結束</button>
                     </>}
                   </div>
                   {/* Status Bar */}
-                  <div className={`p-1.5 md:p-2.5 border-t border-[#EDE4D6] flex items-center justify-center gap-1 md:gap-2 text-[10px] md:text-xs font-bold text-center ${executed ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-[#FBF7F0] text-[#A69B87]'}`}>
+                  <div className={`p-1.5 md:p-2.5 border-t border-[var(--border-subtle)] flex items-center justify-center gap-1 md:gap-2 text-[10px] md:text-xs font-bold text-center ${executed ? 'bg-[var(--loss-soft)] text-[var(--loss)]' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'}`}>
                      {!isRecurringActive(item) ? <span>{item.status === 'ENDED' ? '已結束' : '已暫停'}</span> : executed ? (
                          <>
                             <CheckCircle2 size={12} className="shrink-0"/>
@@ -282,7 +282,7 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
           })}
 
           {items.length === 0 && (
-             <div onClick={handleOpenModal} className="col-span-full border-2 border-dashed border-[#EDE4D6] rounded-2xl h-40 flex flex-col items-center justify-center text-[#A69B87] hover:text-[#C4523A] hover:border-[#C4523A]/50 hover:bg-[#FBF7F0] cursor-pointer transition-all gap-2">
+             <div onClick={handleOpenModal} className="col-span-full border-2 border-dashed border-[var(--border-subtle)] rounded-2xl h-40 flex flex-col items-center justify-center text-[var(--text-secondary)] hover:text-[var(--gain)] hover:border-[var(--gain-border)] hover:bg-[var(--bg-elevated)] cursor-pointer transition-all gap-2">
                 <RefreshCw size={24} className="mb-2"/>
                 <p>尚無固定項目，點擊新增</p>
              </div>
@@ -291,9 +291,9 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
 
        <Modal theme="warm" isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={formData.id ? '編輯固定項目' : '新增固定項目'}>
           <div className="space-y-6">
-             <p className="text-xs text-[#8A7A63]">修改不會更動歷史帳目。暫停／結束不再自動入帳；恢復只處理本期，不補過去月份。結束後如需再次使用，請新增項目。頻率變更請結束舊項目後新增。</p>
+             <p className="text-xs text-[var(--text-secondary)]">修改不會更動歷史帳目。暫停／結束不再自動入帳；恢復只處理本期，不補過去月份。結束後如需再次使用，請新增項目。頻率變更請結束舊項目後新增。</p>
              <div>
-                <label className="block text-sm text-[#A69B87] mb-2 font-medium">項目名稱 (Name)</label>
+                <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">項目名稱 (Name)</label>
                 <Input
                     theme="warm"
                     placeholder="例如：Netflix、房貸、年繳保費..."
@@ -305,14 +305,14 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
              </div>
 
              <div>
-                <label className="block text-sm text-[#A69B87] mb-2 font-medium">收支類型 (Type)</label>
+                <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">收支類型 (Type)</label>
                 <div className="grid grid-cols-2 gap-3">
                     <button
                         onClick={() => setFormData({...formData, type: 'EXPENSE'})}
                         className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all duration-200 group ${
                             formData.type === 'EXPENSE'
-                            ? 'bg-[#EAF1EC] border-[#6B9080] text-[#3D3428] shadow-[0_0_10px_rgba(107,144,128,0.2)]'
-                            : 'bg-[#FBF7F0] border-[#EDE4D6] text-[#A69B87] hover:bg-white hover:border-[#C4A98A]'
+                            ? 'bg-[var(--loss-soft)] border-[var(--loss)] text-[var(--text-primary)] shadow-[0_0_10px_rgba(107,144,128,0.2)]'
+                            : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]'
                         }`}
                     >
                         <ArrowDownLeft size={24} className={`mb-2 ${formData.type === 'EXPENSE' ? 'text-[var(--loss)]' : 'text-[var(--text-muted)]'} group-hover:scale-105 transition-transform`} />
@@ -333,14 +333,14 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                 </div>
              </div>
 
-             <div className="relative border border-[#EDE4D6] rounded-xl p-4 bg-[#FBF7F0]">
-                 <div className="absolute -top-3 left-3 bg-white px-2 text-xs font-bold text-[#C4523A] flex items-center gap-1">
+             <div className="relative border border-[var(--border-subtle)] rounded-xl p-4 bg-[var(--bg-elevated)]">
+                 <div className="absolute -top-3 left-3 bg-[var(--bg-surface)] px-2 text-xs font-bold text-[var(--gain)] flex items-center gap-1">
                     <Settings2 size={12}/> 設定細節
                  </div>
 
                  <div className="grid grid-cols-2 gap-4 mb-4">
                      <div>
-                        <label className="block text-[10px] text-[#A69B87] mb-1 uppercase">頻率</label>
+                        <label className="block text-[10px] text-[var(--text-secondary)] mb-1 uppercase">頻率</label>
                         <Select
                             theme="warm"
                             value={formData.frequency}
@@ -353,7 +353,7 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                         </Select>
                      </div>
                      <div>
-                        <label className="block text-[10px] text-[#A69B87] mb-1 uppercase">金額</label>
+                        <label className="block text-[10px] text-[var(--text-secondary)] mb-1 uppercase">金額</label>
                         <Input
                             theme="warm"
                             type="number"
@@ -365,8 +365,8 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                      </div>
                  </div>
 
-                 <div className="pt-3 border-t border-[#EDE4D6]">
-                    <label className="block text-[10px] text-[#A69B87] mb-2 uppercase flex items-center gap-2">
+                 <div className="pt-3 border-t border-[var(--border-subtle)]">
+                    <label className="block text-[10px] text-[var(--text-secondary)] mb-2 uppercase flex items-center gap-2">
                         <CalendarClock size={12}/> 扣款/入帳日
                     </label>
                     <div className="flex gap-2">
@@ -392,14 +392,14 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                                 onChange={e => setFormData({...formData, dayOfMonth: parseFloat(e.target.value)})}
                                 className="pr-8"
                             />
-                            <span className="absolute right-3 top-2.5 text-[#A69B87] text-xs font-bold">日</span>
+                            <span className="absolute right-3 top-2.5 text-[var(--text-secondary)] text-xs font-bold">日</span>
                         </div>
                     </div>
                  </div>
              </div>
 
              <div>
-               <label className="block text-sm text-[#A69B87] mb-2 font-medium">類別 (Category)</label>
+               <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">類別 (Category)</label>
                <Select
                   theme="warm"
                   value={formData.category}

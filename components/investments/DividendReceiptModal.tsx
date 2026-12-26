@@ -35,13 +35,13 @@ export function DividendReceiptModal({ events, onClose, onConfirm }: {
     }
   };
   return <Modal isOpen onClose={onClose} title="確認股息實收" theme="warm">
-    <p className="text-sm text-[#8A7A63] mb-4">預估金額可能未扣除費用。請依實際收到的金額與日期確認；尚未收到的股息請取消並取消勾選。</p>
-    <div className="space-y-4">{rows.map(row => <div key={row.key} className="p-3 border border-[#EDE4D6] rounded-xl">
-      <p className="font-bold text-[#3D3428]">{row.name}（{row.symbol}）</p>
-      <p className="text-xs text-[#8A7A63] mb-2">除息 {row.exDate} · 預估 ${row.amount.toLocaleString()}</p>
+    <p className="text-sm text-[var(--text-secondary)] mb-4">預估金額可能未扣除費用。請依實際收到的金額與日期確認；尚未收到的股息請取消並取消勾選。</p>
+    <div className="space-y-4">{rows.map(row => <div key={row.key} className="p-3 border border-[var(--border-subtle)] rounded-xl">
+      <p className="font-bold text-[var(--text-primary)]">{row.name}（{row.symbol}）</p>
+      <p className="text-xs text-[var(--text-secondary)] mb-2">除息 {row.exDate} · 預估 ${row.amount.toLocaleString()}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="text-xs text-[#8A7A63]">實收金額<Input theme="warm" aria-label={`${row.name} 實收金額`} type="number" min="0.01" step="0.01" value={row.receivedAmount} onChange={e => update(row.key, { receivedAmount: e.target.value })} /></label>
-        <label className="text-xs text-[#8A7A63]">實收日期<Input theme="warm" aria-label={`${row.name} 實收日期`} type="date" value={row.receivedDate} onChange={e => update(row.key, { receivedDate: e.target.value })} /></label>
+        <label className="text-xs text-[var(--text-secondary)]">實收金額<Input theme="warm" aria-label={`${row.name} 實收金額`} type="number" min="0.01" step="0.01" value={row.receivedAmount} onChange={e => update(row.key, { receivedAmount: e.target.value })} /></label>
+        <label className="text-xs text-[var(--text-secondary)]">實收日期<Input theme="warm" aria-label={`${row.name} 實收日期`} type="date" value={row.receivedDate} onChange={e => update(row.key, { receivedDate: e.target.value })} /></label>
       </div>
     </div>)}</div>
     {error && <p role="alert" className="text-red-700 text-sm mt-3">{error}</p>}

@@ -35,9 +35,9 @@ export const TimeRangeTabs: React.FC<TimeRangeTabsProps> = ({
     <div className="space-y-2">
         <Tabs options={timeRangeOptions} active={timeRange} onChange={setTimeRange} />
         {timeRange === 'CUSTOM' && (
-            <div className="flex items-center gap-2 bg-[#FBF7F0] p-2 rounded-lg border border-[#EDE4D6] animate-fade-in">
+            <div className="flex items-center gap-2 bg-[var(--bg-elevated)] p-2 rounded-lg border border-[var(--border-subtle)] animate-fade-in">
                 <Input theme="warm" type="date" value={customStart} onChange={e => setCustomStart(e.target.value)} className="h-8 text-xs p-1"/>
-                <span className="text-[#A69B87] text-xs">~</span>
+                <span className="text-[var(--text-secondary)] text-xs">~</span>
                 <Input theme="warm" type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} className="h-8 text-xs p-1"/>
             </div>
         )}
@@ -62,7 +62,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
   return (
     <div className="space-y-2">
         <div className="relative w-full group">
-              <div className="absolute left-3 top-2.5 text-[#A69B87] group-focus-within:text-[#C4523A] transition-colors">
+              <div className="absolute left-3 top-2.5 text-[var(--text-secondary)] group-focus-within:text-[var(--gain)] transition-colors">
                 <Search size={16}/>
               </div>
               <Input
@@ -73,7 +73,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                  onChange={e => setFilter(e.target.value)}
               />
         </div>
-        <div className="text-[11px] text-[#A69B87] tabular-nums flex items-center gap-1.5">
+        <div className="text-[11px] text-[var(--text-secondary)] tabular-nums flex items-center gap-1.5">
              <Calendar size={11} className="shrink-0"/> {dateRangeLabel}
         </div>
     </div>

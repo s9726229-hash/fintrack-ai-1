@@ -41,7 +41,7 @@ export function ImportRecoveryGate({ recovery, refreshData, children }: ImportRe
 
   if (recovery.status === 'checking' || recovery.status === 'ready') {
     return (
-      <main className="min-h-screen bg-[#F5F0E3] flex items-center justify-center p-6">
+      <main className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-6">
         <p role="status" className="text-sm font-medium text-slate-600">
           正在檢查上次資料匯入狀態…
         </p>
@@ -52,8 +52,8 @@ export function ImportRecoveryGate({ recovery, refreshData, children }: ImportRe
   const recoveryFailed = recovery.status === 'recovery-failed';
 
   return (
-    <main className="min-h-screen bg-[#F5F0E3] flex items-center justify-center p-6">
-      <section className="w-full max-w-lg rounded-3xl border border-amber-200 bg-white p-6 shadow-xl">
+    <main className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-6">
+      <section className="w-full max-w-lg rounded-3xl border border-amber-200 bg-[var(--bg-surface)] p-6 shadow-xl">
         <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
           <AlertTriangle aria-hidden="true" size={24} />
         </div>
