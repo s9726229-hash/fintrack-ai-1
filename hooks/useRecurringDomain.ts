@@ -18,6 +18,7 @@ export function useRecurringDomain({ deleteUndo }: { deleteUndo: DeleteUndoRegis
 
   const addRecurring = useCallback((item: RecurringItem) => {
     setRecurring(prev => {
+      if (prev.some(existing => existing.id === item.id)) return prev;
       const updated = [...prev, item];
       storage.saveRecurring(updated);
       return updated;

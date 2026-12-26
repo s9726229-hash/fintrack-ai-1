@@ -64,3 +64,40 @@ export function getOverdueRecurringItems(
   }
   return overdue.sort((a, b) => b.item.amount - a.item.amount);
 }
+
+export interface UpcomingRecurringItem {
+  item: RecurringItem;
+  periodKey: string;
+  dueDate: string;
+  daysUntil: number;
+}
+
+/**
+ * 列出未來 withinDays 天內即將到期、且尚未執行的啟用中固定收支（供扣款日前提醒）。
+ */
+export function getUpcomingRecurringItems(
+  items: RecurringItem[],
+  logs: Record<string, string[]>,
+  today = new Date(),
+  withinDays = 3
+): UpcomingRecurringItem[] {
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const upcoming: UpcomingRecurringItem[] = [];
+
+  for (const item of items) {
+    if (!isRecurringActive(item)) continue;
+    if (!Number.isFinite(item.amount) || item.amount <= 0) continue;
+    const period = recurringPeriod(item, startOfToday);
+    if (!period || period.due) continue;
+    if (wasRecurringExecuted(item, logs[item.id] ?? [], startOfToday)) continue;
+
+    const [y, m, d] = period.date.split('-').map(Number);
+    const dueObj = new Date(y, m - 1, d);
+    const diffDays = Math.round((dueObj.getTime() - startOfToday.getTime()) / 86400000);
+    if (diffDays >= 1 && diffDays <= withinDays) {
+      upcoming.push({ item, periodKey: period.key, dueDate: period.date, daysUntil: diffDays });
+    }
+  }
+
+  return upcoming.sort((a, b) => a.daysUntil - b.daysUntil || b.item.amount - a.item.amount);
+}

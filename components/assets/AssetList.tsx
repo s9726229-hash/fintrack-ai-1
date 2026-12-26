@@ -1,11 +1,12 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Asset, AssetType, Currency } from '../../types';
 import { ASSET_TYPE_WARM_COLORS, ASSET_TYPE_LABELS } from '../../constants';
 import { Edit2, Trash2, AlertCircle, Wallet, TrendingUp, Landmark, Building2, Coins, CreditCard, MoreHorizontal } from 'lucide-react';
 import { formatMoney } from '../../services/format';
 import { calculateStockPerformance } from '../../services/stock';
 import { resolveAssetValuation } from '../../services/finance';
+import { Button, Modal } from '../ui';
 
 interface AssetListProps {
   filteredAssets: Asset[];
@@ -28,6 +29,7 @@ const ASSET_TYPE_ICONS: Record<string, React.ElementType> = {
 export const AssetList: React.FC<AssetListProps> = ({
   filteredAssets, filterType, onEdit, onDelete, calculateDaysSinceUpdate
 }) => {
+  const [pendingDelete, setPendingDelete] = useState<Asset | null>(null);
   const formatDate = (timestamp: number | undefined) => {
     if (!timestamp) return '-';
     try {
@@ -139,11 +141,11 @@ export const AssetList: React.FC<AssetListProps> = ({
                             <div className="shrink-0 sm:w-36 md:w-40 text-right">
                                 <AssetAmountCell asset={asset} />
                             </div>
-                            <div className="w-full sm:w-20 shrink-0 flex items-center justify-end sm:justify-center gap-2 pt-1 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
-                                <button onClick={() => onEdit(asset)} className="p-1.5 sm:p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-all" title="編輯" aria-label={`編輯 ${asset.name}`}>
+                            <div className="w-full sm:w-24 shrink-0 flex items-center justify-end sm:justify-center gap-1.5 pt-1 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
+                                <button type="button" onClick={() => onEdit(asset)} className="w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-all" title="編輯" aria-label={`編輯 ${asset.name}`}>
                                     <Edit2 size={15}/>
                                 </button>
-                                <button onClick={() => onDelete(asset.id)} className="p-1.5 sm:p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-all" title="刪除" aria-label={`刪除 ${asset.name}`}>
+                                <button type="button" onClick={() => setPendingDelete(asset)} className="w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-all" title="刪除" aria-label={`刪除 ${asset.name}`}>
                                     <Trash2 size={15}/>
                                 </button>
                             </div>
@@ -155,6 +157,34 @@ export const AssetList: React.FC<AssetListProps> = ({
                 )}
             </div>
          </div>
+         <Modal
+           isOpen={pendingDelete !== null}
+           onClose={() => setPendingDelete(null)}
+           title="確認刪除資產"
+         >
+           {pendingDelete && (
+             <div className="space-y-4">
+               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                 確定要刪除「<strong className="text-[var(--text-primary)]">{pendingDelete.name}</strong>」（{formatMoney(resolveAssetValuation(pendingDelete).value)}）嗎？刪除後將自淨資產與對應規劃中移除，並可於頂部通知點擊「復原刪除」。
+               </p>
+               <div className="flex gap-2 pt-2">
+                 <Button variant="secondary" onClick={() => setPendingDelete(null)} className="flex-1">
+                   取消
+                 </Button>
+                 <Button
+                   variant="danger"
+                   onClick={() => {
+                     onDelete(pendingDelete.id);
+                     setPendingDelete(null);
+                   }}
+                   className="flex-1"
+                 >
+                   確認刪除
+                 </Button>
+               </div>
+             </div>
+           )}
+         </Modal>
       </div>
   );
 };

@@ -113,10 +113,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
   >('TREND');
   const [historyData, setHistoryData] = useState<any[]>([]);
 
+  const openAssetFilterView = useCallback(
+    (hash: 'cash' | 'invest' | 'debt') => {
+      window.location.hash = hash;
+      onChangeView('ASSETS');
+    },
+    [onChangeView]
+  );
+
   const openDebtView = useCallback(() => {
-    window.location.hash = 'debt';
-    onChangeView('ASSETS');
-  }, [onChangeView]);
+    openAssetFilterView('debt');
+  }, [openAssetFilterView]);
 
   useEffect(() => {
     let assetsVal = 0;
@@ -668,7 +675,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 .filter(a => a.type === AssetType.CASH || a.type === AssetType.OTHER)
                 .reduce((s, a) => s + resolveAssetValuation(a).value, 0),
               icon: Wallet,
-              onClick: () => onChangeView('ASSETS'),
+              onClick: () => openAssetFilterView('cash'),
             },
             {
               key: 'stock',
@@ -688,7 +695,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 .filter(a => [AssetType.FUND, AssetType.CRYPTO, AssetType.REAL_ESTATE].includes(a.type))
                 .reduce((s, a) => s + resolveAssetValuation(a).value, 0),
               icon: PieChartIcon,
-              onClick: () => onChangeView('ASSETS'),
+              onClick: () => openAssetFilterView('invest'),
             },
           ]
             .filter(row => row.value > 0 || row.key === 'cash')
@@ -1225,25 +1232,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     }}
                   />
                   <ReferenceLine y={0} stroke="var(--border-strong)" />
-                  <Bar dataKey="income" name="income" stackId="a" fill="#FB7185" radius={[0, 0, 0, 0]} maxBarSize={36} />
+                  <Bar dataKey="income" name="income" stackId="a" fill="#30A46C" radius={[0, 0, 0, 0]} maxBarSize={36} />
                   <Bar
                     dataKey="stockIncome"
                     name="stockIncome"
                     stackId="a"
-                    fill="#F59E0B"
+                    fill="#E0A83C"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={36}
                   />
                   {expenseCategories.map((cat, idx) => {
                     const colors = [
-                      '#34D399',
-                      '#2DD4BF',
-                      '#38BDF8',
-                      '#60A5FA',
-                      '#818CF8',
-                      '#A78BFA',
-                      '#F472B6',
-                      '#FB923C',
+                      '#E5484D',
+                      '#D96B52',
+                      '#C97A63',
+                      '#B86B77',
+                      '#A65E68',
+                      '#8F5A62',
+                      '#7A545C',
+                      '#694E55',
                     ];
                     return (
                       <Bar

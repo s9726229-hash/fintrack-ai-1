@@ -203,6 +203,10 @@ export default function App() {
             onAdd={addAsset}
             onUpdate={updateAsset}
             onDelete={deleteAsset}
+            onSyncDebtToRecurring={item => {
+              addRecurring(item);
+              showToast(`已同步「${item.name}」至固定收支`, 1, 3000);
+            }}
           />
         )}
         <div className={view === 'INVESTMENTS' ? 'block' : 'hidden'}>
@@ -270,12 +274,12 @@ export default function App() {
         {deleteUndo.label && writersEnabled && (
           <div
             role="status"
-            className="fixed bottom-40 md:bottom-24 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-40 max-w-[95vw]"
+            className="fixed top-16 md:top-6 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[60] max-w-[95vw]"
           >
             <span className="text-sm">已刪除「{deleteUndo.label}」</span>
             <button
               type="button"
-              className="text-[var(--accent-text)] whitespace-nowrap font-semibold text-sm hover:underline"
+              className="text-[var(--accent-text)] whitespace-nowrap font-semibold text-sm min-h-[36px] px-2 hover:underline"
               onClick={() => {
                 try {
                   deleteUndo.undo();
@@ -289,7 +293,7 @@ export default function App() {
             <button
               type="button"
               aria-label="關閉刪除復原"
-              className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               onClick={deleteUndo.clear}
             >
               <X size={16} />
@@ -297,7 +301,7 @@ export default function App() {
           </div>
         )}
         {toast && (
-          <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-40 max-w-[92vw] animate-fade-in">
+          <div className="fixed top-16 md:top-6 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[55] max-w-[92vw] animate-fade-in">
             <div className="bg-[var(--loss-soft)] text-[var(--loss)] p-1 rounded-full">
               <CheckCircle2 size={18} />
             </div>
@@ -306,7 +310,7 @@ export default function App() {
               type="button"
               aria-label="關閉通知"
               onClick={() => setToast(null)}
-              className="ml-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="ml-1 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               <X size={15} />
             </button>

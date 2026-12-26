@@ -28,6 +28,21 @@ export interface GraceImpact {
 export interface InterestItem {
   name: string;
   monthly: number;
+  interestRate: number;
+}
+
+export interface ExcludedInterestDebt {
+  id: string;
+  name: string;
+  reason: string;
+}
+
+export interface UnlinkedDebtItem {
+  id: string;
+  name: string;
+  amount: number;
+  monthlyPayment: number;
+  dayOfMonth: number;
 }
 
 export interface AccountCheck {
@@ -50,6 +65,10 @@ export interface DebtPlanningSummary {
   totalMonthlyPayment: number;
   fixedIncome: number;
   fixedExpense: number;
+  /** 尚未在固定收支中列帳的貸款月付總和 */
+  unlinkedDebtMonthly: number;
+  /** 含所有貸款月付後的實際每月固定支出（不重複計算已在固定收支的貸款） */
+  effectiveFixedExpense: number;
   fixedBalance: number;
   graceImpacts: GraceImpact[];
   totalJump: number;
@@ -58,9 +77,40 @@ export interface DebtPlanningSummary {
   runwayNow: number | null;
   runwayAfter: number | null;
   interestItems: InterestItem[];
+  excludedInterestDebts: ExcludedInterestDebt[];
   monthlyInterest: number;
   accountChecks: AccountCheck[];
   overpayments: DebtOverpayment[];
+  unlinkedDebts: UnlinkedDebtItem[];
+}
+
+export function isDebtCoveredByRecurring(debt: Asset, activeExpenseRecurring: RecurringItem[]): boolean {
+  const syncId = `debt-sync:${debt.id}`;
+  const debtName = (debt.name || '').trim();
+  const baseDebtName = debtName.replace(/[（(][^）)]*[）)]/g, '').trim();
+  return activeExpenseRecurring.some(r => {
+    if (r.id === syncId) return true;
+    const recName = (r.name || '').trim();
+    if (!recName || !debtName) return false;
+    return (
+      debtName.includes(recName) ||
+      recName.includes(debtName) ||
+      (baseDebtName.length >= 2 && recName.includes(baseDebtName))
+    );
+  });
+}
+
+export function buildRecurringFromDebt(debt: UnlinkedDebtItem): RecurringItem {
+  return {
+    id: `debt-sync:${debt.id}`,
+    name: debt.name,
+    amount: debt.monthlyPayment,
+    category: '還款',
+    type: 'EXPENSE',
+    frequency: 'MONTHLY',
+    dayOfMonth: Math.max(1, Math.min(31, debt.dayOfMonth || 1)),
+    status: 'ACTIVE',
+  };
 }
 
 export type PrepaymentSimulationResult =
@@ -218,12 +268,36 @@ export function computeDebtPlanning(
 
   let fixedIncome = 0;
   let fixedExpense = 0;
-  (recurring || []).filter(isRecurringActive).forEach(item => {
+  const activeRecurring = (recurring || []).filter(isRecurringActive);
+  activeRecurring.forEach(item => {
     const monthly = item.frequency === 'YEARLY' ? Math.round(item.amount / 12) : item.amount;
     if (item.type === 'INCOME') fixedIncome += monthly;
     else fixedExpense += monthly;
   });
-  const fixedBalance = fixedIncome - fixedExpense;
+
+  const activeExpenseRecurring = activeRecurring.filter(r => r.type === 'EXPENSE');
+  const unlinkedDebts: UnlinkedDebtItem[] = debts
+    .map(debt => {
+      const monthlyPayment = Math.round(calculateMonthlyPaymentAt(debt, now, now));
+      const parsedStart = debt.startDate ? parseLocalDate(debt.startDate) : null;
+      return {
+        debt,
+        monthlyPayment,
+        dayOfMonth: parsedStart ? parsedStart.getDate() : 1,
+      };
+    })
+    .filter(({ debt, monthlyPayment }) => monthlyPayment > 0 && !isDebtCoveredByRecurring(debt, activeExpenseRecurring))
+    .map(({ debt, monthlyPayment, dayOfMonth }) => ({
+      id: debt.id,
+      name: debt.name,
+      amount: debt.amount,
+      monthlyPayment,
+      dayOfMonth,
+    }));
+
+  const unlinkedDebtMonthly = unlinkedDebts.reduce((sum, d) => sum + d.monthlyPayment, 0);
+  const effectiveFixedExpense = fixedExpense + unlinkedDebtMonthly;
+  const fixedBalance = fixedIncome - effectiveFixedExpense;
 
   const graceImpacts: GraceImpact[] = debts
     .flatMap(d => {
@@ -244,11 +318,29 @@ export function computeDebtPlanning(
   const runwayNow = fixedBalance < 0 ? liquidCash / -fixedBalance : null;
   const runwayAfter = postGraceBalance < 0 ? liquidCash / -postGraceBalance : null;
 
-  const interestItems: InterestItem[] = debts
-    .filter(d => d.interestRate && d.amount)
-    .map(d => ({ name: d.name, monthly: Math.round((d.amount * (d.interestRate! / 100)) / 12) }))
-    .filter(i => i.monthly > 0)
-    .sort((a, b) => b.monthly - a.monthly);
+  const interestItems: InterestItem[] = [];
+  const excludedInterestDebts: ExcludedInterestDebt[] = [];
+  debts.forEach(d => {
+    if (!d.amount || d.amount <= 0) {
+      excludedInterestDebts.push({ id: d.id, name: d.name, reason: '剩餘本金為 $0' });
+      return;
+    }
+    if (d.interestRate === undefined || d.interestRate === null || !Number.isFinite(d.interestRate)) {
+      excludedInterestDebts.push({ id: d.id, name: d.name, reason: '尚未設定年利率' });
+      return;
+    }
+    if (d.interestRate <= 0) {
+      excludedInterestDebts.push({ id: d.id, name: d.name, reason: '年利率為 0%' });
+      return;
+    }
+    const monthly = Math.round((d.amount * (d.interestRate / 100)) / 12);
+    if (monthly <= 0) {
+      excludedInterestDebts.push({ id: d.id, name: d.name, reason: '月息未滿 $1' });
+      return;
+    }
+    interestItems.push({ name: d.name, monthly, interestRate: d.interestRate });
+  });
+  interestItems.sort((a, b) => b.monthly - a.monthly);
   const monthlyInterest = interestItems.reduce((s, i) => s + i.monthly, 0);
 
   const byAccount = new Map<
@@ -278,9 +370,7 @@ export function computeDebtPlanning(
     }))
     .sort((a, b) => a.monthsCovered - b.monthsCovered);
 
-  const activeExpenseRecurring = (recurring || []).filter(
-    r => isRecurringActive(r) && r.type === 'EXPENSE' && r.name
-  );
+  const activeExpenseRecurringForOverpay = activeExpenseRecurring.filter(r => r.name);
   const groupedByRec = new Map<
     string,
     { recMonthly: number; debtNames: string[]; totalMinPay: number }
@@ -288,7 +378,9 @@ export function computeDebtPlanning(
   debts.forEach(d => {
     const minPay = Math.round(calculateMonthlyPaymentAt(d, now));
     if (minPay <= 0 || !d.name) return;
-    const rec = activeExpenseRecurring.find(r => d.name.includes(r.name) || r.name.includes(d.name));
+    const rec = activeExpenseRecurringForOverpay.find(
+      r => r.id === `debt-sync:${d.id}` || d.name.includes(r.name) || r.name.includes(d.name)
+    );
     if (!rec) return;
     const recMonthly = rec.frequency === 'YEARLY' ? Math.round(rec.amount / 12) : rec.amount;
     const existing = groupedByRec.get(rec.id) || { recMonthly, debtNames: [], totalMinPay: 0 };
@@ -310,6 +402,8 @@ export function computeDebtPlanning(
     totalMonthlyPayment,
     fixedIncome,
     fixedExpense,
+    unlinkedDebtMonthly,
+    effectiveFixedExpense,
     fixedBalance,
     graceImpacts,
     totalJump,
@@ -318,9 +412,11 @@ export function computeDebtPlanning(
     runwayNow,
     runwayAfter,
     interestItems,
+    excludedInterestDebts,
     monthlyInterest,
     accountChecks,
     overpayments,
+    unlinkedDebts,
   };
 }
 
@@ -444,10 +540,16 @@ export function projectCashFlowRunway({
 
   const debts = assets.filter(a => a.type === AssetType.DEBT);
   const activeRecurring = (recurring || []).filter(isRecurringActive);
+  const activeExpenseRecurring = activeRecurring.filter(r => r.type === 'EXPENSE');
 
   const baselineDebtPayments = new Map<string, number>();
+  let unlinkedDebtBaseline = 0;
   debts.forEach(d => {
-    baselineDebtPayments.set(d.id, Math.round(calculateMonthlyPaymentAt(d, now, now)));
+    const basePay = Math.round(calculateMonthlyPaymentAt(d, now, now));
+    baselineDebtPayments.set(d.id, basePay);
+    if (basePay > 0 && !isDebtCoveredByRecurring(d, activeExpenseRecurring)) {
+      unlinkedDebtBaseline += basePay;
+    }
   });
 
   const estimatedMonthlyDividend = includeEstimatedDividends
@@ -477,7 +579,7 @@ export function projectCashFlowRunway({
     const currentIdx = y * 12 + (m - 1);
 
     let income = 0;
-    let baseExpense = 0;
+    let baseExpense = unlinkedDebtBaseline;
     activeRecurring.forEach(item => {
       const amount = Number(item.amount) || 0;
       if (amount <= 0) return;
@@ -546,6 +648,6 @@ export function projectCashFlowRunway({
     minCashMonth,
     firstNegativeMonth,
     formulaNote:
-      '月底現金 = 期初現金 + 固定收入(含年繳) + 預估月均股息 − 固定支出(含年繳) − 寬限期後月付跳升差額 − 階段性大額支出',
+      '月底現金 = 期初現金 + 固定收入(含年繳) + 預估月均股息 − 固定支出(含年繳與未列於固定收支之貸款月付) − 寬限期後月付跳升差額 − 階段性大額支出',
   };
 }

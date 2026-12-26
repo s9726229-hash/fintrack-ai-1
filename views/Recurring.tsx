@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../constants';
 import { formatMoney } from '../services/format';
-import { wasRecurringExecuted, recurringPeriod, isRecurringActive, getOverdueRecurringItems } from '../services/recurringSchedule';
+import { wasRecurringExecuted, recurringPeriod, isRecurringActive, getOverdueRecurringItems, getUpcomingRecurringItems } from '../services/recurringSchedule';
 
 interface RecurringProps {
   items: RecurringItem[];
@@ -86,6 +86,11 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
 
   const overdueItems = useMemo(
     () => getOverdueRecurringItems(items, executedLog),
+    [items, executedLog]
+  );
+
+  const upcomingItems = useMemo(
+    () => getUpcomingRecurringItems(items, executedLog, new Date(), 3),
     [items, executedLog]
   );
 
@@ -198,6 +203,28 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                    立即補記
                  </button>
                </div>
+             ))}
+           </div>
+         </div>
+       )}
+
+       {upcomingItems.length > 0 && (
+         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-3.5 space-y-2">
+           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+             <Clock size={14} className="shrink-0" />
+             <span>未來 3 天內即將到期（{upcomingItems.length} 筆）</span>
+           </div>
+           <div className="flex flex-wrap gap-2">
+             {upcomingItems.map(({ item, dueDate, daysUntil }) => (
+               <span
+                 key={item.id}
+                 className="inline-flex items-center gap-1.5 text-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1 tabular-nums text-[var(--text-primary)]"
+               >
+                 <span>{item.name}</span>
+                 <span className="text-[var(--text-muted)]">
+                   {daysUntil} 天後 ({dueDate.slice(5)}) · {formatMoney(item.amount)}
+                 </span>
+               </span>
              ))}
            </div>
          </div>

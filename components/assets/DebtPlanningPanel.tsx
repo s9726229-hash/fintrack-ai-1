@@ -13,6 +13,7 @@ import { Asset, RecurringItem } from '../../types';
 import { Card, Input, Select } from '../ui';
 import { formatMoney, formatMoneyCompact } from '../../services/format';
 import {
+  buildRecurringFromDebt,
   computeDebtPlanning,
   projectCashFlowRunway,
   simulatePrepayment,
@@ -22,6 +23,7 @@ interface DebtPlanningPanelProps {
   assets: Asset[];
   recurring: RecurringItem[];
   defaultOpen?: boolean;
+  onSyncDebtToRecurring?: (item: RecurringItem) => void;
 }
 
 type DebtTab = 'OVERVIEW' | 'GRACE' | 'INTEREST' | 'ACCOUNT' | 'SIM';
@@ -30,6 +32,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
   assets,
   recurring,
   defaultOpen = true,
+  onSyncDebtToRecurring,
 }) => {
   const [open, setOpen] = useState(defaultOpen);
   const [activeDebtTab, setActiveDebtTab] = useState<DebtTab>('OVERVIEW');
@@ -231,6 +234,56 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
 
           {activeDebtTab === 'OVERVIEW' && (
             <>
+              {planning.fixedIncome > 0 && (
+                <div className="mb-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs tabular-nums">
+                  <span className="text-[var(--text-secondary)]">
+                    還款壓力：每月應繳 <strong className="text-[var(--text-primary)]">{formatMoney(planning.totalMonthlyPayment)}</strong> ÷ 固定收入 <strong className="text-[var(--text-primary)]">{formatMoney(planning.fixedIncome)}</strong>
+                  </span>
+                  <span
+                    className={`font-bold ${
+                      planning.totalMonthlyPayment / planning.fixedIncome > 0.4
+                        ? 'text-[var(--gain)]'
+                        : planning.totalMonthlyPayment / planning.fixedIncome > 0.3
+                        ? 'text-[var(--warn)]'
+                        : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {((planning.totalMonthlyPayment / planning.fixedIncome) * 100).toFixed(1)}%
+                  </span>
+                </div>
+              )}
+
+              {planning.unlinkedDebts.length > 0 && (
+                <div
+                  role="alert"
+                  className="mb-3 bg-[var(--warn-soft)] border border-[var(--warn-border)] rounded-xl px-4 py-3 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-[var(--warn)]">
+                      有 {planning.unlinkedDebts.length} 筆貸款尚未加入「固定收支」（已自動計入現金跑道支出）
+                    </span>
+                    {onSyncDebtToRecurring && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          planning.unlinkedDebts.forEach(d => {
+                            onSyncDebtToRecurring(buildRecurringFromDebt(d));
+                          });
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] text-xs font-semibold whitespace-nowrap hover:bg-[var(--btn-primary-hover)] transition-colors"
+                      >
+                        一鍵同步貸款月付至固定收支
+                      </button>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    {planning.unlinkedDebts
+                      .map(d => `${d.name}（${formatMoney(d.monthlyPayment)}/月・每月 ${d.dayOfMonth} 日）`)
+                      .join('、')}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {planning.allDebtPayments.map(debt => (
                   <div
@@ -393,7 +446,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                 )}
               </div>
               <div className="bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[11px] text-[var(--text-secondary)] leading-relaxed tabular-nums">
-                計算公式：流動現金（{formatMoney(planning.liquidCash)}）÷ 每月固定現金缺口。採計期間為目前啟用中之固定收支月均值（月收入 {formatMoney(planning.fixedIncome)} − 月支出 {formatMoney(planning.fixedExpense)}，年繳項目按 ÷12 攤提{planning.totalJump > 0 ? `，寬限期後加計月付跳升 ${formatMoney(planning.totalJump)}` : ''}）。
+                計算公式：流動現金（{formatMoney(planning.liquidCash)}）÷ 每月固定現金缺口（固定總支出 {formatMoney(planning.effectiveFixedExpense)} − 固定月收入 {formatMoney(planning.fixedIncome)}）。採計期間為啟用中之固定收支月均值（固定支出 {formatMoney(planning.fixedExpense)}{planning.unlinkedDebtMonthly > 0 ? ` ＋ 未列於固定收支之貸款月付 ${formatMoney(planning.unlinkedDebtMonthly)}` : ''}，年繳按 ÷12 攤提{planning.totalJump > 0 ? `；寬限期後再加計月付跳升 ${formatMoney(planning.totalJump)}` : ''}）。
               </div>
 
               {/* 未來 6–18 個月現金安全預測曲線 ＋ 階段性大額支出壓力測試 */}
@@ -577,8 +630,8 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                     </div>
                   </div>
                   {planning.fixedIncome > 0 && (
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                      利息佔每月固定收入{' '}
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed tabular-nums">
+                      利息佔固定收入：每月利息 {formatMoney(planning.monthlyInterest)} ÷ 固定收入 {formatMoney(planning.fixedIncome)} ={' '}
                       <span
                         className={`font-bold tabular-nums ${
                           planning.monthlyInterest / planning.fixedIncome > 0.3
@@ -586,15 +639,20 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                             : 'text-[var(--warn)]'
                         }`}
                       >
-                        {((planning.monthlyInterest / planning.fixedIncome) * 100).toFixed(0)}%
+                        {((planning.monthlyInterest / planning.fixedIncome) * 100).toFixed(1)}%
                       </span>
-                      ——這是「什麼都不做也會流出去」的成本，評估賣股還債或提前還款時以此為基準。
+                      ——這是評估賣股還債或提前還款的基準成本。
                     </p>
                   )}
                   <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
                     {planning.interestItems.map(i => (
                       <div key={i.name} className="flex items-center justify-between text-xs">
-                        <span className="text-[var(--text-secondary)]">{i.name}</span>
+                        <span className="text-[var(--text-secondary)]">
+                          {i.name}
+                          <span className="text-[var(--text-muted)] ml-1.5 tabular-nums">
+                            （年利率 {i.interestRate}%）
+                          </span>
+                        </span>
                         <span className="text-[var(--gain)] tabular-nums font-medium">
                           {formatMoney(i.monthly)}/月
                         </span>
@@ -604,6 +662,17 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                 </>
               ) : (
                 <p className="text-sm text-[var(--text-muted)]">貸款尚未設定利率，無法估算利息成本。</p>
+              )}
+              {planning.excludedInterestDebts.length > 0 && (
+                <div className="bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-secondary)] space-y-1">
+                  <div className="font-semibold text-[var(--text-primary)]">未計入利息估算的貸款</div>
+                  {planning.excludedInterestDebts.map(ex => (
+                    <div key={ex.id} className="flex items-center justify-between gap-2">
+                      <span>{ex.name}</span>
+                      <span className="text-[var(--text-muted)]">{ex.reason}</span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}

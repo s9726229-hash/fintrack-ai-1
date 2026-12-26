@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Asset, AssetType, Currency, RecurringItem } from '../types';
 import {
+  buildRecurringFromDebt,
   calculateEstimatedMonthlyPayment,
   calculateMonthlyPaymentAt,
   computeDebtPlanning,
@@ -214,9 +215,9 @@ describe('debtPlanning service', () => {
     const mar = projection.points.find(p => p.monthKey === '2026-03')!;
     expect(mar.plannedEventExpense).toBe(80_000);
     expect(mar.dividend).toBe(1_000);
-    // Month 2026-05 has annual expense 60,000
+    // Month 2026-05 has annual expense 60,000 + monthly 75,000 + unlinked mortgage grace interest 12,000
     const may = projection.points.find(p => p.monthKey === '2026-05')!;
-    expect(may.baseExpense).toBe(135_000);
+    expect(may.baseExpense).toBe(147_000);
     // Month 2026-07 triggers grace period end jump
     const jul = projection.points.find(p => p.monthKey === '2026-07')!;
     expect(jul.isGraceJumpMonth).toBe(true);
@@ -224,5 +225,64 @@ describe('debtPlanning service', () => {
     expect(projection.minCashMonth).not.toBeNull();
     expect(projection.firstNegativeMonth).not.toBeNull();
     expect(projection.formulaNote).toContain('月底現金');
+  });
+
+  it('includes unlinked debt payments in cash runway, detects unlinked debts, and explains excluded interest items', () => {
+    const now = new Date(2026, 5, 15);
+    const cash: Asset = {
+      id: 'c1',
+      name: '活存',
+      type: AssetType.CASH,
+      amount: 120_000,
+      originalAmount: 120_000,
+      currency: Currency.TWD,
+      exchangeRate: 1,
+      lastUpdated: now.getTime(),
+    };
+    const personalLoan = makeDebt({
+      id: 'pl-1',
+      name: '假資料信貸',
+      startDate: '2026-01-10',
+      originalAmount: 1_000_000,
+      amount: 1_000_000,
+      termYears: 5,
+      interestRate: 3.0,
+      interestOnlyPeriod: 0,
+    });
+    const zeroRateLoan = makeDebt({
+      id: 'zr-1',
+      name: '零利率分期',
+      startDate: '2026-01-01',
+      originalAmount: 120_000,
+      amount: 120_000,
+      termYears: 2,
+      interestRate: 0,
+      interestOnlyPeriod: 0,
+    });
+    const recurring: RecurringItem[] = [
+      { id: 'sal', name: '月薪', amount: 50_000, category: '薪資', type: 'INCOME', frequency: 'MONTHLY', dayOfMonth: 5 },
+      { id: 'rent', name: '房租', amount: 35_000, category: '居住', type: 'EXPENSE', frequency: 'MONTHLY', dayOfMonth: 1 },
+    ];
+
+    const summary = computeDebtPlanning([cash, personalLoan, zeroRateLoan], recurring, now);
+    // Unlinked debts (both loans not in recurring) must be added into effectiveFixedExpense
+    expect(summary.unlinkedDebts).toHaveLength(2);
+    expect(summary.unlinkedDebtMonthly).toBeGreaterThan(20_000);
+    expect(summary.effectiveFixedExpense).toBe(35_000 + summary.unlinkedDebtMonthly);
+    // Cash runway must turn finite because 50k - (35k + 22k+) < 0
+    expect(summary.fixedBalance).toBeLessThan(0);
+    expect(summary.runwayNow).not.toBeNull();
+    // Interest exclusions explain 0% loan and include rate on rated loan
+    expect(summary.interestItems[0].interestRate).toBe(3.0);
+    expect(summary.excludedInterestDebts).toEqual([
+      { id: 'zr-1', name: '零利率分期', reason: '年利率為 0%' },
+    ]);
+
+    // Syncing once removes personalLoan from unlinkedDebts without double-counting
+    const syncedItem = buildRecurringFromDebt(summary.unlinkedDebts[0]);
+    expect(syncedItem.id).toBe('debt-sync:pl-1');
+    const afterSync = computeDebtPlanning([cash, personalLoan, zeroRateLoan], [...recurring, syncedItem], now);
+    expect(afterSync.unlinkedDebts.map(d => d.id)).toEqual(['zr-1']);
+    expect(afterSync.effectiveFixedExpense).toBe(summary.effectiveFixedExpense);
   });
 });

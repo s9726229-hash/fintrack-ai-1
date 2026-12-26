@@ -103,4 +103,36 @@ describe('Assets view debt planning integration', () => {
     // Preserves entered name
     expect((screen.getByLabelText('資產名稱') as HTMLInputElement).value).toBe('測試房貸');
   });
+
+  it('requires delete confirmation and supports syncing unlinked debt to recurring', () => {
+    const onDelete = vi.fn();
+    const onSync = vi.fn();
+    window.location.hash = 'debt';
+    render(
+      <Assets
+        assets={sampleAssets}
+        recurring={[{ id: 'sal', name: '月薪', amount: 80_000, category: '薪資', type: 'INCOME', frequency: 'MONTHLY', dayOfMonth: 5 }]}
+        onAdd={vi.fn()}
+        onUpdate={vi.fn()}
+        onDelete={onDelete}
+        onSyncDebtToRecurring={onSync}
+      />
+    );
+
+    // Shows debt pressure with numerator and denominator
+    expect(screen.getByText(/還款壓力：每月應繳/)).toBeInTheDocument();
+    expect(screen.getByText(/÷ 固定收入/)).toBeInTheDocument();
+
+    // One-click sync unlinked debt to recurring
+    fireEvent.click(screen.getByRole('button', { name: '一鍵同步貸款月付至固定收支' }));
+    expect(onSync).toHaveBeenCalledTimes(1);
+    expect(onSync.mock.calls[0][0].id).toBe('debt-sync:debt-1');
+
+    // Delete requires confirmation dialog before invoking onDelete
+    fireEvent.click(screen.getByRole('button', { name: '刪除 信貸 A' }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByText('確認刪除資產')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '確認刪除' }));
+    expect(onDelete).toHaveBeenCalledWith('debt-1');
+  });
 });

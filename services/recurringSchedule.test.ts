@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RecurringItem } from '../types';
-import { getOverdueRecurringItems, localMonthKey, planRecurring } from './recurringSchedule';
+import { getOverdueRecurringItems, getUpcomingRecurringItems, localMonthKey, planRecurring } from './recurringSchedule';
 
 const item: RecurringItem = { id: 'rent', name: '租金', amount: 100, category: '居住', type: 'EXPENSE', frequency: 'MONTHLY', dayOfMonth: 31 };
 describe('recurring periods', () => {
@@ -48,5 +48,18 @@ describe('recurring periods', () => {
     const overdue = getOverdueRecurringItems(items, { done: ['2026-09'] }, today);
     expect(overdue.map(o => o.item.id)).toEqual(['big', 'small']);
     expect(overdue[0].dueDate).toBe('2026-09-15');
+  });
+
+  it('lists upcoming recurring items due within 3 days and excludes already executed ones', () => {
+    const today = new Date(2026, 8, 12); // Sep 12
+    const items: RecurringItem[] = [
+      { id: 'soon1', name: '信貸扣款', amount: 15000, category: '還款', type: 'EXPENSE', frequency: 'MONTHLY', dayOfMonth: 14 },
+      { id: 'soonDone', name: '已提前入帳', amount: 5000, category: '帳單', type: 'EXPENSE', frequency: 'MONTHLY', dayOfMonth: 13 },
+      { id: 'far', name: '月底租金', amount: 25000, category: '居住', type: 'EXPENSE', frequency: 'MONTHLY', dayOfMonth: 28 },
+    ];
+    const upcoming = getUpcomingRecurringItems(items, { soonDone: ['2026-09'] }, today, 3);
+    expect(upcoming).toHaveLength(1);
+    expect(upcoming[0].item.id).toBe('soon1');
+    expect(upcoming[0].daysUntil).toBe(2);
   });
 });

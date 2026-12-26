@@ -651,21 +651,21 @@ export const Budget: React.FC<BudgetProps> = ({
                       : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)]'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <label className="flex items-start gap-2.5 min-w-0 cursor-pointer">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <label className="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={e =>
                           setCleanupSelected(prev => ({ ...prev, [item.category]: e.target.checked }))
                         }
-                        className="mt-1 rounded accent-blue-500 shrink-0"
+                        className="mt-1 rounded shrink-0"
                       />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5 flex-wrap">
-                          <span>{item.category}</span>
+                          <span className="whitespace-nowrap">{item.category}</span>
                           {item.isNonConsumption && (
-                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--warn-soft)] text-[var(--warn)]">
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--warn-soft)] text-[var(--warn)] whitespace-nowrap">
                               非消費預算
                             </span>
                           )}
@@ -678,23 +678,25 @@ export const Budget: React.FC<BudgetProps> = ({
                       </div>
                     </label>
 
-                    <Select
-                      aria-label={`${item.category} 歸併目標`}
-                      value={actionValue}
-                      disabled={!checked}
-                      onChange={e =>
-                        setCleanupActions(prev => ({ ...prev, [item.category]: e.target.value }))
-                      }
-                      className="w-36 py-1.5 text-xs shrink-0"
-                    >
-                      <option value={REMOVE_BUDGET_ONLY}>僅移除預算</option>
-                      {!item.isNonConsumption &&
-                        BUDGET_CATEGORIES.map(cat => (
-                          <option key={cat} value={cat}>
-                            歸併至「{cat}」
-                          </option>
-                        ))}
-                    </Select>
+                    <div className="w-full sm:w-44 shrink-0 pl-6 sm:pl-0">
+                      <Select
+                        aria-label={`${item.category} 歸併目標`}
+                        value={actionValue}
+                        disabled={!checked}
+                        onChange={e =>
+                          setCleanupActions(prev => ({ ...prev, [item.category]: e.target.value }))
+                        }
+                        className="py-1.5 text-xs"
+                      >
+                        <option value={REMOVE_BUDGET_ONLY}>僅移除預算</option>
+                        {!item.isNonConsumption &&
+                          BUDGET_CATEGORIES.map(cat => (
+                            <option key={cat} value={cat}>
+                              歸併至「{cat}」
+                            </option>
+                          ))}
+                      </Select>
+                    </div>
                   </div>
                 </div>
               );

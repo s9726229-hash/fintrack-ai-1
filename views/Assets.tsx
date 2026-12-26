@@ -16,11 +16,19 @@ interface AssetsProps {
   onAdd: (asset: Asset) => void;
   onUpdate: (asset: Asset) => void;
   onDelete: (id: string) => void;
+  onSyncDebtToRecurring?: (item: RecurringItem) => void;
 }
 
 type FilterType = 'ALL' | 'INVEST' | 'CASH' | 'DEBT';
 
-export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, onUpdate, onDelete }) => {
+export const Assets: React.FC<AssetsProps> = ({
+  assets,
+  recurring = [],
+  onAdd,
+  onUpdate,
+  onDelete,
+  onSyncDebtToRecurring,
+}) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<Asset>>({});
@@ -28,9 +36,15 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
   const [filterType, setFilterType] = useState<FilterType>('ALL');
 
   useEffect(() => {
-    if (window.location.hash === '#debt') {
+    const hash = window.location.hash.toLowerCase();
+    if (hash === '#debt') {
       setFilterType('DEBT');
-      // Optional: Clear hash after using it so a refresh doesn't force it again
+    } else if (hash === '#cash') {
+      setFilterType('CASH');
+    } else if (hash === '#invest') {
+      setFilterType('INVEST');
+    }
+    if (hash === '#debt' || hash === '#cash' || hash === '#invest') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, []);
@@ -203,7 +217,11 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
       />
 
       {filterType === 'DEBT' && (
-        <DebtPlanningPanel assets={assets} recurring={recurring} />
+        <DebtPlanningPanel
+          assets={assets}
+          recurring={recurring}
+          onSyncDebtToRecurring={onSyncDebtToRecurring}
+        />
       )}
 
       <AssetList
