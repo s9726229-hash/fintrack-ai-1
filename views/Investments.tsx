@@ -26,6 +26,7 @@ import {
   getSharesHeldAtDate,
 } from '../services/stock';
 import { formatMoneyCompact } from '../services/format';
+import { resolveAssetValuation } from '../services/finance';
 import { TransactionAnalysisView } from '../components/investments/TransactionAnalysisView';
 import { TransactionFilters, TimeRangeTabs, TimeRange } from '../components/transactions/TransactionFilters';
 
@@ -593,8 +594,11 @@ export const Investments: React.FC<InvestmentsProps> = ({
               <div className="divide-y divide-[var(--border-subtle)]">
                 {sortedInventory.length > 0 ? (
                   sortedInventory.map(({ stock: pos, perf }) => {
+                    const valuation = resolveAssetValuation(pos);
                     const plColor =
-                      perf.netProfit > 0
+                      valuation.isEstimated
+                        ? 'text-[var(--warn)]'
+                        : perf.netProfit > 0
                         ? 'text-[var(--gain)]'
                         : perf.netProfit < 0
                         ? 'text-[var(--loss)]'
@@ -659,12 +663,14 @@ export const Investments: React.FC<InvestmentsProps> = ({
                             ${perf.marketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                           </div>
                           <div className={`text-[11px] tabular-nums mt-0.5 whitespace-nowrap ${plColor}`}>
-                            {perf.netProfit.toLocaleString(undefined, {
-                              signDisplay: 'always',
-                              maximumFractionDigits: 0,
-                            })}{' '}
-                            ({perf.roi > 0 ? '+' : ''}
-                            {perf.roi.toFixed(1)}%)
+                            {valuation.source === 'COST_FALLBACK'
+                              ? '尚無現價・成本估算'
+                              : valuation.source === 'MISSING'
+                              ? '缺股價與成本'
+                              : `${perf.netProfit.toLocaleString(undefined, {
+                                  signDisplay: 'always',
+                                  maximumFractionDigits: 0,
+                                })} (${perf.roi > 0 ? '+' : ''}${perf.roi.toFixed(1)}%)`}
                           </div>
                         </div>
 

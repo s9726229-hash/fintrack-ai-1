@@ -78,4 +78,29 @@ describe('Assets view debt planning integration', () => {
 
     expect(screen.getByText('債務與規劃')).toBeInTheDocument();
   });
+
+  it('shows field validation error instead of silently saving $0 debt when principal is empty', () => {
+    const onAdd = vi.fn();
+    render(
+      <Assets
+        assets={sampleAssets}
+        recurring={[]}
+        onAdd={onAdd}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /新增資產/ }));
+    fireEvent.change(screen.getByLabelText('資產名稱'), { target: { value: '測試房貸' } });
+    // Select DEBT type inside modal (last button named 負債/貸款 is the type card)
+    const debtButtons = screen.getAllByRole('button', { name: '負債/貸款' });
+    fireEvent.click(debtButtons[debtButtons.length - 1]);
+    fireEvent.click(screen.getByRole('button', { name: '確認新增資產' }));
+
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('請輸入大於 0 的貸款本金');
+    // Preserves entered name
+    expect((screen.getByLabelText('資產名稱') as HTMLInputElement).value).toBe('測試房貸');
+  });
 });

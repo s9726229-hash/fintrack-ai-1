@@ -12,6 +12,7 @@ interface AssetFormModalProps {
   setFormData: (data: Partial<Asset>) => void;
   editingId: string | null;
   onSubmit: () => void;
+  errors?: Record<string, string>;
   /** 現金/存款帳戶清單，供負債選擇每月扣款帳戶 */
   cashAccounts?: { id: string; name: string }[];
 }
@@ -27,13 +28,13 @@ const TYPE_CONFIG: Record<AssetType, { icon: any, label: string, colorClass: str
 };
 
 export const AssetFormModal: React.FC<AssetFormModalProps> = ({
-  isOpen, onClose, formData, setFormData, editingId, onSubmit, cashAccounts = []
+  isOpen, onClose, formData, setFormData, editingId, onSubmit, errors = {}, cashAccounts = []
 }) => {
     
-  const handleAmountChange = (key: 'originalAmount' | 'exchangeRate', value: number) => {
-      const newData = { ...formData, [key]: value };
-      const safeVal = isNaN(value) ? 0 : value;
-      newData[key] = safeVal;
+  const handleAmountChange = (key: 'originalAmount' | 'exchangeRate', rawValue: string) => {
+      const parsed = rawValue === '' ? undefined : parseFloat(rawValue);
+      const safeVal = parsed !== undefined && Number.isFinite(parsed) ? parsed : undefined;
+      const newData: Partial<Asset> = { ...formData, [key]: safeVal };
 
       if (newData.currency !== Currency.TWD) {
           const org = newData.originalAmount || 0;
@@ -41,7 +42,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           newData.amount = Math.round(org * rate);
       } else if (key === 'originalAmount') {
           if (formData.type !== AssetType.DEBT || !formData.startDate) {
-              newData.amount = safeVal;
+              newData.amount = safeVal ?? 0;
           }
       }
       setFormData(newData);
@@ -58,11 +59,16 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
             <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">資產名稱 (Name)</label>
             <Input
                 theme="warm"
+                aria-label="資產名稱"
+                aria-invalid={Boolean(errors.name)}
                 value={formData.name || ''}
                 onChange={e => setFormData({...formData, name: e.target.value})}
                 placeholder="例如：薪轉戶、台積電 (2330)、富邦房貸..."
-                className="text-lg"
+                className={`text-lg ${errors.name ? 'border-[var(--gain)]' : ''}`}
             />
+            {errors.name && (
+              <p role="alert" className="mt-1 text-xs text-[var(--gain)]">{errors.name}</p>
+            )}
           </div>
 
           <div>
@@ -105,7 +111,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                     <label className="block text-[10px] text-[var(--text-secondary)] mb-1 uppercase">幣別</label>
                     <Select theme="warm" value={formData.currency} onChange={e => {
                         setFormData({...formData, currency: e.target.value as Currency});
-                        if(e.target.value === Currency.TWD) handleAmountChange('exchangeRate', 1);
+                        if(e.target.value === Currency.TWD) handleAmountChange('exchangeRate', '1');
                     }} className="h-12">
                         {Object.values(Currency).map(c => <option key={c} value={c}>{c}</option>)}
                     </Select>
@@ -117,11 +123,16 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                     <Input
                         theme="warm"
                         type="number"
-                        value={formData.originalAmount || ''}
-                        onChange={e => handleAmountChange('originalAmount', parseFloat(e.target.value))}
-                        className="text-xl h-12"
+                        aria-label={formData.type === AssetType.DEBT ? '原始貸款總額' : '金額'}
+                        aria-invalid={Boolean(errors.originalAmount)}
+                        value={formData.originalAmount ?? ''}
+                        onChange={e => handleAmountChange('originalAmount', e.target.value)}
+                        className={`text-xl h-12 ${errors.originalAmount ? 'border-[var(--gain)]' : ''}`}
                         placeholder="0.00"
                     />
+                    {errors.originalAmount && (
+                      <p role="alert" className="mt-1 text-xs text-[var(--gain)]">{errors.originalAmount}</p>
+                    )}
                  </div>
              </div>
              {formData.currency !== Currency.TWD && (
@@ -131,9 +142,11 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                         <Input
                             theme="warm"
                             type="number"
-                            value={formData.exchangeRate || ''}
-                            onChange={e => handleAmountChange('exchangeRate', parseFloat(e.target.value))}
-                            className="text-sm w-20 py-1 px-2 h-auto"
+                            aria-label="匯率"
+                            aria-invalid={Boolean(errors.exchangeRate)}
+                            value={formData.exchangeRate ?? ''}
+                            onChange={e => handleAmountChange('exchangeRate', e.target.value)}
+                            className={`text-sm w-20 py-1 px-2 h-auto ${errors.exchangeRate ? 'border-[var(--gain)]' : ''}`}
                         />
                     </div>
                     <div className="text-right">
@@ -235,6 +248,9 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                 <p className="text-[10px] text-[var(--gain)]">
                     * 系統將依據起始日自動攤提本金，您無需手動更新餘額。
                 </p>
+                {errors.interestOnlyPeriod && (
+                  <p role="alert" className="text-xs text-[var(--gain)]">{errors.interestOnlyPeriod}</p>
+                )}
              </div>
           )}
 

@@ -29,6 +29,7 @@ import {
 } from 'recharts';
 import { ASSET_TYPE_COLORS, ASSET_TYPE_LABELS } from '../constants';
 import { getHistory } from '../services/storage';
+import { resolveAssetValuation } from '../services/finance';
 import { formatMoney } from '../services/format';
 import { needsBackupReminder, readBackupStatus } from '../services/backup/status';
 import { computeDebtPlanning, estimateUnrecordedDebtPayments } from '../services/debtPlanning';
@@ -120,7 +121,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     let liabilitiesVal = 0;
 
     assets.forEach(a => {
-      const val = a.amount;
+      const val = resolveAssetValuation(a).value;
       if (a.type === AssetType.DEBT) {
         liabilitiesVal += val;
       } else {
@@ -167,13 +168,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const todayIndex = processed.findIndex(p => p.fullDate === todayFullDate);
     const currentCash = assets
       .filter(a => a.type === AssetType.CASH || a.type === AssetType.OTHER)
-      .reduce((sum, a) => sum + a.amount, 0);
+      .reduce((sum, a) => sum + resolveAssetValuation(a).value, 0);
     const currentStock = assets
       .filter(a => a.type === AssetType.STOCK)
-      .reduce((sum, a) => sum + a.amount, 0);
+      .reduce((sum, a) => sum + resolveAssetValuation(a).value, 0);
     const currentFund = assets
       .filter(a => [AssetType.FUND, AssetType.CRYPTO, AssetType.REAL_ESTATE].includes(a.type))
-      .reduce((sum, a) => sum + a.amount, 0);
+      .reduce((sum, a) => sum + resolveAssetValuation(a).value, 0);
 
     if (todayIndex !== -1) {
       processed[todayIndex].totalAssets = Math.round(totalAssets);
@@ -202,7 +203,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
       Object.values(AssetType)
         .map(type => {
           if (type === AssetType.DEBT) return { name: ASSET_TYPE_LABELS[type], typeCode: type, value: 0 };
-          const value = assets.filter(a => a.type === type).reduce((sum, a) => sum + a.amount, 0);
+          const value = assets
+            .filter(a => a.type === type)
+            .reduce((sum, a) => sum + resolveAssetValuation(a).value, 0);
           return { name: ASSET_TYPE_LABELS[type] || type, typeCode: type, value };
         })
         .filter(d => d.value > 0)
@@ -591,7 +594,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             <p className="hidden md:block text-xs text-[var(--text-muted)] mb-3">
-              {netWorth < 0 ? '負債大於資產，建議檢視還款計畫' : '資產 − 負債'}
+              {netWorth < 0 ? '負債大於資產，建議檢視還款計畫' : '資產 − 負債 · 手動快照制'}
               {netWorthTrend && ' · 近 30 天'}
             </p>
 

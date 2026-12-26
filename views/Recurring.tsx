@@ -5,11 +5,11 @@ import { Button, Modal, Input, Select } from '../components/ui';
 import { RecurringItem } from '../types';
 import {
   RefreshCw, CheckCircle2, ArrowUpRight, ArrowDownLeft, Activity,
-  Calendar, Trash2, Settings2, CalendarClock, Plus, Clock
+  Calendar, Trash2, Settings2, CalendarClock, Plus, Clock, AlertTriangle
 } from 'lucide-react';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../constants';
 import { formatMoney } from '../services/format';
-import { wasRecurringExecuted, recurringPeriod, isRecurringActive } from '../services/recurringSchedule';
+import { wasRecurringExecuted, recurringPeriod, isRecurringActive, getOverdueRecurringItems } from '../services/recurringSchedule';
 
 interface RecurringProps {
   items: RecurringItem[];
@@ -33,7 +33,7 @@ const CATEGORY_KEYWORDS: Record<string, string> = {
   '學費': '其他'
 };
 
-export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd, onUpdate, onDelete }) => {
+export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd, onUpdate, onExecute, onDelete }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<RecurringItem>>({
     type: 'EXPENSE',
@@ -41,6 +41,7 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
     dayOfMonth: 1,
     monthOfYear: 1
   });
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
 
 
@@ -83,12 +84,18 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
 
   const currentMonth = new Date().getMonth() + 1;
 
+  const overdueItems = useMemo(
+    () => getOverdueRecurringItems(items, executedLog),
+    [items, executedLog]
+  );
+
   const isExecuted = (id: string) => {
     const item = items.find(item => item.id === id);
     return item ? wasRecurringExecuted(item, executedLog[id] ?? []) : false;
   };
 
   const handleOpenModal = () => {
+    setFormErrors({});
     setFormData({ 
         type: 'EXPENSE', 
         frequency: 'MONTHLY', 
@@ -112,14 +119,29 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
   };
 
   const handleSubmit = () => {
-    if (!formData.name?.trim() || !Number.isFinite(formData.amount) || Number(formData.amount) <= 0 || !Number.isInteger(formData.dayOfMonth) || Number(formData.dayOfMonth) < 1 || Number(formData.dayOfMonth) > 31) {
-      alert('請填寫項目名稱、正數金額，以及 1 至 31 的整數日期。');
+    const errors: Record<string, string> = {};
+    if (!formData.name?.trim()) {
+      errors.name = '請輸入項目名稱';
+    }
+    if (!Number.isFinite(formData.amount) || Number(formData.amount) <= 0) {
+      errors.amount = '請輸入大於 0 的金額';
+    }
+    if (
+      !Number.isInteger(formData.dayOfMonth) ||
+      Number(formData.dayOfMonth) < 1 ||
+      Number(formData.dayOfMonth) > 31
+    ) {
+      errors.dayOfMonth = '請輸入 1 至 31 的整數日期';
+    }
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
       return;
     }
+    setFormErrors({});
     (formData.id ? onUpdate : onAdd)({
         id: formData.id || crypto.randomUUID(),
         status: formData.status,
-        name: formData.name,
+        name: formData.name!.trim(),
         amount: Number(formData.amount),
         category: formData.category || '其他',
         type: formData.type as 'EXPENSE' | 'INCOME',
@@ -146,6 +168,40 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
             <span className="hidden md:inline">新增固定項目</span>
          </Button>
        </div>
+
+       {overdueItems.length > 0 && (
+         <div
+           role="alert"
+           className="bg-[var(--warn-soft)] border border-[var(--warn-border)] rounded-2xl p-4 space-y-2.5"
+         >
+           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--warn)]">
+             <AlertTriangle size={16} className="shrink-0" />
+             <span>有 {overdueItems.length} 筆固定收支已過預定日尚未入帳</span>
+           </div>
+           <div className="space-y-2">
+             {overdueItems.map(({ item, dueDate }) => (
+               <div
+                 key={item.id}
+                 className="flex items-center justify-between gap-3 bg-[var(--bg-surface)]/80 border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
+               >
+                 <div className="min-w-0">
+                   <span className="font-semibold text-[var(--text-primary)]">{item.name}</span>
+                   <span className="text-[var(--text-secondary)] ml-2 tabular-nums">
+                     預定 {dueDate} · {formatMoney(item.amount)}
+                   </span>
+                 </div>
+                 <button
+                   type="button"
+                   onClick={() => onExecute(item, dueDate)}
+                   className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white font-semibold whitespace-nowrap shrink-0 hover:bg-[var(--accent-hover)] transition-colors"
+                 >
+                   立即補記
+                 </button>
+               </div>
+             ))}
+           </div>
+         </div>
+       )}
 
        <div className="grid grid-cols-2 gap-3 md:gap-5">
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 md:p-5 flex items-center justify-between shadow-[var(--shadow-card)]">
@@ -297,11 +353,19 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                 <Input
                     theme="warm"
                     placeholder="例如：Netflix、房貸、年繳保費..."
+                    aria-label="項目名稱"
+                    aria-invalid={Boolean(formErrors.name)}
                     value={formData.name || ''}
-                    onChange={e => setFormData({...formData, name: e.target.value})}
+                    onChange={e => {
+                      setFormData({...formData, name: e.target.value});
+                      if (formErrors.name) setFormErrors(prev => ({ ...prev, name: '' }));
+                    }}
                     onBlur={handleNameBlur}
-                    className="text-lg"
+                    className={`text-lg ${formErrors.name ? 'border-[var(--gain)]' : ''}`}
                 />
+                {formErrors.name && (
+                  <p role="alert" className="mt-1 text-xs text-[var(--gain)]">{formErrors.name}</p>
+                )}
              </div>
 
              <div>
@@ -357,11 +421,20 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                         <Input
                             theme="warm"
                             type="number"
-                            value={formData.amount || ''}
-                            onChange={e => setFormData({...formData, amount: parseFloat(e.target.value)})}
-                            className="text-xl h-12"
+                            aria-label="金額"
+                            aria-invalid={Boolean(formErrors.amount)}
+                            value={formData.amount ?? ''}
+                            onChange={e => {
+                              const val = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                              setFormData({...formData, amount: val});
+                              if (formErrors.amount) setFormErrors(prev => ({ ...prev, amount: '' }));
+                            }}
+                            className={`text-xl h-12 ${formErrors.amount ? 'border-[var(--gain)]' : ''}`}
                             placeholder="0"
                         />
+                        {formErrors.amount && (
+                          <p role="alert" className="mt-1 text-xs text-[var(--gain)]">{formErrors.amount}</p>
+                        )}
                      </div>
                  </div>
 
@@ -387,14 +460,23 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                             <Input
                                 theme="warm"
                                 type="number"
+                                aria-label="扣款日"
+                                aria-invalid={Boolean(formErrors.dayOfMonth)}
                                 placeholder="1-31"
-                                value={formData.dayOfMonth || ''}
-                                onChange={e => setFormData({...formData, dayOfMonth: parseFloat(e.target.value)})}
-                                className="pr-8"
+                                value={formData.dayOfMonth ?? ''}
+                                onChange={e => {
+                                  const val = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                                  setFormData({...formData, dayOfMonth: val});
+                                  if (formErrors.dayOfMonth) setFormErrors(prev => ({ ...prev, dayOfMonth: '' }));
+                                }}
+                                className={`pr-8 ${formErrors.dayOfMonth ? 'border-[var(--gain)]' : ''}`}
                             />
                             <span className="absolute right-3 top-2.5 text-[var(--text-secondary)] text-xs font-bold">日</span>
                         </div>
                     </div>
+                    {formErrors.dayOfMonth && (
+                      <p role="alert" className="mt-1 text-xs text-[var(--gain)]">{formErrors.dayOfMonth}</p>
+                    )}
                  </div>
              </div>
 

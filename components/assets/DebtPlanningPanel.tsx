@@ -355,6 +355,9 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                   <>目前固定收支為正，現金不會因固定開銷而耗損。</>
                 )}
               </div>
+              <div className="bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[11px] text-[var(--text-secondary)] leading-relaxed tabular-nums">
+                計算公式：流動現金（{formatMoney(planning.liquidCash)}）÷ 每月固定現金缺口。採計期間為目前啟用中之固定收支月均值（月收入 {formatMoney(planning.fixedIncome)} − 月支出 {formatMoney(planning.fixedExpense)}，年繳項目按 ÷12 攤提{planning.totalJump > 0 ? `，寬限期後加計月付跳升 ${formatMoney(planning.totalJump)}` : ''}）。
+              </div>
             </div>
           )}
 

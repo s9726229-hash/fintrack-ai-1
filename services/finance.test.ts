@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { calculateLoanBalance, getLoanGraceEndDate } from './finance';
+import { calculateLoanBalance, getLoanGraceEndDate, resolveAssetValuation } from './finance';
 import { AssetType, Currency } from '../types';
 
 afterEach(() => { vi.useRealTimers(); });
@@ -60,5 +60,45 @@ describe('finance loan balance (本息平均攤還法)', () => {
       amount: 0,
     };
     expect(calculateLoanBalance(usdDebt)).toBe(320_000);
+  });
+
+  it('resolves stock valuation consistently across live, cost fallback, manual, and missing states', () => {
+    expect(
+      resolveAssetValuation({
+        type: AssetType.STOCK,
+        shares: 1000,
+        avgCost: 500,
+        currentPrice: 620,
+        amount: 0,
+      })
+    ).toEqual({ value: 620_000, source: 'LIVE_PRICE', effectivePrice: 620, isEstimated: false });
+
+    expect(
+      resolveAssetValuation({
+        type: AssetType.STOCK,
+        shares: 1000,
+        avgCost: 500,
+        currentPrice: 0,
+        amount: 0,
+      })
+    ).toEqual({ value: 500_000, source: 'COST_FALLBACK', effectivePrice: 500, isEstimated: true });
+
+    expect(
+      resolveAssetValuation({
+        type: AssetType.STOCK,
+        shares: 0,
+        avgCost: 0,
+        amount: 88_000,
+      })
+    ).toEqual({ value: 88_000, source: 'MANUAL', isEstimated: true });
+
+    expect(
+      resolveAssetValuation({
+        type: AssetType.STOCK,
+        shares: 0,
+        avgCost: 0,
+        amount: 0,
+      })
+    ).toEqual({ value: 0, source: 'MISSING', isEstimated: true });
   });
 });

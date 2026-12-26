@@ -5,6 +5,7 @@ import { ASSET_TYPE_WARM_COLORS, ASSET_TYPE_LABELS } from '../../constants';
 import { Edit2, Trash2, AlertCircle, Wallet, TrendingUp, Landmark, Building2, Coins, CreditCard, MoreHorizontal } from 'lucide-react';
 import { formatMoney } from '../../services/format';
 import { calculateStockPerformance } from '../../services/stock';
+import { resolveAssetValuation } from '../../services/finance';
 
 interface AssetListProps {
   filteredAssets: Asset[];
@@ -49,12 +50,16 @@ export const AssetList: React.FC<AssetListProps> = ({
   const sortedAssets = filterType === 'ALL'
     ? [...filteredAssets].sort((a, b) => {
         const typeDiff = (TYPE_ORDER[a.type] ?? 99) - (TYPE_ORDER[b.type] ?? 99);
-        return typeDiff !== 0 ? typeDiff : b.amount - a.amount;
+        return typeDiff !== 0 ? typeDiff : resolveAssetValuation(b).value - resolveAssetValuation(a).value;
       })
-    : [...filteredAssets].sort((a, b) => b.amount - a.amount);
+    : [...filteredAssets].sort((a, b) => resolveAssetValuation(b).value - resolveAssetValuation(a).value);
 
-  const subtotalAssets = filteredAssets.filter(a => a.type !== AssetType.DEBT).reduce((sum, a) => sum + a.amount, 0);
-  const subtotalDebt = filteredAssets.filter(a => a.type === AssetType.DEBT).reduce((sum, a) => sum + a.amount, 0);
+  const subtotalAssets = filteredAssets
+    .filter(a => a.type !== AssetType.DEBT)
+    .reduce((sum, a) => sum + resolveAssetValuation(a).value, 0);
+  const subtotalDebt = filteredAssets
+    .filter(a => a.type === AssetType.DEBT)
+    .reduce((sum, a) => sum + resolveAssetValuation(a).value, 0);
   const subtotalNet = subtotalAssets - subtotalDebt;
   const showAssetsCard = subtotalAssets > 0;
   const showDebtCard = subtotalDebt > 0;
@@ -178,8 +183,18 @@ const DebtProgressBar: React.FC<{ asset: Asset; className?: string }> = ({ asset
 // 持有投資顯示未實現損益 badge（紅賺綠賠），另起一行避免跟金額擠在一起。
 const AssetAmountCell: React.FC<{ asset: Asset }> = ({ asset }) => {
   const amountColor = asset.type === AssetType.DEBT ? 'text-[var(--gain)]' : 'text-[var(--text-primary)]';
+  const valuation = resolveAssetValuation(asset);
 
-  const investBadge = (asset.type === AssetType.STOCK || asset.type === AssetType.FUND) && asset.avgCost && asset.shares
+  const investBadge =
+    asset.type === AssetType.STOCK && valuation.source === 'COST_FALLBACK' ? (
+      <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold whitespace-nowrap bg-[var(--warn-soft)] text-[var(--warn)]">
+        尚無現價・成本估算
+      </span>
+    ) : asset.type === AssetType.STOCK && valuation.source === 'MISSING' ? (
+      <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold whitespace-nowrap bg-[var(--warn-soft)] text-[var(--warn)]">
+        缺股價與成本
+      </span>
+    ) : (asset.type === AssetType.STOCK || asset.type === AssetType.FUND) && asset.avgCost && asset.shares
     ? (() => {
         let unrealized: number;
         let roi: number;
@@ -189,7 +204,7 @@ const AssetAmountCell: React.FC<{ asset: Asset }> = ({ asset }) => {
           roi = perf.roi;
         } else {
           const totalCost = asset.avgCost! * asset.shares!;
-          unrealized = asset.amount - totalCost;
+          unrealized = valuation.value - totalCost;
           roi = totalCost > 0 ? (unrealized / totalCost) * 100 : 0;
         }
         const isProfit = unrealized >= 0;
@@ -204,7 +219,7 @@ const AssetAmountCell: React.FC<{ asset: Asset }> = ({ asset }) => {
   return (
     <div>
       <span className={`tabular-nums font-bold leading-none text-sm whitespace-nowrap ${amountColor}`}>
-        {asset.type === AssetType.DEBT ? '-' : ''}${Math.round(asset.amount).toLocaleString()}
+        {asset.type === AssetType.DEBT ? '-' : ''}${Math.round(valuation.value).toLocaleString()}
       </span>
       {investBadge && <div className="mt-1 flex justify-end">{investBadge}</div>}
     </div>

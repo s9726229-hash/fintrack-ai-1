@@ -140,6 +140,11 @@ export const Input = ({
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
       setLocalValue(raw);
+      if (raw.trim() === '') {
+        const synth = { ...e, target: { ...e.target, value: '', valueAsNumber: Number.NaN } };
+        onChange?.(synth as React.ChangeEvent<HTMLInputElement>);
+        return;
+      }
       const num = parseFloat(raw);
       if (!isNaN(num)) {
         const synth = { ...e, target: { ...e.target, value: String(num), valueAsNumber: num } };

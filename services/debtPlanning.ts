@@ -373,3 +373,179 @@ export function simulatePrepayment(
     inGrace,
   };
 }
+
+export interface PlannedCashEvent {
+  id: string;
+  label: string;
+  /** 正數代表額外大額支出（如醫療預備金），負數代表額外一次性入帳 */
+  amount: number;
+  /** 起始月份 YYYY-MM */
+  startMonth: string;
+  /** 分攤月數，預設 1（單月一次計入） */
+  months?: number;
+}
+
+export interface CashFlowProjectionPoint {
+  monthKey: string;
+  label: string;
+  income: number;
+  dividend: number;
+  baseExpense: number;
+  debtJump: number;
+  plannedEventExpense: number;
+  netFlow: number;
+  endingCash: number;
+  isGraceJumpMonth: boolean;
+}
+
+export interface CashFlowProjectionResult {
+  months: number;
+  startingCash: number;
+  points: CashFlowProjectionPoint[];
+  minCash: number;
+  minCashMonth: string | null;
+  firstNegativeMonth: string | null;
+  formulaNote: string;
+}
+
+function monthIndexFromKey(monthKey: string): number | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey.trim());
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  if (m < 1 || m > 12) return null;
+  return y * 12 + (m - 1);
+}
+
+/**
+ * 未來 6–18 個月現金安全預測純函式：
+ * 起始流動現金 + 逐月（固定收入[含該月年繳] + 預估月均股息 - 固定支出[含該月年繳] - 寬限期到期月付跳升 - 階段性大額支出）。
+ * 寬限期跳升僅計入「較目前月付增加之差額」，避免與固定收支中已列帳的現行房貸/信貸重複扣款。
+ */
+export function projectCashFlowRunway({
+  assets,
+  recurring,
+  months = 18,
+  plannedEvents = [],
+  includeEstimatedDividends = true,
+  now = new Date(),
+}: {
+  assets: Asset[];
+  recurring: RecurringItem[];
+  months?: number;
+  plannedEvents?: PlannedCashEvent[];
+  includeEstimatedDividends?: boolean;
+  now?: Date;
+}): CashFlowProjectionResult {
+  const safeMonths = Math.max(1, Math.min(36, Math.round(months)));
+  const startingCash = assets
+    .filter(a => a.type === AssetType.CASH)
+    .reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+
+  const debts = assets.filter(a => a.type === AssetType.DEBT);
+  const activeRecurring = (recurring || []).filter(isRecurringActive);
+
+  const baselineDebtPayments = new Map<string, number>();
+  debts.forEach(d => {
+    baselineDebtPayments.set(d.id, Math.round(calculateMonthlyPaymentAt(d, now, now)));
+  });
+
+  const estimatedMonthlyDividend = includeEstimatedDividends
+    ? Math.round(
+        assets
+          .filter(a => a.type === AssetType.STOCK && a.shares && a.dividendPerShare)
+          .reduce((sum, a) => sum + (a.shares || 0) * (a.dividendPerShare || 0), 0) / 12
+      )
+    : 0;
+
+  const baseYear = now.getFullYear();
+  const baseMonth = now.getMonth();
+
+  let runningCash = startingCash;
+  let minCash = startingCash;
+  let minCashMonth: string | null = null;
+  let firstNegativeMonth: string | null = null;
+
+  const points: CashFlowProjectionPoint[] = [];
+
+  for (let i = 0; i < safeMonths; i++) {
+    const targetDate = new Date(baseYear, baseMonth + i, 15);
+    const y = targetDate.getFullYear();
+    const m = targetDate.getMonth() + 1; // 1..12
+    const monthKey = `${y}-${String(m).padStart(2, '0')}`;
+    const label = `${y}/${String(m).padStart(2, '0')}`;
+    const currentIdx = y * 12 + (m - 1);
+
+    let income = 0;
+    let baseExpense = 0;
+    activeRecurring.forEach(item => {
+      const amount = Number(item.amount) || 0;
+      if (amount <= 0) return;
+      const appliesThisMonth =
+        item.frequency === 'MONTHLY' || (item.frequency === 'YEARLY' && (item.monthOfYear ?? 1) === m);
+      if (!appliesThisMonth) return;
+      if (item.type === 'INCOME') income += amount;
+      else baseExpense += amount;
+    });
+
+    let debtJump = 0;
+    let isGraceJumpMonth = false;
+    debts.forEach(d => {
+      const basePay = baselineDebtPayments.get(d.id) ?? 0;
+      const futurePay = Math.round(calculateMonthlyPaymentAt(d, targetDate, now));
+      const diff = Math.max(0, futurePay - basePay);
+      debtJump += diff;
+
+      const graceEnd = getLoanGraceEndDate(d);
+      if (graceEnd && graceEnd.getFullYear() === y && graceEnd.getMonth() + 1 === m && diff > 0) {
+        isGraceJumpMonth = true;
+      }
+    });
+
+    let plannedEventExpense = 0;
+    plannedEvents.forEach(ev => {
+      if (!Number.isFinite(ev.amount) || ev.amount === 0) return;
+      const startIdx = monthIndexFromKey(ev.startMonth);
+      if (startIdx === null) return;
+      const span = Math.max(1, Math.round(ev.months ?? 1));
+      if (currentIdx >= startIdx && currentIdx < startIdx + span) {
+        plannedEventExpense += Math.round(ev.amount / span);
+      }
+    });
+
+    const netFlow = income + estimatedMonthlyDividend - baseExpense - debtJump - plannedEventExpense;
+    runningCash = Math.round(runningCash + netFlow);
+
+    if (minCashMonth === null || runningCash < minCash) {
+      minCash = runningCash;
+      minCashMonth = monthKey;
+    }
+    if (firstNegativeMonth === null && runningCash < 0) {
+      firstNegativeMonth = monthKey;
+    }
+
+    points.push({
+      monthKey,
+      label,
+      income,
+      dividend: estimatedMonthlyDividend,
+      baseExpense,
+      debtJump,
+      plannedEventExpense,
+      netFlow,
+      endingCash: runningCash,
+      isGraceJumpMonth,
+    });
+  }
+
+  return {
+    months: safeMonths,
+    startingCash,
+    points,
+    minCash,
+    minCashMonth,
+    firstNegativeMonth,
+    formulaNote:
+      '月底現金 = 期初現金 + 固定收入(含年繳) + 預估月均股息 − 固定支出(含年繳) − 寬限期後月付跳升差額 − 階段性大額支出',
+  };
+}

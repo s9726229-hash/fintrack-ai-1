@@ -19,9 +19,11 @@ export const InvestmentInputModal: React.FC<InvestmentInputModalProps> = ({
   const [formData, setFormData] = useState<Partial<Asset>>({});
   const [lookupName, setLookupName] = useState<string | null>(null);
   const [isLooking, setIsLooking] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (isOpen) {
+      setErrors({});
       setFormData(
         editingAsset || {
           type: AssetType.STOCK,
@@ -50,26 +52,41 @@ export const InvestmentInputModal: React.FC<InvestmentInputModalProps> = ({
   };
 
   const handleSave = () => {
-    if (!formData.symbol || !formData.shares || !formData.avgCost) {
-      alert('請填寫所有必填欄位');
+    const nextErrors: Record<string, string> = {};
+    const symbol = formData.symbol?.trim() || '';
+    const shares = Number(formData.shares);
+    const avgCost = Number(formData.avgCost);
+
+    if (!symbol) {
+      nextErrors.symbol = '請輸入股票代號';
+    }
+    if (!Number.isFinite(shares) || shares <= 0) {
+      nextErrors.shares = '請輸入大於 0 的持有股數';
+    }
+    if (!Number.isFinite(avgCost) || avgCost <= 0) {
+      nextErrors.avgCost = '請輸入大於 0 的平均成本';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
-    const shares = Number(formData.shares) || 0;
-    const avgCost = Number(formData.avgCost) || 0;
     const currentPrice = formData.currentPrice ?? editingAsset?.currentPrice;
-    const recalculatedAmount = Math.round(shares * (currentPrice && currentPrice > 0 ? currentPrice : avgCost));
+    const recalculatedAmount = Math.round(
+      shares * (currentPrice && currentPrice > 0 ? currentPrice : avgCost)
+    );
 
     const finalAsset: Asset = {
       ...editingAsset,
       ...formData,
       id: editingAsset?.id || crypto.randomUUID(),
-      name: formData.name || formData.symbol,
+      name: formData.name || symbol,
       type: AssetType.STOCK,
       currency: Currency.TWD,
       exchangeRate: 1,
       lastUpdated: Date.now(),
-      symbol: formData.symbol.trim(),
+      symbol,
       shares,
       avgCost,
       currentPrice,
@@ -80,8 +97,15 @@ export const InvestmentInputModal: React.FC<InvestmentInputModalProps> = ({
     onClose();
   };
 
-  const handleFieldChange = (field: keyof Asset, value: string | number) => {
+  const handleFieldChange = (field: keyof Asset, value: string | number | undefined) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
   };
 
   return (
@@ -95,6 +119,7 @@ export const InvestmentInputModal: React.FC<InvestmentInputModalProps> = ({
           <Input
             autoFocus
             aria-label="股票代號"
+            aria-invalid={Boolean(errors.symbol)}
             value={formData.symbol || ''}
             onChange={e => {
               handleFieldChange('symbol', e.target.value);
@@ -102,7 +127,13 @@ export const InvestmentInputModal: React.FC<InvestmentInputModalProps> = ({
             }}
             onBlur={e => handleSymbolBlur(e.target.value)}
             placeholder="例如：2330 或 00878"
+            className={errors.symbol ? 'border-[var(--gain)]' : ''}
           />
+          {errors.symbol && (
+            <p role="alert" className="mt-1 text-xs text-[var(--gain)]">
+              {errors.symbol}
+            </p>
+          )}
           <div className="h-5 mt-1">
             {isLooking && <p className="text-xs text-[var(--text-muted)]">查詢中...</p>}
             {!isLooking && lookupName && (
@@ -119,20 +150,38 @@ export const InvestmentInputModal: React.FC<InvestmentInputModalProps> = ({
             <Input
               type="number"
               aria-label="持有股數"
-              value={formData.shares || ''}
-              onChange={e => handleFieldChange('shares', Number(e.target.value))}
+              aria-invalid={Boolean(errors.shares)}
+              value={formData.shares ?? ''}
+              onChange={e =>
+                handleFieldChange('shares', e.target.value === '' ? undefined : Number(e.target.value))
+              }
               placeholder="1000"
+              className={errors.shares ? 'border-[var(--gain)]' : ''}
             />
+            {errors.shares && (
+              <p role="alert" className="mt-1 text-xs text-[var(--gain)]">
+                {errors.shares}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1.5">平均成本</label>
             <Input
               type="number"
               aria-label="平均成本"
-              value={formData.avgCost || ''}
-              onChange={e => handleFieldChange('avgCost', Number(e.target.value))}
+              aria-invalid={Boolean(errors.avgCost)}
+              value={formData.avgCost ?? ''}
+              onChange={e =>
+                handleFieldChange('avgCost', e.target.value === '' ? undefined : Number(e.target.value))
+              }
               placeholder="650.0"
+              className={errors.avgCost ? 'border-[var(--gain)]' : ''}
             />
+            {errors.avgCost && (
+              <p role="alert" className="mt-1 text-xs text-[var(--gain)]">
+                {errors.avgCost}
+              </p>
+            )}
           </div>
         </div>
 

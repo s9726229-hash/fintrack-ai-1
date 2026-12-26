@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
-import { RecurringItem } from '../types';
+import { RecurringItem, Transaction } from '../types';
 import * as storage from '../services/storage';
+import { recurringPeriod } from '../services/recurringSchedule';
 
 interface DeleteUndoRegistrar {
   register: (label: string, restore: () => void) => void;
@@ -47,6 +48,28 @@ export function useRecurringDomain({ deleteUndo }: { deleteUndo: DeleteUndoRegis
     [deleteUndo]
   );
 
+  const markRecurringExecuted = useCallback((item: RecurringItem, dateStr: string): Transaction | null => {
+    const period = recurringPeriod(item, new Date(dateStr));
+    if (!period) return null;
+    const currentLogs = storage.getRecurringExecuted();
+    const existingKeys = currentLogs[item.id] ?? [];
+    if (!existingKeys.includes(period.key)) {
+      const nextLogs = { ...currentLogs, [item.id]: [...existingKeys, period.key] };
+      storage.saveRecurringExecuted(nextLogs);
+      setRecurringExecuted(nextLogs);
+    }
+    return {
+      id: `recurring:${item.id}:${period.key}`,
+      date: period.date,
+      amount: item.amount,
+      category: item.category,
+      item: `[固定] ${item.name}`,
+      type: item.type,
+      note: '手動補記固定收支',
+      source: 'MANUAL',
+    };
+  }, []);
+
   return {
     recurring,
     setRecurring,
@@ -56,5 +79,6 @@ export function useRecurringDomain({ deleteUndo }: { deleteUndo: DeleteUndoRegis
     addRecurring,
     updateRecurring,
     deleteRecurring,
+    markRecurringExecuted,
   };
 }

@@ -24,6 +24,7 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<Asset>>({});
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [filterType, setFilterType] = useState<FilterType>('ALL');
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
 
   const handleEdit = (asset: Asset) => {
     setFormData(asset);
+    setFormErrors({});
     setEditingId(asset.id);
     setIsModalOpen(true);
   };
@@ -57,19 +59,58 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
       type: AssetType.CASH,
       currency: Currency.TWD,
       exchangeRate: 1,
-      amount: 0,
-      originalAmount: 0,
+      amount: undefined,
+      originalAmount: undefined,
       name: '',
       lastUpdated: Date.now()
     });
+    setFormErrors({});
     setEditingId(null);
     setIsModalOpen(true);
   };
 
   const handleSubmit = () => {
-    if (!formData.name || formData.originalAmount === undefined) return;
+    const errors: Record<string, string> = {};
+    const trimmedName = formData.name?.trim() || '';
+    if (!trimmedName) {
+      errors.name = '請輸入資產名稱';
+    }
 
-    const safeOriginal = Number.isFinite(Number(formData.originalAmount)) ? Number(formData.originalAmount) : 0;
+    const hasOriginal =
+      formData.originalAmount !== undefined && Number.isFinite(Number(formData.originalAmount));
+    const parsedOriginal = hasOriginal ? Number(formData.originalAmount) : NaN;
+    const isDebt = formData.type === AssetType.DEBT;
+
+    if (isDebt) {
+      if (!hasOriginal || parsedOriginal <= 0) {
+        errors.originalAmount = '請輸入大於 0 的貸款本金，避免總負債顯示為 $0';
+      }
+      if (
+        formData.termYears !== undefined &&
+        formData.interestOnlyPeriod !== undefined &&
+        formData.interestOnlyPeriod >= formData.termYears
+      ) {
+        errors.interestOnlyPeriod = '寬限期不可大於或等於總年期';
+      }
+    } else if (!hasOriginal || parsedOriginal < 0) {
+      errors.originalAmount = '請輸入有效金額（不可小於 0）';
+    }
+
+    if (
+      formData.currency &&
+      formData.currency !== Currency.TWD &&
+      (!Number.isFinite(Number(formData.exchangeRate)) || Number(formData.exchangeRate) <= 0)
+    ) {
+      errors.exchangeRate = '請輸入大於 0 的匯率';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+    setFormErrors({});
+
+    const safeOriginal = parsedOriginal;
     const safeRate = Number.isFinite(Number(formData.exchangeRate)) && Number(formData.exchangeRate) > 0
       ? Number(formData.exchangeRate)
       : 1;
@@ -108,7 +149,7 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
 
     const asset: Asset = {
       id: editingId || crypto.randomUUID(),
-      name: formData.name,
+      name: trimmedName,
       type: formData.type || AssetType.CASH,
       amount: finalAmount,
       originalAmount: safeOriginal,
@@ -140,7 +181,9 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
           <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             資產管理
           </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">追蹤現金、投資與負債淨值總覽</p>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            帳戶餘額採手動快照制，不隨日常記帳自動扣款
+          </p>
         </div>
         <Button onClick={handleAdd} className="px-3.5 md:px-4">
           <Plus size={16} />
@@ -171,13 +214,14 @@ export const Assets: React.FC<AssetsProps> = ({ assets, recurring = [], onAdd, o
         calculateDaysSinceUpdate={calculateDaysSinceUpdate}
       />
 
-      <AssetFormModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        formData={formData} 
-        setFormData={setFormData} 
+      <AssetFormModal
+        isOpen={isModalOpen}
+        onClose={() => { setIsModalOpen(false); setFormErrors({}); }}
+        formData={formData}
+        setFormData={data => { setFormData(data); if (Object.keys(formErrors).length > 0) setFormErrors({}); }}
         editingId={editingId}
         onSubmit={handleSubmit}
+        errors={formErrors}
         cashAccounts={assets.filter(a => a.type === AssetType.CASH).map(a => ({ id: a.id, name: a.name }))}
       />
     </div>

@@ -1,6 +1,67 @@
 
 import { Asset, AssetType, Currency } from '../types';
 
+export type ValuationSource = 'LIVE_PRICE' | 'COST_FALLBACK' | 'MANUAL' | 'MISSING';
+
+export interface AssetValuation {
+    value: number;
+    source: ValuationSource;
+    effectivePrice?: number;
+    isEstimated: boolean;
+}
+
+/**
+ * Single source of truth for asset valuation across Dashboard, Assets, and Investments.
+ * Stock fallback policy:
+ *   1. shares > 0 && currentPrice > 0 => Math.round(shares * currentPrice) (LIVE_PRICE)
+ *   2. shares > 0 && avgCost > 0      => Math.round(shares * avgCost) (COST_FALLBACK, isEstimated=true)
+ *   3. amount > 0                     => Math.round(amount) (MANUAL, isEstimated=true)
+ *   4. otherwise                      => 0 (MISSING, isEstimated=true)
+ */
+export const resolveAssetValuation = (asset: Partial<Asset>): AssetValuation => {
+    if (asset.type !== AssetType.STOCK) {
+        const val = Number.isFinite(Number(asset.amount)) ? Math.round(Number(asset.amount)) : 0;
+        return { value: val, source: 'MANUAL', isEstimated: false };
+    }
+
+    const shares = Number(asset.shares) || 0;
+    const currentPrice = Number(asset.currentPrice) || 0;
+    const avgCost = Number(asset.avgCost) || 0;
+    const manualAmount = Number(asset.amount) || 0;
+
+    if (shares > 0 && currentPrice > 0) {
+        return {
+            value: Math.round(shares * currentPrice),
+            source: 'LIVE_PRICE',
+            effectivePrice: currentPrice,
+            isEstimated: false,
+        };
+    }
+
+    if (shares > 0 && avgCost > 0) {
+        return {
+            value: Math.round(shares * avgCost),
+            source: 'COST_FALLBACK',
+            effectivePrice: avgCost,
+            isEstimated: true,
+        };
+    }
+
+    if (manualAmount > 0) {
+        return {
+            value: Math.round(manualAmount),
+            source: 'MANUAL',
+            isEstimated: true,
+        };
+    }
+
+    return {
+        value: 0,
+        source: 'MISSING',
+        isEstimated: true,
+    };
+};
+
 /**
  * Parses YYYY-MM-DD as a local calendar date (avoiding UTC midnight timezone shift).
  */

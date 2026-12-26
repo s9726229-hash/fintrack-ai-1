@@ -1,6 +1,7 @@
 import { Asset, StockPerformanceResult, StockTransaction, Transaction, DividendEvent } from "../types";
 import { getFeeDiscount, getFinMindToken } from "./storage";
 import { UNSPECIFIED_STOCK_TRADE_TYPE } from "../constants";
+import { resolveAssetValuation } from "./finance";
 
 // ============================================================
 // FinMind Session-Level Cache (一個 Session 只打一次 FinMind)
@@ -138,6 +139,21 @@ export const calculateStockPerformance = (stock: Asset, transactions: Transactio
     const buyValue = avgCost * shares;
     const buyFee = calculateFee(avgCost);
     const totalCost = buyValue + buyFee;
+
+    const valuation = resolveAssetValuation(stock);
+    if (valuation.source !== 'LIVE_PRICE') {
+        return {
+            totalCost,
+            marketValue: valuation.value,
+            estimatedReturn: valuation.value,
+            netProfit: 0,
+            roi: 0,
+            buyFee,
+            sellFee: 0,
+            tax: 0,
+            totalDividends,
+        };
+    }
 
     const marketValue = currentPrice * shares;
     const sellFee = calculateFee(currentPrice);

@@ -7,6 +7,7 @@ import {
   estimateUnrecordedDebtPayments,
   getRemainingAmortizationMonths,
   isInGracePeriod,
+  projectCashFlowRunway,
   simulatePrepayment,
 } from './debtPlanning';
 import { calculateLoanBalance } from './finance';
@@ -153,5 +154,75 @@ describe('debtPlanning service', () => {
       expect(sim.monthlySaved).toBe(2_000);
       expect(sim.interestSaved).toBeGreaterThan(0);
     }
+  });
+
+  it('projects 6-18 month cash runway including grace-period jump, annual bills, dividends, and planned expenses', () => {
+    const now = new Date(2026, 0, 15); // 2026-01-15
+    const cash: Asset = {
+      id: 'cash-1',
+      name: '現金帳戶',
+      type: AssetType.CASH,
+      amount: 200_000,
+      originalAmount: 200_000,
+      currency: Currency.TWD,
+      exchangeRate: 1,
+      lastUpdated: now.getTime(),
+    };
+    const stock: Asset = {
+      id: 'stock-1',
+      name: '高息 ETF',
+      symbol: '00999',
+      type: AssetType.STOCK,
+      amount: 100_000,
+      originalAmount: 100_000,
+      currency: Currency.TWD,
+      exchangeRate: 1,
+      shares: 1000,
+      dividendPerShare: 12, // 12,000/yr -> 1,000/mo
+      lastUpdated: now.getTime(),
+    };
+    const graceDebt = makeDebt({
+      id: 'mortgage-1',
+      startDate: '2025-07-01',
+      originalAmount: 6_000_000,
+      amount: 6_000_000,
+      termYears: 30,
+      interestRate: 2.4,
+      interestOnlyPeriod: 1, // Grace ends 2026-07-01
+    });
+
+    const recurring: RecurringItem[] = [
+      { id: 'sal', name: '薪資', amount: 80_000, category: '薪資', type: 'INCOME', frequency: 'MONTHLY', dayOfMonth: 5 },
+      { id: 'exp', name: '生活與現有房貸', amount: 75_000, category: '居住', type: 'EXPENSE', frequency: 'MONTHLY', dayOfMonth: 10 },
+      { id: 'tax', name: '年繳保費', amount: 60_000, category: '醫療', type: 'EXPENSE', frequency: 'YEARLY', monthOfYear: 5, dayOfMonth: 15 },
+    ];
+
+    const projection = projectCashFlowRunway({
+      assets: [cash, stock, graceDebt],
+      recurring,
+      months: 12,
+      plannedEvents: [
+        { id: 'med', label: '階段性醫療預備金', amount: 240_000, startMonth: '2026-03', months: 3 },
+      ],
+      includeEstimatedDividends: true,
+      now,
+    });
+
+    expect(projection.points).toHaveLength(12);
+    expect(projection.startingCash).toBe(200_000);
+    // Month 2026-03 has 80,000 planned expense (240k / 3)
+    const mar = projection.points.find(p => p.monthKey === '2026-03')!;
+    expect(mar.plannedEventExpense).toBe(80_000);
+    expect(mar.dividend).toBe(1_000);
+    // Month 2026-05 has annual expense 60,000
+    const may = projection.points.find(p => p.monthKey === '2026-05')!;
+    expect(may.baseExpense).toBe(135_000);
+    // Month 2026-07 triggers grace period end jump
+    const jul = projection.points.find(p => p.monthKey === '2026-07')!;
+    expect(jul.isGraceJumpMonth).toBe(true);
+    expect(jul.debtJump).toBeGreaterThan(10_000);
+    expect(projection.minCashMonth).not.toBeNull();
+    expect(projection.firstNegativeMonth).not.toBeNull();
+    expect(projection.formulaNote).toContain('月底現金');
   });
 });

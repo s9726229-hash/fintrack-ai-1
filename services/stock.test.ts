@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseStockTransactionCSV } from './stock';
+import { calculateStockPerformance, parseStockTransactionCSV } from './stock';
+import { Asset, AssetType, Currency } from '../types';
 
 describe('parseStockTransactionCSV', () => {
   it('uses a safe explicit label when the broker CSV has no trade-type column', () => {
@@ -22,5 +23,27 @@ describe('parseStockTransactionCSV', () => {
     expect(result.error).toBeNull();
     expect(result.transactions).toHaveLength(1);
     expect(result.transactions[0].tradeType).toBe('盤中零股');
+  });
+});
+
+describe('calculateStockPerformance fallback consistency', () => {
+  it('falls back to cost valuation without fake -100% loss when currentPrice is missing', () => {
+    const stock: Asset = {
+      id: 's1',
+      name: '假資料科技',
+      symbol: '9999',
+      type: AssetType.STOCK,
+      currency: Currency.TWD,
+      exchangeRate: 1,
+      shares: 1000,
+      avgCost: 100,
+      currentPrice: 0,
+      amount: 100_000,
+      lastUpdated: Date.now(),
+    };
+    const perf = calculateStockPerformance(stock, []);
+    expect(perf.marketValue).toBe(100_000);
+    expect(perf.netProfit).toBe(0);
+    expect(perf.roi).toBe(0);
   });
 });

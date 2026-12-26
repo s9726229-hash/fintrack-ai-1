@@ -38,3 +38,29 @@ export function planRecurring(items: RecurringItem[], logs: Record<string, strin
   }
   return { additions, nextLog };
 }
+
+export interface OverdueRecurringItem {
+  item: RecurringItem;
+  periodKey: string;
+  dueDate: string;
+}
+
+/**
+ * 列出當期已過預定扣款／入帳日、但尚未執行的啟用中固定收支（依金額由大到小排序）。
+ */
+export function getOverdueRecurringItems(
+  items: RecurringItem[],
+  logs: Record<string, string[]>,
+  today = new Date()
+): OverdueRecurringItem[] {
+  const overdue: OverdueRecurringItem[] = [];
+  for (const item of items) {
+    if (!isRecurringActive(item)) continue;
+    const period = recurringPeriod(item, today);
+    if (!period || !period.due) continue;
+    if (!Number.isFinite(item.amount) || item.amount <= 0) continue;
+    if (wasRecurringExecuted(item, logs[item.id] ?? [], today)) continue;
+    overdue.push({ item, periodKey: period.key, dueDate: period.date });
+  }
+  return overdue.sort((a, b) => b.item.amount - a.item.amount);
+}

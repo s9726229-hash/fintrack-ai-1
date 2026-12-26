@@ -95,6 +95,7 @@ export default function App() {
     addRecurring,
     updateRecurring,
     deleteRecurring,
+    markRecurringExecuted,
   } = useRecurringDomain({
     deleteUndo,
   });
@@ -249,7 +250,10 @@ export default function App() {
             onAdd={addRecurring}
             onUpdate={updateRecurring}
             onDelete={deleteRecurring}
-            onExecute={() => {}}
+            onExecute={(item, dateStr) => {
+              const tx = markRecurringExecuted(item, dateStr);
+              if (tx) addTransaction(tx);
+            }}
           />
         )}
         {view === 'GUIDE' && <GuideView />}
