@@ -318,7 +318,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex justify-between items-center gap-3">
         <div>

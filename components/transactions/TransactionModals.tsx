@@ -10,10 +10,15 @@ interface TransactionFormModalProps {
   editingData?: Transaction | null;
 }
 
+const getLocalTodayStr = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
 export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpen, onClose, onSubmit, editingData }) => {
   const [formData, setFormData] = useState<Partial<Transaction>>({
     type: 'EXPENSE',
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalTodayStr(),
     category: '餐飲',
     item: '',
     amount: undefined,
@@ -30,7 +35,7 @@ export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpe
       } else {
         setFormData({
           type: 'EXPENSE',
-          date: new Date().toISOString().split('T')[0],
+          date: getLocalTodayStr(),
           category: '餐飲',
           item: '',
           amount: undefined,
@@ -58,7 +63,7 @@ export const AddTransactionModal: React.FC<TransactionFormModalProps> = ({ isOpe
 
     const transactionData = {
       id: isEditing && editingData ? editingData.id : crypto.randomUUID(),
-      date: formData.date || new Date().toISOString().split('T')[0],
+      date: formData.date || getLocalTodayStr(),
       amount: Number(formData.amount),
       category: formData.category || '其他',
       item: formData.item!.trim(),
