@@ -727,7 +727,7 @@ export const Settings: React.FC<SettingsProps> = ({
                       <label className="text-sm text-[#3D3428] flex items-center gap-1.5 font-medium">
                           <Receipt size={15} className="text-[#C4523A]" /> 發票存摺 MCP 金鑰（本機／NAS 直連）
                       </label>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0 ${invosLocalAvailable ? 'bg-[#EAF1EC] text-[#6B9080]' : 'bg-amber-500/10 text-amber-700'}`}>
                           {nasStatus.invosProxy
                             ? (nasStatus.remoteMode ? '遠端 NAS 代理就緒' : 'NAS 代理就緒')
                             : invosLocalAvailable
@@ -1295,8 +1295,8 @@ export const Settings: React.FC<SettingsProps> = ({
                     <div className="text-xs text-[#C4523A]"><p className="font-bold">歸零提醒</p>{previewContent.preview.rows.filter((row) => row.reset).map((row) => <p key={row.key}>{row.label}將歸零。</p>)}</div>
                 )}
                 <div className="flex gap-2 pt-4 border-t border-[#EDE4D6]">
-                    <Button theme="warm" variant="secondary" onClick={closePreview} disabled={isImporting} className="flex-1">取消</Button>
-                    <Button theme="warm" onClick={handleConfirmImport} disabled={isImporting} loading={isImporting} className="flex-1">完整取代目前財務資料</Button>
+                    <Button theme="warm" variant="secondary" onClick={closePreview} disabled={isImporting} className="shrink-0 px-4">取消</Button>
+                    <Button theme="warm" onClick={handleConfirmImport} disabled={isImporting} loading={isImporting} className="flex-1 text-xs sm:text-sm whitespace-nowrap">完整取代目前財務資料</Button>
                 </div>
             </div>
         )}

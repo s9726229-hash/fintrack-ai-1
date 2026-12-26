@@ -27,9 +27,9 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
   const getIcon = (type: Transaction['type']) => {
       switch(type) {
           case 'INCOME':
-              return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--gain-soft)] text-[var(--gain)] border border-[var(--gain-border)]"><ArrowUpRight size={16}/></div>;
+              return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)]"><ArrowUpRight size={16}/></div>;
           case 'EXPENSE':
-              return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)]"><ArrowDownLeft size={16}/></div>;
+              return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--gain-soft)] text-[var(--gain)] border border-[var(--gain-border)]"><ArrowDownLeft size={16}/></div>;
           case 'DIVIDEND':
               return <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-border)]"><Coins size={16}/></div>;
           default:
@@ -40,7 +40,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
   const getAmountStyle = (type: Transaction['type']) => {
       switch(type) {
           case 'INCOME':
-              return 'text-[var(--gain)]';
+              return 'text-[var(--loss)]';
           case 'DIVIDEND':
               return 'text-[var(--warn)]';
           case 'EXPENSE':
@@ -64,7 +64,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
       </h3>
 
       {/* Sticky Header Row */}
-      <div className="sticky top-[45px] z-10 flex items-center bg-[#FBF7F0]/95 backdrop-blur-sm px-3 py-2 border-b border-[#EDE4D6] text-xs text-[#A69B87] uppercase tracking-wider font-medium">
+      <div className="hidden sm:flex sticky top-[45px] z-10 items-center bg-[#FBF7F0]/95 backdrop-blur-sm px-3 py-2 border-b border-[#EDE4D6] text-xs text-[#A69B87] uppercase tracking-wider font-medium">
           <div className="flex-1 pl-10">項目</div>
           <div className="w-24 flex-shrink-0 text-right pr-2">金額</div>
           <div className="w-20 flex-shrink-0 text-center">操作</div>
@@ -72,35 +72,33 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
 
       <div className="overflow-y-auto flex-1 space-y-2 px-1 pt-1">
           {pagedTransactions.map(t => (
-          <div key={t.id} className="bg-white border border-[#EDE4D6] p-3 rounded-xl flex items-center group hover:border-[#C4A98A] transition-all">
-              <div className="flex-1 flex items-center gap-2 min-w-0">
+          <div key={t.id} className="bg-white border border-[#EDE4D6] p-3 rounded-xl flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 group hover:border-[#C4A98A] transition-all">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-[calc(100%-6.5rem)] sm:basis-auto">
                   {getIcon(t.type)}
-                  <div className="min-w-0">
-                      <div className="font-bold text-[#3D3428] text-sm flex items-center gap-1.5 truncate">
-                          {t.item}
+                  <div className="min-w-0 flex-1">
+                      <div className="font-bold text-[#3D3428] text-sm flex items-center gap-1.5 min-w-0">
+                          <span className="truncate">{t.item}</span>
                           {t.invoiceId && <CheckCircle2 size={10} className="text-[#C4523A] shrink-0"/>}
                       </div>
-                      <div className="text-[11px] text-[#A69B87] truncate tabular-nums">
+                      <div className="text-[11px] text-[#A69B87] truncate tabular-nums mt-0.5">
                           {t.date.slice(5)} · {t.category}
                       </div>
                   </div>
               </div>
 
-              <div className="w-24 flex-shrink-0 text-right pr-2">
+              <div className="shrink-0 sm:w-24 text-right sm:pr-2">
                   <span className={`text-sm font-bold whitespace-nowrap tabular-nums ${getAmountStyle(t.type)}`}>
                     {formatAmount(t)}
                   </span>
               </div>
 
-              <div className="w-20 flex-shrink-0">
-                  <div className="flex items-center justify-center gap-2">
-                    <button onClick={() => onEdit(t)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#C4523A] transition-all" title="編輯" aria-label={`編輯 ${t.item}`}>
-                        <Pencil size={15}/>
-                    </button>
-                    <button onClick={() => onDelete(t.id)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all" title="刪除" aria-label={`刪除 ${t.item}`}>
-                        <Trash2 size={15}/>
-                    </button>
-                  </div>
+              <div className="w-full sm:w-20 shrink-0 flex items-center justify-end sm:justify-center gap-2 pt-1 sm:pt-0 border-t border-[#F3ECDF]/60 sm:border-t-0">
+                <button onClick={() => onEdit(t)} className="p-1.5 sm:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#C4523A] transition-all" title="編輯" aria-label={`編輯 ${t.item}`}>
+                    <Pencil size={15}/>
+                </button>
+                <button onClick={() => onDelete(t.id)} className="p-1.5 sm:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all" title="刪除" aria-label={`刪除 ${t.item}`}>
+                    <Trash2 size={15}/>
+                </button>
               </div>
           </div>
           ))}

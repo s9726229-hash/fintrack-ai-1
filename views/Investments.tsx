@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Asset, AssetType, StockTransaction, Transaction, DividendEvent } from '../types';
 import {
   TrendingUp,
@@ -584,9 +584,9 @@ export const Investments: React.FC<InvestmentsProps> = ({
             </div>
 
             <div className="flex-1 overflow-y-auto">
-              <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg-elevated)]/95 backdrop-blur-sm px-3.5 py-2 border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-medium">
+              <div className="hidden sm:flex sticky top-0 z-10 items-center gap-2 bg-[var(--bg-elevated)]/95 backdrop-blur-sm px-3.5 py-2 border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-medium">
                 <div className="flex-1 pl-11">股票與均價</div>
-                <div className="w-28 sm:w-32 flex-shrink-0 text-right pr-2">市值 / 損益</div>
+                <div className="w-32 flex-shrink-0 text-right pr-2">市值 / 損益</div>
                 <div className="w-24 flex-shrink-0 text-center">操作</div>
               </div>
 
@@ -611,48 +611,50 @@ export const Investments: React.FC<InvestmentsProps> = ({
                     return (
                       <div
                         key={pos.id}
-                        className="flex items-center gap-2.5 px-3.5 py-3 hover:bg-[var(--bg-surface-hover)] transition-colors group"
+                        className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-3 hover:bg-[var(--bg-surface-hover)] transition-colors group"
                       >
-                        <div
-                          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
-                          style={{
-                            backgroundColor: plBadge.bg,
-                            color: plBadge.text,
-                            borderColor: plBadge.border,
-                          }}
-                        >
-                          <plBadge.Icon size={16} />
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-[calc(100%-7.5rem)] sm:basis-auto">
+                          <div
+                            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+                            style={{
+                              backgroundColor: plBadge.bg,
+                              color: plBadge.text,
+                              borderColor: plBadge.border,
+                            }}
+                          >
+                            <plBadge.Icon size={16} />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-semibold text-[var(--text-primary)] text-sm truncate">
+                                {pos.name}
+                              </span>
+                              {weightPct >= 1 && (
+                                <span className="text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
+                                  {weightPct.toFixed(0)}%
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[var(--text-muted)] truncate tabular-nums mt-0.5">
+                              {pos.symbol} · {pos.shares?.toLocaleString()}股
+                              {pos.currentPrice !== undefined && pos.currentPrice > 0 && (
+                                <span className="hidden sm:inline">
+                                  {' '}
+                                  · 現價 ${pos.currentPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                </span>
+                              )}
+                              {pos.avgCost !== undefined && pos.avgCost > 0 && (
+                                <span className="hidden sm:inline">
+                                  {' '}
+                                  / 均價 ${pos.avgCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-semibold text-[var(--text-primary)] text-sm truncate">
-                              {pos.name}
-                            </span>
-                            {weightPct >= 1 && (
-                              <span className="text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
-                                {weightPct.toFixed(0)}%
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-[var(--text-muted)] truncate tabular-nums mt-0.5">
-                            {pos.symbol} · {pos.shares?.toLocaleString()}股
-                            {pos.currentPrice !== undefined && pos.currentPrice > 0 && (
-                              <span className="hidden sm:inline">
-                                {' '}
-                                · 現價 ${pos.currentPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                              </span>
-                            )}
-                            {pos.avgCost !== undefined && pos.avgCost > 0 && (
-                              <span className="hidden sm:inline">
-                                {' '}
-                                / 均價 ${pos.avgCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="w-28 sm:w-32 flex-shrink-0 text-right pr-1">
+                        <div className="shrink-0 sm:w-32 text-right sm:pr-1">
                           <div className="tabular-nums font-semibold text-sm whitespace-nowrap text-[var(--text-primary)]">
                             ${perf.marketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                           </div>
@@ -666,36 +668,34 @@ export const Investments: React.FC<InvestmentsProps> = ({
                           </div>
                         </div>
 
-                        <div className="w-24 flex-shrink-0">
-                          <div className="flex items-center justify-center gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => onUpdatePrices([pos.id])}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
-                              title="更新現價"
-                              aria-label={`更新 ${pos.name} 現價`}
-                            >
-                              <RefreshCw size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenModal(pos)}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] transition-colors"
-                              title="編輯"
-                              aria-label={`編輯 ${pos.name}`}
-                            >
-                              <Edit2 size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDelete(pos.id)}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
-                              title="刪除"
-                              aria-label={`刪除 ${pos.name}`}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
+                        <div className="w-full sm:w-24 shrink-0 flex items-center justify-end sm:justify-center gap-1 pt-1.5 sm:pt-0 border-t border-[var(--border-subtle)]/50 sm:border-t-0">
+                          <button
+                            type="button"
+                            onClick={() => onUpdatePrices([pos.id])}
+                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
+                            title="更新現價"
+                            aria-label={`更新 ${pos.name} 現價`}
+                          >
+                            <RefreshCw size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenModal(pos)}
+                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] transition-colors"
+                            title="編輯"
+                            aria-label={`編輯 ${pos.name}`}
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(pos.id)}
+                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
+                            title="刪除"
+                            aria-label={`刪除 ${pos.name}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </div>
                     );
@@ -773,12 +773,14 @@ export const Investments: React.FC<InvestmentsProps> = ({
                       className="w-4 h-4 accent-amber-500 shrink-0 rounded"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-sm text-[var(--text-primary)] truncate">
-                        {e.name}{' '}
-                        <span className="text-xs font-normal text-[var(--text-muted)] tabular-nums">
+                      <div className="flex items-baseline gap-1.5 min-w-0">
+                        <span className="font-semibold text-sm text-[var(--text-primary)] truncate">
+                          {e.name}
+                        </span>
+                        <span className="text-xs font-normal text-[var(--text-muted)] tabular-nums shrink-0">
                           {e.symbol}
                         </span>
-                      </p>
+                      </div>
                       <p className="text-xs text-[var(--text-muted)] tabular-nums mt-0.5">
                         除息 {e.exDate}
                         {e.paymentDate ? ` · 發放 ${e.paymentDate}` : ''} · {e.shares.toLocaleString()}股 × $
@@ -859,12 +861,14 @@ export const Investments: React.FC<InvestmentsProps> = ({
                           className="flex items-center gap-3 px-4 py-2.5 border-t border-[var(--border-subtle)]"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                              {e.name}{' '}
-                              <span className="text-xs font-normal text-[var(--text-muted)] tabular-nums">
+                            <div className="flex items-baseline gap-1.5 min-w-0">
+                              <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                                {e.name}
+                              </span>
+                              <span className="text-xs font-normal text-[var(--text-muted)] tabular-nums shrink-0">
                                 {e.symbol}
                               </span>
-                            </p>
+                            </div>
                             <p className="text-xs text-[var(--text-muted)] tabular-nums mt-0.5">
                               除息 {e.exDate}
                               {e.paymentDate ? ` · 發放 ${e.paymentDate}` : ''} · {e.shares.toLocaleString()}股 × $

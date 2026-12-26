@@ -141,6 +141,8 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                 onClick={() => setActiveDebtTab(t.tab)}
                 aria-label={`${t.label} ${t.value}`}
                 className={`text-left rounded-xl p-3 border transition-all cursor-pointer hover:border-[var(--border-strong)] ${
+                  i === 4 ? 'col-span-2 md:col-span-1' : ''
+                } ${
                   t.tone === 'red'
                     ? 'bg-[var(--gain-soft)] border-[var(--gain-border)]'
                     : t.tone === 'amber'
@@ -165,7 +167,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
             ))}
           </div>
 
-          <div className="flex bg-[var(--bg-elevated)] rounded-xl p-1 border border-[var(--border-subtle)] gap-1 overflow-x-auto no-scrollbar max-w-full mb-4 self-start">
+          <div className="flex flex-wrap bg-[var(--bg-elevated)] rounded-xl p-1 border border-[var(--border-subtle)] gap-1 mb-4">
             {(
               [
                 ['OVERVIEW', '還款總覽'],
@@ -179,7 +181,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                 key={k}
                 type="button"
                 onClick={() => setActiveDebtTab(k)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                   activeDebtTab === k
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm border border-[var(--border-subtle)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
@@ -196,32 +198,32 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                 {planning.allDebtPayments.map(debt => (
                   <div
                     key={debt.id}
-                    className="flex items-center justify-between bg-[var(--bg-elevated)] p-3.5 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors"
+                    className="flex items-center justify-between gap-2 bg-[var(--bg-elevated)] p-3.5 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div className="w-8 h-8 rounded-xl bg-[var(--gain-soft)] flex items-center justify-center shrink-0">
                         <CreditCard size={14} className="text-[var(--gain)]" />
                       </div>
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-2">
-                          <p className="font-semibold text-[var(--text-primary)] text-sm">{debt.name}</p>
+                      <div className="flex flex-col min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="font-semibold text-[var(--text-primary)] text-sm whitespace-nowrap">{debt.name}</p>
                           {debt.graceMonthsLeft !== null && (
-                            <div className="flex items-center gap-1 bg-[var(--warn-soft)] px-1.5 py-0.5 rounded-md border border-[var(--warn-border)]">
-                              <AlertTriangle size={10} className="text-[var(--warn)]" />
-                              <span className="text-[10px] font-semibold text-[var(--warn)]">
+                            <div className="flex items-center gap-1 bg-[var(--warn-soft)] px-1.5 py-0.5 rounded-md border border-[var(--warn-border)] shrink-0">
+                              <AlertTriangle size={10} className="text-[var(--warn)] shrink-0" />
+                              <span className="text-[10px] font-semibold text-[var(--warn)] whitespace-nowrap">
                                 寬限 {debt.graceMonthsLeft} 月
                               </span>
                             </div>
                           )}
                         </div>
-                        <p className="text-xs text-[var(--text-muted)] tabular-nums">
+                        <p className="text-xs text-[var(--text-muted)] tabular-nums whitespace-nowrap mt-0.5">
                           總額: ${debt.amount.toLocaleString()}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-end text-right">
-                      <div className="flex items-baseline gap-1">
+                    <div className="flex flex-col items-end text-right shrink-0">
+                      <div className="flex items-baseline gap-1 whitespace-nowrap">
                         <span className="font-bold text-[var(--gain)] text-base tabular-nums">
                           {debt.estimatedPayment > 0 ? `$${debt.estimatedPayment.toLocaleString()}` : '未設定'}
                         </span>
@@ -230,7 +232,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                         )}
                       </div>
                       {debt.graceMonthsLeft !== null && debt.postGracePayment > 0 && (
-                        <span className="text-[11px] text-[var(--warn)] tabular-nums">
+                        <span className="text-[11px] text-[var(--warn)] tabular-nums whitespace-nowrap">
                           寬限後 ${debt.postGracePayment.toLocaleString()}/月
                         </span>
                       )}

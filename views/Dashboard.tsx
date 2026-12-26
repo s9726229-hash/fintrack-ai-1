@@ -488,7 +488,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return { diff, pct };
   }, [historicalMonthlyIncomeData]);
 
-  const sparklineColor = netWorthTrend && netWorthTrend.diff < 0 ? '#34D399' : '#FB7185';
+  const sparklineColor = netWorthTrend && netWorthTrend.diff < 0 ? '#FB7185' : '#34D399';
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -529,7 +529,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 >
                   {alert.tone === 'red' ? <AlertTriangle size={13} /> : <Bell size={13} />}
                 </span>
-                <span className="text-[var(--text-primary)] truncate md:whitespace-normal">{alert.text}</span>
+                <span className="text-[var(--text-primary)] leading-snug">{alert.text}</span>
               </div>
               <button
                 type="button"
@@ -548,31 +548,31 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-2 gap-3 md:gap-5">
         <Card
           className={`relative overflow-hidden cursor-pointer hover:border-[var(--border-strong)] transition-all p-4 md:p-6 ${
-            netWorth < 0 ? 'border-[var(--loss-border)]' : ''
+            netWorth < 0 ? 'border-[var(--gain-border)]' : ''
           }`}
           onClick={() => onChangeView('ASSETS')}
         >
           <div
             className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full opacity-20 blur-3xl"
-            style={{ background: netWorth < 0 ? 'var(--loss)' : 'var(--accent)' }}
+            style={{ background: netWorth < 0 ? 'var(--gain)' : 'var(--accent)' }}
           />
           <div className="relative">
-            <div className="text-xs font-medium mb-2 flex items-center justify-between gap-2 text-[var(--text-secondary)]">
-              <span className="flex items-center gap-1.5 truncate">
+            <div className="text-xs font-medium mb-2 flex items-center justify-between flex-wrap gap-1.5 text-[var(--text-secondary)]">
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 {netWorth < 0 ? (
-                  <AlertTriangle size={14} className="text-[var(--loss)] shrink-0" />
+                  <AlertTriangle size={14} className="text-[var(--gain)] shrink-0" />
                 ) : (
                   <TrendingUp size={14} className="text-[var(--accent-text)] shrink-0" />
                 )}
-                <span className="truncate">淨資產趨勢</span>
+                <span>淨資產趨勢</span>
               </span>
               {netWorthTrend && (
                 <span
                   className={`text-[11px] tabular-nums font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                     netWorthTrend.diff > 0
-                      ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
-                      : netWorthTrend.diff < 0
                       ? 'bg-[var(--loss-soft)] text-[var(--loss)]'
+                      : netWorthTrend.diff < 0
+                      ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                   }`}
                 >
@@ -584,7 +584,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             <div
               className={`text-xl md:text-[34px] md:leading-tight font-bold tracking-[-0.03em] tabular-nums mb-1 ${
-                netWorth < 0 ? 'text-[var(--loss)]' : 'text-[var(--text-primary)]'
+                netWorth < 0 ? 'text-[var(--gain)]' : 'text-[var(--text-primary)]'
               }`}
             >
               {formatMoney(netWorth)}
@@ -644,10 +644,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <>
               <div
                 className={`text-xl md:text-[34px] md:leading-tight font-bold tracking-[-0.03em] tabular-nums mb-1 md:mb-4 ${
-                  monthlyCashFlow.netFlow >= 0 ? 'text-[var(--gain)]' : 'text-[var(--loss)]'
+                  monthlyCashFlow.netFlow >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'
                 }`}
               >
-                {monthlyCashFlow.netFlow >= 0 ? '+' : '−'}
+                {monthlyCashFlow.netFlow >= 0 ? '+' : '-'}
                 {formatMoney(Math.abs(monthlyCashFlow.netFlow))}
               </div>
 
@@ -656,7 +656,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <span className="text-xs text-[var(--text-muted)] w-8 shrink-0">收入</span>
                   <div className="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[var(--gain)] rounded-full transition-all"
+                      className="h-full bg-[var(--loss)] rounded-full transition-all"
                       style={{
                         width: `${Math.min(
                           100,
@@ -673,7 +673,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <span className="text-xs text-[var(--text-muted)] w-8 shrink-0">支出</span>
                   <div className="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[var(--loss)] rounded-full transition-all"
+                      className="h-full bg-[var(--gain)] rounded-full transition-all"
                       style={{
                         width: `${Math.min(
                           100,
@@ -694,10 +694,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <span
                     className={`tabular-nums font-semibold ${
                       monthlyCashFlow.savingsRate >= 20
-                        ? 'text-[var(--gain)]'
+                        ? 'text-[var(--loss)]'
                         : monthlyCashFlow.savingsRate >= 0
                         ? 'text-[var(--warn)]'
-                        : 'text-[var(--loss)]'
+                        : 'text-[var(--gain)]'
                     }`}
                   >
                     {monthlyCashFlow.savingsRate.toFixed(1)}%
@@ -885,9 +885,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <span
                 className={`text-xs tabular-nums font-semibold flex items-center gap-1 mr-auto px-2.5 py-1 rounded-full ${
                   monthlyIncomeTrend.diff > 0
-                    ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
-                    : monthlyIncomeTrend.diff < 0
                     ? 'bg-[var(--loss-soft)] text-[var(--loss)]'
+                    : monthlyIncomeTrend.diff < 0
+                    ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                 }`}
               >
@@ -898,7 +898,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   ` (${monthlyIncomeTrend.diff >= 0 ? '+' : '-'}${Math.abs(monthlyIncomeTrend.pct).toFixed(1)}%)`}
               </span>
             )}
-            <div className="flex bg-[var(--bg-elevated)] rounded-xl p-1 border border-[var(--border-subtle)] gap-1 overflow-x-auto no-scrollbar max-w-full">
+            <div className="flex flex-wrap bg-[var(--bg-elevated)] rounded-xl p-1 border border-[var(--border-subtle)] gap-1 w-full md:w-auto">
               {(
                 [
                   ['TREND', '資產趨勢'],
@@ -912,7 +912,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   key={tabKey}
                   type="button"
                   onClick={() => setActiveMainChart(tabKey)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                     activeMainChart === tabKey
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm border border-[var(--border-subtle)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
@@ -1024,7 +1024,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     }}
                     labelStyle={{ color: 'var(--text-secondary)', fontSize: '11px', marginBottom: '4px' }}
                     itemStyle={{ color: 'var(--text-primary)', fontSize: '12px' }}
-                    formatter={(value: number, name: string) => [`$${value.toLocaleString()}`, name]}
+                    formatter={(value: number, name: string) => [formatMoney(value), name]}
                   />
                   <Area
                     yAxisId="left"
@@ -1088,27 +1088,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             </p>
                             <div className="flex justify-between gap-4 mb-1">
                               <span className="text-[var(--text-secondary)]">一般收入</span>
-                              <span className="text-[var(--gain)]">+${data.income.toLocaleString()}</span>
+                              <span className="text-[var(--loss)]">+${data.income.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between gap-4 mb-1">
                               <span className="text-[var(--text-secondary)]">股票收益</span>
-                              <span className={data.stockIncome >= 0 ? 'text-[var(--gain)]' : 'text-[var(--loss)]'}>
+                              <span className={data.stockIncome >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}>
                                 {data.stockIncome >= 0 ? '+' : '-'}${Math.abs(data.stockIncome).toLocaleString()}
                               </span>
                             </div>
                             <div className="flex justify-between gap-4 mb-1">
                               <span className="text-[var(--text-secondary)]">一般支出</span>
-                              <span className="text-[var(--loss)]">-${data.expense.toLocaleString()}</span>
+                              <span className="text-[var(--gain)]">-${data.expense.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between gap-4 mb-2">
                               <span className="text-[var(--text-secondary)]">未入帳貸款預估</span>
-                              <span className="text-[var(--loss)]">
+                              <span className="text-[var(--gain)]">
                                 {data.debtPayments > 0 ? `-$${data.debtPayments.toLocaleString()}` : '$0'}
                               </span>
                             </div>
                             <div className="flex justify-between gap-4 pt-2 border-t border-[var(--border-subtle)] font-bold">
                               <span className="text-[var(--text-primary)]">當月淨收益</span>
-                              <span className={isPositive ? 'text-[var(--gain)]' : 'text-[var(--loss)]'}>
+                              <span className={isPositive ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}>
                                 {isPositive ? '+' : '-'}${Math.abs(data.netIncome).toLocaleString()}
                               </span>
                             </div>
@@ -1121,7 +1121,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <ReferenceLine y={0} stroke="var(--border-strong)" strokeWidth={1.5} />
                   <Bar dataKey="netIncome" radius={[6, 6, 6, 6]} maxBarSize={52}>
                     {historicalMonthlyIncomeData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.netIncome >= 0 ? '#FB7185' : '#34D399'} />
+                      <Cell key={`cell-${index}`} fill={entry.netIncome >= 0 ? '#34D399' : '#FB7185'} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -1159,27 +1159,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             </p>
                             <div className="flex justify-between gap-4 mb-1">
                               <span className="text-[var(--text-secondary)]">一般收入</span>
-                              <span className="text-[var(--gain)]">+${data.income.toLocaleString()}</span>
+                              <span className="text-[var(--loss)]">+${data.income.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between gap-4 mb-1">
                               <span className="text-[var(--text-secondary)]">股票收益</span>
-                              <span className={data.stockIncome >= 0 ? 'text-[var(--gain)]' : 'text-[var(--loss)]'}>
+                              <span className={data.stockIncome >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}>
                                 {data.stockIncome >= 0 ? '+' : '-'}${Math.abs(data.stockIncome).toLocaleString()}
                               </span>
                             </div>
                             <div className="flex justify-between gap-4 mb-1">
                               <span className="text-[var(--text-secondary)]">一般支出</span>
-                              <span className="text-[var(--loss)]">-${data.expense.toLocaleString()}</span>
+                              <span className="text-[var(--gain)]">-${data.expense.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between gap-4 mb-2">
                               <span className="text-[var(--text-secondary)]">未入帳貸款預估</span>
-                              <span className="text-[var(--loss)]">
+                              <span className="text-[var(--gain)]">
                                 {data.debtPayments > 0 ? `-$${data.debtPayments.toLocaleString()}` : '$0'}
                               </span>
                             </div>
                             <div className="flex justify-between gap-4 pt-2 border-t border-[var(--border-subtle)] font-bold">
                               <span className="text-[var(--text-primary)]">年度淨收益</span>
-                              <span className={isPositive ? 'text-[var(--gain)]' : 'text-[var(--loss)]'}>
+                              <span className={isPositive ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}>
                                 {isPositive ? '+' : '-'}${Math.abs(data.netIncome).toLocaleString()}
                               </span>
                             </div>
@@ -1192,7 +1192,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <ReferenceLine y={0} stroke="var(--border-strong)" strokeWidth={1.5} />
                   <Bar dataKey="netIncome" radius={[6, 6, 6, 6]} maxBarSize={52}>
                     {historicalAnnualIncomeData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.netIncome >= 0 ? '#FB7185' : '#34D399'} />
+                      <Cell key={`cell-${index}`} fill={entry.netIncome >= 0 ? '#34D399' : '#FB7185'} />
                     ))}
                   </Bar>
                 </BarChart>

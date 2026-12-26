@@ -56,39 +56,51 @@ export const AssetList: React.FC<AssetListProps> = ({
   const subtotalAssets = filteredAssets.filter(a => a.type !== AssetType.DEBT).reduce((sum, a) => sum + a.amount, 0);
   const subtotalDebt = filteredAssets.filter(a => a.type === AssetType.DEBT).reduce((sum, a) => sum + a.amount, 0);
   const subtotalNet = subtotalAssets - subtotalDebt;
+  const showAssetsCard = subtotalAssets > 0;
+  const showDebtCard = subtotalDebt > 0;
+  const showNetCard = filterType === 'ALL' && showAssetsCard && showDebtCard;
+  const visibleSummaryCount = [showAssetsCard, showDebtCard, showNetCard].filter(Boolean).length;
 
   return (
     <div className="bg-white border border-[#EDE4D6] rounded-2xl overflow-hidden max-h-[calc(100vh-230px)] min-h-[360px] flex flex-col">
-         {filteredAssets.length > 0 && (
-             <div className="grid grid-cols-3 gap-2 p-3 border-b border-[#EDE4D6] bg-[#FBF7F0] shrink-0">
-                 {subtotalAssets > 0 ? (
+         {filteredAssets.length > 0 && visibleSummaryCount > 0 && (
+             <div
+               className={`grid gap-2 p-3 border-b border-[#EDE4D6] bg-[#FBF7F0] shrink-0 ${
+                 visibleSummaryCount === 1
+                   ? 'grid-cols-1'
+                   : visibleSummaryCount === 2
+                   ? 'grid-cols-2'
+                   : 'grid-cols-2 sm:grid-cols-3'
+               }`}
+             >
+                 {showAssetsCard && (
                      <div className="bg-white rounded-lg p-2.5 min-w-0">
                          <div className="text-[#A69B87] text-[10px] font-bold uppercase truncate">資產小計</div>
-                         <div className="text-[15px] font-bold text-[#3D3428] tabular-nums whitespace-nowrap">{formatMoney(subtotalAssets)}</div>
+                         <div className="text-sm sm:text-[15px] font-bold text-[#3D3428] tabular-nums whitespace-nowrap">{formatMoney(subtotalAssets)}</div>
                      </div>
-                 ) : <div />}
-                 {subtotalDebt > 0 ? (
+                 )}
+                 {showDebtCard && (
                      <div className="bg-white rounded-lg p-2.5 min-w-0">
                          <div className="text-[#A69B87] text-[10px] font-bold uppercase truncate">負債小計</div>
-                         <div className="text-[15px] font-bold text-[#B45B45] tabular-nums whitespace-nowrap">{formatMoney(-subtotalDebt)}</div>
+                         <div className="text-sm sm:text-[15px] font-bold text-[#B45B45] tabular-nums whitespace-nowrap">{formatMoney(-subtotalDebt)}</div>
                      </div>
-                 ) : <div />}
-                 {filterType === 'ALL' && subtotalDebt > 0 && subtotalAssets > 0 ? (
-                     <div className="bg-white rounded-lg p-2.5 min-w-0">
+                 )}
+                 {showNetCard && (
+                     <div className="bg-white rounded-lg p-2.5 min-w-0 col-span-2 sm:col-span-1">
                          <div className="text-[#A69B87] text-[10px] font-bold uppercase truncate">淨值小計</div>
-                         <div className={`text-[15px] font-bold tabular-nums whitespace-nowrap ${subtotalNet < 0 ? 'text-[#B45B45]' : 'text-[#3D3428]'}`}>
+                         <div className={`text-sm sm:text-[15px] font-bold tabular-nums whitespace-nowrap ${subtotalNet < 0 ? 'text-[#B45B45]' : 'text-[#3D3428]'}`}>
                              {formatMoney(subtotalNet)}
                          </div>
                      </div>
-                 ) : <div />}
+                 )}
              </div>
          )}
 
          <div className="overflow-y-auto flex-1">
-            {/* 統一標記：不分桌面/手機 */}
-            <div className="sticky top-0 z-10 flex items-center gap-2 bg-[#FBF7F0]/95 backdrop-blur-sm px-3 py-2 border-b border-[#EDE4D6] text-xs text-[#A69B87] uppercase tracking-wider font-medium">
+            {/* Desktop column header (mobile uses stacked 2-row cards so full names never truncate to 1 char) */}
+            <div className="hidden sm:flex sticky top-0 z-10 items-center gap-2 bg-[#FBF7F0]/95 backdrop-blur-sm px-3 py-2 border-b border-[#EDE4D6] text-xs text-[#A69B87] uppercase tracking-wider font-medium">
                 <div className="flex-1 pl-10">資產名稱</div>
-                <div className="w-32 sm:w-40 flex-shrink-0 text-right pr-2">金額</div>
+                <div className="w-36 sm:w-40 flex-shrink-0 text-right pr-2">金額</div>
                 <div className="w-20 flex-shrink-0 text-center">操作</div>
             </div>
             <div className="divide-y divide-[#F3ECDF]">
@@ -99,36 +111,36 @@ export const AssetList: React.FC<AssetListProps> = ({
                     const TypeIcon = ASSET_TYPE_ICONS[asset.type] || MoreHorizontal;
                     const hasProgress = asset.type === AssetType.DEBT && !!asset.originalAmount && asset.originalAmount > 0;
                     return (
-                        <div key={asset.id} className="flex items-center gap-2 p-3 hover:bg-[#FBF7F0] transition-colors group">
-                            <div
-                              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
-                              style={{ backgroundColor: warmColor.bg, color: warmColor.text, borderColor: warmColor.border || 'var(--border-subtle)' }}
-                            >
-                                <TypeIcon size={16}/>
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5 truncate">
-                                    <span className="font-bold text-[#3D3428] text-sm truncate">{asset.name}</span>
-                                    {isStale && asset.type !== AssetType.DEBT && <AlertCircle size={12} className="text-amber-500 shrink-0" />}
+                        <div key={asset.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 p-3 hover:bg-[#FBF7F0] transition-colors group">
+                            <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1 basis-[calc(100%-8rem)] sm:basis-auto">
+                                <div
+                                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border mt-0.5 sm:mt-0"
+                                  style={{ backgroundColor: warmColor.bg, color: warmColor.text, borderColor: warmColor.border || 'var(--border-subtle)' }}
+                                >
+                                    <TypeIcon size={16}/>
                                 </div>
-                                <div className="text-[11px] text-[#A69B87] truncate tabular-nums">
-                                    {ASSET_TYPE_LABELS[asset.type]} · {formatDate(asset.lastUpdated)}
-                                    {asset.currency !== Currency.TWD && ` · ${asset.currency} ${asset.originalAmount?.toLocaleString()}`}
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="font-bold text-[#3D3428] text-sm truncate">{asset.name}</span>
+                                        {isStale && asset.type !== AssetType.DEBT && <AlertCircle size={12} className="text-amber-500 shrink-0" />}
+                                    </div>
+                                    <div className="text-[11px] text-[#A69B87] truncate tabular-nums mt-0.5">
+                                        {ASSET_TYPE_LABELS[asset.type]} · {formatDate(asset.lastUpdated)}
+                                        {asset.currency !== Currency.TWD && ` · ${asset.currency} ${asset.originalAmount?.toLocaleString()}`}
+                                    </div>
+                                    {hasProgress && <DebtProgressBar asset={asset} className="mt-1" />}
                                 </div>
-                                {hasProgress && <DebtProgressBar asset={asset} className="mt-1" />}
                             </div>
-                            <div className="w-32 sm:w-40 flex-shrink-0 text-right">
+                            <div className="shrink-0 sm:w-36 md:w-40 text-right">
                                 <AssetAmountCell asset={asset} />
                             </div>
-                            <div className="w-20 flex-shrink-0">
-                                <div className="flex items-center justify-center gap-2">
-                                    <button onClick={() => onEdit(asset)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#C4523A] transition-all" title="編輯" aria-label={`編輯 ${asset.name}`}>
-                                        <Edit2 size={15}/>
-                                    </button>
-                                    <button onClick={() => onDelete(asset.id)} className="p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all" title="刪除" aria-label={`刪除 ${asset.name}`}>
-                                        <Trash2 size={15}/>
-                                    </button>
-                                </div>
+                            <div className="w-full sm:w-20 shrink-0 flex items-center justify-end sm:justify-center gap-2 pt-1 sm:pt-0 border-t border-[#F3ECDF]/60 sm:border-t-0">
+                                <button onClick={() => onEdit(asset)} className="p-1.5 sm:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#C4523A] transition-all" title="編輯" aria-label={`編輯 ${asset.name}`}>
+                                    <Edit2 size={15}/>
+                                </button>
+                                <button onClick={() => onDelete(asset.id)} className="p-1.5 sm:p-2 rounded-lg text-[#A69B87] hover:bg-[#F6E4DE] hover:text-[#B45B45] transition-all" title="刪除" aria-label={`刪除 ${asset.name}`}>
+                                    <Trash2 size={15}/>
+                                </button>
                             </div>
                         </div>
                     );
@@ -154,7 +166,7 @@ const DebtProgressBar: React.FC<{ asset: Asset; className?: string }> = ({ asset
   const percent = debtPaidPercent(asset);
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
-      <div className="w-11 bg-[#F3ECDF] rounded-full h-1.5 overflow-hidden shrink-0">
+      <div className="w-20 sm:w-16 bg-[#F3ECDF] rounded-full h-1.5 overflow-hidden shrink-0">
         <div className="bg-[#B45B45] h-1.5 rounded-full" style={{ width: `${percent}%` }}></div>
       </div>
       <span className="text-[11px] text-[#A69B87] font-medium whitespace-nowrap">已還 {percent.toFixed(1)}%</span>

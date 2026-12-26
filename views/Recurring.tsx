@@ -151,11 +151,11 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 md:p-5 flex items-center justify-between shadow-[var(--shadow-card)]">
              <div className="min-w-0">
                 <p className="text-[var(--text-secondary)] text-xs font-medium mb-1 truncate">每月固定總收入</p>
-                <h3 className="text-lg md:text-3xl font-bold text-[var(--gain)] tabular-nums tracking-tight whitespace-nowrap">
+                <h3 className="text-lg md:text-3xl font-bold text-[var(--loss)] tabular-nums tracking-tight whitespace-nowrap">
                    ${stats.income.toLocaleString()}
                 </h3>
              </div>
-             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[var(--gain-soft)] items-center justify-center text-[var(--gain)] border border-[var(--gain-border)] shrink-0">
+             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[var(--loss-soft)] items-center justify-center text-[var(--loss)] border border-[var(--loss-border)] shrink-0">
                 <ArrowUpRight size={18} />
              </div>
           </div>
@@ -163,11 +163,11 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 md:p-5 flex items-center justify-between shadow-[var(--shadow-card)]">
              <div className="min-w-0">
                 <p className="text-[var(--text-secondary)] text-xs font-medium mb-1 truncate">每月固定總支出</p>
-                <h3 className="text-lg md:text-3xl font-bold text-[var(--loss)] tabular-nums tracking-tight whitespace-nowrap">
+                <h3 className="text-lg md:text-3xl font-bold text-[var(--gain)] tabular-nums tracking-tight whitespace-nowrap">
                    ${stats.expense.toLocaleString()}
                 </h3>
              </div>
-             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[var(--loss-soft)] items-center justify-center text-[var(--loss)] border border-[var(--loss-border)] shrink-0">
+             <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[var(--gain-soft)] items-center justify-center text-[var(--gain)] border border-[var(--gain-border)] shrink-0">
                 <ArrowDownLeft size={18} />
              </div>
           </div>
@@ -184,13 +184,13 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
              <div className="flex gap-6 text-sm">
                 <div>
                    <span className="text-[#A69B87] block text-xs">預估每月結餘</span>
-                   <span className={`text-lg font-bold tabular-nums ${stats.balance >= 0 ? 'text-[#C4523A]' : 'text-[#6B9080]'}`}>
+                   <span className={`text-lg font-bold tabular-nums ${stats.balance >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}`}>
                       {formatMoney(stats.balance)}
                    </span>
                 </div>
                 <div>
                    <span className="text-[#A69B87] block text-xs">儲蓄率</span>
-                   <span className={`text-lg font-bold tabular-nums ${stats.savingsRate > 20 ? 'text-[#6B9080]' : 'text-amber-600'}`}>
+                   <span className={`text-lg font-bold tabular-nums ${stats.savingsRate > 20 ? 'text-[var(--loss)]' : stats.savingsRate >= 0 ? 'text-[var(--warn)]' : 'text-[var(--gain)]'}`}>
                       {stats.savingsRate.toFixed(1)}%
                    </span>
                 </div>
@@ -202,7 +202,7 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
           <div className="absolute left-0 bottom-0 right-0 h-1 bg-gradient-to-r from-[#6B9080] via-[#C4523A] to-[#C4523A] opacity-50"></div>
        </div>
 
-       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
+       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
           {items.map(item => {
              const executed = isExecuted(item.id);
              const isYearlyDue = item.frequency === 'YEARLY' && item.monthOfYear === currentMonth;
@@ -238,22 +238,27 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                         </button>
                      </div>
 
-                     <h3 className="text-sm md:text-xl font-bold text-[#3D3428] mb-0.5 md:mb-1 truncate" title={item.name}>{item.name}</h3>
+                     <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-base md:text-xl font-bold text-[#3D3428] truncate" title={item.name}>{item.name}</h3>
+                        <div className={`text-lg md:text-2xl font-bold tabular-nums whitespace-nowrap shrink-0 sm:hidden ${item.type === 'INCOME' ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}`}>
+                           {item.type === 'INCOME' ? '+' : '-'}${item.amount.toLocaleString()}
+                        </div>
+                     </div>
 
-                     <div className="hidden md:flex items-center gap-2 text-[#A69B87] text-xs mb-4">
+                     <div className="flex items-center gap-1.5 text-[#A69B87] text-xs mt-1 sm:mb-3">
                         <Calendar size={12}/> {dateLabel}
                      </div>
 
-                     <div className={`text-base md:text-2xl font-bold tabular-nums truncate ${item.type === 'INCOME' ? 'text-[#C4523A]' : 'text-[#6B9080]'}`}>
-                        ${item.amount.toLocaleString()}
+                     <div className={`hidden sm:block text-xl md:text-2xl font-bold tabular-nums truncate ${item.type === 'INCOME' ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}`}>
+                        {item.type === 'INCOME' ? '+' : '-'}${item.amount.toLocaleString()}
                      </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 px-3 pb-3 text-xs">
-                    <button className="p-2 rounded border border-[#EDE4D6]" aria-label={`編輯 ${item.name}`} onClick={() => { setFormData({ ...item }); setIsModalOpen(true); }}>編輯</button>
+                  <div className="flex items-center gap-2 px-3 pb-3 text-xs">
+                    <button className="px-3 py-1.5 rounded-lg border border-[#EDE4D6] whitespace-nowrap" aria-label={`編輯 ${item.name}`} onClick={() => { setFormData({ ...item }); setIsModalOpen(true); }}>編輯</button>
                     {item.status !== 'ENDED' && <>
-                      <button className="p-2 rounded border border-[#EDE4D6]" aria-label={`${isRecurringActive(item) ? '暫停' : '恢復'} ${item.name}`} onClick={() => onUpdate({ ...item, status: isRecurringActive(item) ? 'PAUSED' : 'ACTIVE' })}>{isRecurringActive(item) ? '暫停' : '恢復'}</button>
-                      <button className="p-2 rounded border border-[#EDE4D6]" aria-label={`結束 ${item.name}`} onClick={() => onUpdate({ ...item, status: 'ENDED' })}>結束</button>
+                      <button className="px-3 py-1.5 rounded-lg border border-[#EDE4D6] whitespace-nowrap" aria-label={`${isRecurringActive(item) ? '暫停' : '恢復'} ${item.name}`} onClick={() => onUpdate({ ...item, status: isRecurringActive(item) ? 'PAUSED' : 'ACTIVE' })}>{isRecurringActive(item) ? '暫停' : '恢復'}</button>
+                      <button className="px-3 py-1.5 rounded-lg border border-[#EDE4D6] whitespace-nowrap" aria-label={`結束 ${item.name}`} onClick={() => onUpdate({ ...item, status: 'ENDED' })}>結束</button>
                     </>}
                   </div>
                   {/* Status Bar */}

@@ -451,7 +451,7 @@ export default function App() {
         />
       )}
       {deleteUndo.label && writersEnabled && (
-        <div role="status" className="fixed bottom-40 md:bottom-24 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[60] max-w-[95vw]">
+        <div role="status" className="fixed bottom-40 md:bottom-24 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-40 max-w-[95vw]">
           <span className="text-sm">已刪除「{deleteUndo.label}」</span>
           <button className="text-[var(--accent-text)] whitespace-nowrap font-semibold text-sm hover:underline" onClick={() => {
             try { deleteUndo.undo(); } catch { setToast({ message: '復原儲存失敗，請稍後重試。', count: 0 }); }
@@ -460,7 +460,7 @@ export default function App() {
         </div>
       )}
       {toast && (
-        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[60] animate-fade-in">
+        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-40 max-w-[92vw] animate-fade-in">
            <div className="bg-[var(--loss-soft)] text-[var(--loss)] p-1 rounded-full">
               <CheckCircle2 size={18} />
            </div>

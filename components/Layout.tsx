@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ViewState } from '../types';
 import { Theme } from '../hooks/useTheme';
 import { Sidebar } from './layout/Sidebar';
@@ -22,6 +22,15 @@ export const Layout: React.FC<LayoutProps> = ({
   theme,
   onToggleTheme,
 }) => {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [currentView]);
+
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col md:flex-row font-sans selection:bg-[var(--accent-soft)] selection:text-[var(--accent-text)]">
       {/* Desktop Sidebar */}
@@ -39,7 +48,7 @@ export const Layout: React.FC<LayoutProps> = ({
         <MobileHeader onChangeView={onChangeView} theme={theme} onToggleTheme={onToggleTheme} />
 
         {/* Scrollable Content with modern max-width rhythm */}
-        <div className="flex-1 overflow-y-auto px-4 pt-4 pb-24 md:px-8 md:py-7">
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 pt-4 pb-24 md:px-8 md:py-7">
           <div className="max-w-6xl mx-auto w-full">
             {children}
           </div>
