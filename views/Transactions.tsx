@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Transaction } from '../types';
 import {
-  ScrollText, Plus, UploadCloud, FileCheck2, Loader2, AlertTriangle, Pencil, Receipt
+  Plus, UploadCloud, FileCheck2, Loader2, AlertTriangle, Pencil, Receipt, SlidersHorizontal
 } from 'lucide-react';
 import { Button, Modal, Input, Select } from '../components/ui';
 import { EXPENSE_CATEGORIES } from '../constants';
@@ -62,6 +62,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
   // UI State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [showFilters, setShowFilters] = useState(Boolean(initialFilter));
   
   // Invoice Import State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -320,7 +321,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
           <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             收支記帳
           </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">記錄每日開銷、收入與發票管理</p>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">{dateRangeLabel}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {invosLocalAvailable && (
@@ -328,10 +329,12 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
               variant="secondary"
               onClick={handleOpenInvosSync}
               disabled={isInvosSyncing}
+              aria-label="發票存摺同步"
               title="從發票存摺 MCP 直接同步雲端發票（本機／NAS 代理）"
+              className="min-w-[44px] min-h-[44px] px-3"
             >
               {isInvosSyncing ? <Loader2 size={15} className="animate-spin" /> : <Receipt size={15} />}
-              <span className="hidden md:inline">發票存摺同步</span>
+              <span className="hidden md:inline">發票同步</span>
             </Button>
           )}
           <input
@@ -345,42 +348,61 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
             variant="secondary"
             onClick={() => fileInputRef.current?.click()}
             disabled={isParsing}
+            aria-label="匯入發票 CSV"
+            className="min-w-[44px] min-h-[44px] px-3"
           >
             {isParsing ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
-            <span className="hidden md:inline">{isParsing ? '解析中...' : '匯入發票 CSV'}</span>
+            <span className="hidden md:inline">{isParsing ? '解析中...' : '匯入 CSV'}</span>
           </Button>
-          <Button onClick={() => setIsAddModalOpen(true)} className="px-3.5 md:px-4">
-            <Plus size={16} />
-            <span className="hidden md:inline">新增紀錄</span>
+          <Button
+            variant={showFilters || filter || timeRange !== 'MONTH' ? 'primary' : 'secondary'}
+            onClick={() => setShowFilters(prev => !prev)}
+            aria-label="搜尋與篩選"
+            className="min-w-[44px] min-h-[44px] px-3"
+          >
+            <SlidersHorizontal size={15} />
+            <span className="hidden sm:inline">篩選</span>
           </Button>
         </div>
       </div>
 
-      <TimeRangeTabs
-        timeRange={timeRange} setTimeRange={setTimeRange}
-        customStart={customStart} setCustomStart={setCustomStart}
-        customEnd={customEnd} setCustomEnd={setCustomEnd}
-      />
-
-      {/* Stats & Filters */}
-      <div>
-          <TransactionStats
-            income={rangeStats.income}
-            expense={rangeStats.expense}
-            balance={rangeStats.balance}
+      {showFilters && (
+        <div className="space-y-3 pb-2 animate-fade-in">
+          <TimeRangeTabs
+            timeRange={timeRange} setTimeRange={setTimeRange}
+            customStart={customStart} setCustomStart={setCustomStart}
+            customEnd={customEnd} setCustomEnd={setCustomEnd}
           />
-
           <TransactionFilters
             filter={filter} setFilter={setFilter}
             dateRangeLabel={dateRangeLabel}
           />
-      </div>
+        </div>
+      )}
+
+      <TransactionStats
+        income={rangeStats.income}
+        expense={rangeStats.expense}
+        balance={rangeStats.balance}
+        transactions={filteredTransactions}
+      />
 
       <TransactionList
         transactions={filteredTransactions} 
         onDelete={onDelete} 
         onEdit={handleStartEdit}
       />
+
+      {/* 底部置中膠囊按鈕「＋ 記一筆」 */}
+      <button
+        type="button"
+        onClick={() => setIsAddModalOpen(true)}
+        aria-label="記一筆"
+        className="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-30 h-12 px-6 rounded-full bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] font-semibold text-sm shadow-xl flex items-center gap-2 active:scale-95 transition-all"
+      >
+        <Plus size={17} />
+        <span>記一筆</span>
+      </button>
 
       <AddTransactionModal 
         isOpen={isAddModalOpen || !!editingTransaction} 

@@ -488,63 +488,34 @@ export const Investments: React.FC<InvestmentsProps> = ({
       {/* TAB 1: INVENTORY */}
       {activeTab === 'INVENTORY' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-3 gap-2.5 md:gap-4">
-            <Card className="p-3.5 md:p-5">
-              <div className="text-[var(--text-secondary)] text-[11px] md:text-xs font-medium mb-1 truncate">
-                庫存總市值
+          {/* 極簡股票總市值 Hero（取代三張並排 KPI 卡片） */}
+          <section className="pt-1 pb-4 border-b border-[var(--border-subtle)]">
+            <div className="text-xs text-[var(--text-secondary)] mb-1">庫存總市值</div>
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <div className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--text-primary)] tabular-nums">
+                ${stats.totalMarketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-base md:text-2xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-                <span className="md:hidden">{formatMoneyCompact(stats.totalMarketValue)}</span>
-                <span className="hidden md:inline">
-                  ${stats.totalMarketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                </span>
-              </div>
-              {stats.totalCost > 0 && (
-                <div className="hidden md:block text-[11px] text-[var(--text-muted)] tabular-nums mt-1">
-                  總成本 ${stats.totalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                </div>
-              )}
-            </Card>
-
-            <Card className="p-3.5 md:p-5">
-              <div className="text-[var(--text-secondary)] text-[11px] md:text-xs font-medium mb-1 truncate">
-                未實現總損益
-              </div>
-              <div
-                className={`text-base md:text-2xl font-bold tracking-tight tabular-nums whitespace-nowrap ${
+              <span
+                className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
                   stats.totalPL > 0
                     ? 'text-[var(--gain)]'
                     : stats.totalPL < 0
                     ? 'text-[var(--loss)]'
-                    : 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)]'
                 }`}
               >
-                <span className="md:hidden">{formatMoneyCompact(stats.totalPL, { showPlus: true })}</span>
-                <span className="hidden md:inline">
-                  {stats.totalPL > 0 ? '+' : stats.totalPL < 0 ? '−' : ''}$
-                  {Math.abs(stats.totalPL).toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                </span>
+                {stats.totalPL > 0 ? '+' : stats.totalPL < 0 ? '−' : ''}$
+                {Math.abs(stats.totalPL).toLocaleString(undefined, { maximumFractionDigits: 0 })}{' '}
+                ({stats.totalPLPercent > 0 ? '+' : ''}
+                {stats.totalPLPercent.toFixed(1)}%)
+              </span>
+            </div>
+            {stats.totalCost > 0 && (
+              <div className="text-xs text-[var(--text-muted)] tabular-nums mt-1.5">
+                總成本 ${stats.totalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} · 共 {inventory.length} 檔持股
               </div>
-            </Card>
-
-            <Card className="p-3.5 md:p-5">
-              <div className="text-[var(--text-secondary)] text-[11px] md:text-xs font-medium mb-1 truncate">
-                總報酬率
-              </div>
-              <div
-                className={`text-base md:text-2xl font-bold tracking-tight tabular-nums whitespace-nowrap ${
-                  stats.totalPLPercent > 0
-                    ? 'text-[var(--gain)]'
-                    : stats.totalPLPercent < 0
-                    ? 'text-[var(--loss)]'
-                    : 'text-[var(--text-primary)]'
-                }`}
-              >
-                {stats.totalPLPercent > 0 ? '+' : ''}
-                {stats.totalPLPercent.toFixed(1)}%
-              </div>
-            </Card>
-          </div>
+            )}
+          </section>
 
           <Card className="p-0 overflow-hidden max-h-[70vh] flex flex-col">
             <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">

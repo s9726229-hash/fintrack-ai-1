@@ -49,9 +49,9 @@ export const Tabs = <T extends string = string>({
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`px-0.5 py-3 text-sm border-b-2 transition-all whitespace-nowrap shrink-0 ${
+            className={`px-0.5 py-3 text-sm border-b-2 transition-all whitespace-nowrap shrink-0 min-h-[44px] ${
               active === opt.value
-                ? 'text-[var(--text-primary)] border-[var(--accent)] font-semibold'
+                ? 'text-[var(--text-primary)] border-[var(--text-primary)] font-semibold'
                 : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] font-medium'
             }`}
           >
@@ -86,10 +86,10 @@ export const Button = ({
   [x: string]: any;
 }) => {
   const baseStyle =
-    'px-4 py-2 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed';
+    'px-4 py-2 min-h-[40px] rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed';
   const variants = {
     primary:
-      'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-[0_6px_18px_-8px_rgba(59,130,246,0.75)]',
+      'bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)]',
     secondary:
       'bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)]',
     danger:

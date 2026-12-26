@@ -13,6 +13,8 @@ import {
   Plus,
   ChevronRight,
   Bell,
+  PieChart as PieChartIcon,
+  Activity,
 } from 'lucide-react';
 import {
   BarChart,
@@ -547,246 +549,227 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       )}
 
-      {/* 2. Financial Pulse — 淨資產趨勢 + 本月現金流 Hero 雙卡 */}
-      <div className="grid grid-cols-2 gap-3 md:gap-5">
-        <Card
-          className={`relative overflow-hidden cursor-pointer hover:border-[var(--border-strong)] transition-all p-4 md:p-6 ${
-            netWorth < 0 ? 'border-[var(--gain-border)]' : ''
-          }`}
-          onClick={() => onChangeView('ASSETS')}
-        >
-          <div
-            className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full opacity-20 blur-3xl"
-            style={{ background: netWorth < 0 ? 'var(--gain)' : 'var(--accent)' }}
-          />
-          <div className="relative">
-            <div className="text-xs font-medium mb-2 flex items-center justify-between flex-wrap gap-1.5 text-[var(--text-secondary)]">
-              <span className="flex items-center gap-1.5 whitespace-nowrap">
-                {netWorth < 0 ? (
-                  <AlertTriangle size={14} className="text-[var(--gain)] shrink-0" />
-                ) : (
-                  <TrendingUp size={14} className="text-[var(--accent-text)] shrink-0" />
-                )}
-                <span>淨資產趨勢</span>
-              </span>
-              {netWorthTrend && (
-                <span
-                  className={`text-[11px] tabular-nums font-semibold px-2 py-0.5 rounded-full shrink-0 ${
-                    netWorthTrend.diff > 0
-                      ? 'bg-[var(--loss-soft)] text-[var(--loss)]'
-                      : netWorthTrend.diff < 0
-                      ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
-                      : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
-                  }`}
-                >
-                  {netWorthTrend.diff > 0 ? '▲' : netWorthTrend.diff < 0 ? '▼' : ''}
-                  {netWorthTrend.pct !== null && ` ${Math.abs(netWorthTrend.pct).toFixed(1)}%`}
-                </span>
-              )}
-            </div>
+      {/* 2. Hero 主角 — 淨資產與極簡趨勢線（無卡片堆疊與藍紫光暈） */}
+      <section className="pt-1 pb-2">
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] mb-1.5">
+          <span className="font-medium">淨資產</span>
+          <span className="text-[11px] text-[var(--text-muted)]">手動快照制</span>
+        </div>
 
-            <div
-              className={`text-xl md:text-[34px] md:leading-tight font-bold tracking-[-0.03em] tabular-nums mb-1 ${
-                netWorth < 0 ? 'text-[var(--gain)]' : 'text-[var(--text-primary)]'
-              }`}
-            >
+        <button
+          type="button"
+          onClick={() => onChangeView('ASSETS')}
+          className="text-left block w-full group"
+        >
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <div className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.03em] tabular-nums text-[var(--text-primary)]">
               {formatMoney(netWorth)}
             </div>
-
-            <p className="hidden md:block text-xs text-[var(--text-muted)] mb-3">
-              {netWorth < 0 ? '負債大於資產，建議檢視還款計畫' : '資產 − 負債 · 手動快照制'}
-              {netWorthTrend && ' · 近 30 天'}
-            </p>
-
-            {historyData.length >= 2 ? (
-              <div className="hidden md:block h-16 -mx-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={historyData.slice(-30)} margin={{ top: 6, right: 4, left: 4, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="pulseNetWorth" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor={sparklineColor} stopOpacity={0.32} />
-                        <stop offset="95%" stopColor={sparklineColor} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <Area
-                      type="monotone"
-                      dataKey="netWorth"
-                      stroke={sparklineColor}
-                      strokeWidth={2}
-                      fill="url(#pulseNetWorth)"
-                      isAnimationActive={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <p className="hidden md:flex text-xs text-[var(--text-muted)] h-16 items-center">
-                累積更多天數的資料後將顯示趨勢圖
-              </p>
-            )}
-          </div>
-        </Card>
-
-        <Card
-          className="relative overflow-hidden cursor-pointer hover:border-[var(--border-strong)] transition-all p-4 md:p-6"
-          onClick={() => onChangeView('TRANSACTIONS')}
-        >
-          <div className="text-xs font-medium mb-2 flex items-center justify-between gap-2 text-[var(--text-secondary)]">
-            <span className="flex items-center gap-1.5 truncate">
-              <Wallet size={14} className="text-[var(--accent-text)] shrink-0" />
-              <span className="truncate">本月現金流</span>
-            </span>
-            {monthlyCashFlow.hasData && (
-              <span className="hidden md:inline text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
-                {currentMonth + 1} 月 · {monthlyCashFlow.netFlow >= 0 ? '淨流入' : '淨流出'}
-              </span>
-            )}
-          </div>
-
-          {monthlyCashFlow.hasData ? (
-            <>
-              <div
-                className={`text-xl md:text-[34px] md:leading-tight font-bold tracking-[-0.03em] tabular-nums mb-1 md:mb-4 ${
-                  monthlyCashFlow.netFlow >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'
+            {netWorthTrend && (
+              <span
+                className={`text-xs sm:text-sm tabular-nums font-medium ${
+                  netWorthTrend.diff > 0
+                    ? 'text-[var(--gain)]'
+                    : netWorthTrend.diff < 0
+                    ? 'text-[var(--loss)]'
+                    : 'text-[var(--text-muted)]'
                 }`}
               >
-                {monthlyCashFlow.netFlow >= 0 ? '+' : '-'}
-                {formatMoney(Math.abs(monthlyCashFlow.netFlow))}
-              </div>
-
-              <div className="hidden md:block space-y-2.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xs text-[var(--text-muted)] w-8 shrink-0">收入</span>
-                  <div className="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--loss)] rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          (monthlyCashFlow.income / Math.max(monthlyCashFlow.income, monthlyCashFlow.expense, 1)) * 100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="text-xs tabular-nums font-medium text-[var(--text-primary)] w-24 text-right shrink-0">
-                    {formatMoney(monthlyCashFlow.income)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xs text-[var(--text-muted)] w-8 shrink-0">支出</span>
-                  <div className="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--gain)] rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          (monthlyCashFlow.expense / Math.max(monthlyCashFlow.income, monthlyCashFlow.expense, 1)) * 100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="text-xs tabular-nums font-medium text-[var(--text-primary)] w-24 text-right shrink-0">
-                    {formatMoney(monthlyCashFlow.expense)}
-                  </span>
-                </div>
-              </div>
-
-              {monthlyCashFlow.savingsRate !== null && (
-                <div className="hidden md:flex items-center justify-between text-xs text-[var(--text-muted)] mt-3.5 pt-3 border-t border-[var(--border-subtle)]">
-                  <span>本月儲蓄率</span>
-                  <span
-                    className={`tabular-nums font-semibold ${
-                      monthlyCashFlow.savingsRate >= 20
-                        ? 'text-[var(--loss)]'
-                        : monthlyCashFlow.savingsRate >= 0
-                        ? 'text-[var(--warn)]'
-                        : 'text-[var(--gain)]'
-                    }`}
-                  >
-                    {monthlyCashFlow.savingsRate.toFixed(1)}%
-                  </span>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="text-xs text-[var(--text-muted)] py-2 md:py-8">本月尚無記帳資料</p>
-          )}
-        </Card>
-      </div>
-
-      {/* 3. Key Metrics Strip（總資產 / 總負債含每月應繳摘要） */}
-      <div className="grid grid-cols-2 gap-3 md:gap-5">
-        <button
-          type="button"
-          onClick={() => onChangeView('ASSETS')}
-          className="text-left bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-2xl px-4 py-3.5 transition-all shadow-[var(--shadow-card)]"
-        >
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <div className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
-              <Wallet size={13} className="text-[var(--loss)] shrink-0" /> <span>總資產</span>
-            </div>
-            <ChevronRight size={14} className="text-[var(--text-muted)] hidden sm:block" />
-          </div>
-          <div className="text-base md:text-xl font-bold text-[var(--text-primary)] tracking-tight tabular-nums">
-            {formatMoney(totalAssets)}
-          </div>
-          {totalAssets > 0 && (
-            <div className="hidden md:flex gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)] flex-wrap mt-2">
-              {dataByType.slice(0, 3).map(d => (
-                <div key={d.typeCode} className="flex items-center gap-1.5">
-                  <div
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{ backgroundColor: ASSET_TYPE_COLORS[d.typeCode] || '#94a3b8' }}
-                  />
-                  <span>
-                    {d.name} {((d.value / totalAssets) * 100).toFixed(0)}%
-                  </span>
-                </div>
-              ))}
-              {dataByType.length > 3 && <span>...</span>}
-            </div>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={openDebtView}
-          className="text-left bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-2xl px-4 py-3.5 transition-all shadow-[var(--shadow-card)]"
-        >
-          <div className="flex items-start justify-between gap-2 mb-1">
-            <div className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
-              <CreditCard size={13} className="text-[var(--gain)] shrink-0" /> <span>總負債</span>
-            </div>
-            {debtSummary.totalMonthlyPayment > 0 ? (
-              <span className="hidden sm:inline-flex text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-full px-2 py-0.5 tabular-nums shrink-0">
-                月繳 {formatMoney(debtSummary.totalMonthlyPayment)}
+                {formatMoney(netWorthTrend.diff, { showPlus: true })}
+                {netWorthTrend.pct !== null &&
+                  ` (${netWorthTrend.diff > 0 ? '+' : ''}${netWorthTrend.pct.toFixed(1)}%)`}
+                <span className="text-[var(--text-muted)] font-normal ml-1">近30天</span>
               </span>
-            ) : (
-              <ChevronRight size={14} className="text-[var(--text-muted)] hidden sm:block" />
             )}
           </div>
-          <div className="text-base md:text-xl font-bold text-[var(--gain)] tracking-tight tabular-nums">
-            {formatMoney(totalDebt)}
-          </div>
-          {totalDebt > 0 && (
-            <div className="hidden md:flex gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)] flex-wrap mt-2">
-              {assets
-                .filter(a => a.type === AssetType.DEBT)
-                .sort((a, b) => b.amount - a.amount)
-                .slice(0, 3)
-                .map(d => (
-                  <div key={d.id} className="flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[var(--gain)] shrink-0" />
-                    <span>
-                      {d.name} {((d.amount / totalDebt) * 100).toFixed(0)}%
-                    </span>
-                  </div>
-                ))}
-              {assets.filter(a => a.type === AssetType.DEBT).length > 3 && <span>...</span>}
-            </div>
-          )}
         </button>
-      </div>
+
+        {historyData.length >= 2 && (
+          <div className="h-16 md:h-20 mt-4 -mx-1">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={historyData.slice(-30)} margin={{ top: 4, right: 2, left: 2, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="pulseNetWorth" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#FAFAFA" stopOpacity={0.14} />
+                    <stop offset="95%" stopColor="#FAFAFA" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Area
+                  type="monotone"
+                  dataKey="netWorth"
+                  stroke="var(--text-primary)"
+                  strokeWidth={1.75}
+                  fill="url(#pulseNetWorth)"
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </section>
+
+      {/* 3. 資產配置比例條 ＋ Quiet Wealth 清單（現金／股票／基金其他／總負債／本月現金流） */}
+      <section className="border-t border-[var(--border-subtle)] pt-4 space-y-4">
+        {totalAssets > 0 && (() => {
+          const cashVal = assets
+            .filter(a => a.type === AssetType.CASH || a.type === AssetType.OTHER)
+            .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
+          const stockVal = assets
+            .filter(a => a.type === AssetType.STOCK)
+            .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
+          const otherInvestVal = assets
+            .filter(a => [AssetType.FUND, AssetType.CRYPTO, AssetType.REAL_ESTATE].includes(a.type))
+            .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
+
+          const segments = [
+            { key: 'cash', label: '現金', value: cashVal, barClass: 'bg-[var(--text-primary)]' },
+            { key: 'stock', label: '股票', value: stockVal, barClass: 'bg-[var(--text-secondary)]' },
+            { key: 'other', label: '基金與其他', value: otherInvestVal, barClass: 'bg-[var(--text-muted)]' },
+          ].filter(seg => seg.value > 0);
+
+          return (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span>資產配置</span>
+                <span className="tabular-nums text-[var(--text-primary)] font-medium">
+                  總資產 {formatMoney(totalAssets)}
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full overflow-hidden bg-[var(--bg-elevated)] flex gap-0.5">
+                {segments.map(seg => (
+                  <div
+                    key={seg.key}
+                    className={`h-full ${seg.barClass}`}
+                    style={{ width: `${(seg.value / totalAssets) * 100}%` }}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-4 flex-wrap text-[11px] text-[var(--text-secondary)] tabular-nums">
+                {segments.map(seg => (
+                  <span key={seg.key} className="flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full ${seg.barClass}`} />
+                    <span>
+                      {seg.label} {((seg.value / totalAssets) * 100).toFixed(0)}%
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+          {[
+            {
+              key: 'cash',
+              label: '現金與存款',
+              sub: '流動現金快照',
+              value: assets
+                .filter(a => a.type === AssetType.CASH || a.type === AssetType.OTHER)
+                .reduce((s, a) => s + resolveAssetValuation(a).value, 0),
+              icon: Wallet,
+              onClick: () => onChangeView('ASSETS'),
+            },
+            {
+              key: 'stock',
+              label: '股票投資',
+              sub: `${assets.filter(a => a.type === AssetType.STOCK).length} 檔持股`,
+              value: assets
+                .filter(a => a.type === AssetType.STOCK)
+                .reduce((s, a) => s + resolveAssetValuation(a).value, 0),
+              icon: TrendingUp,
+              onClick: () => onChangeView('INVESTMENTS'),
+            },
+            {
+              key: 'fund',
+              label: '基金與其他資產',
+              sub: '基金、加密與不動產',
+              value: assets
+                .filter(a => [AssetType.FUND, AssetType.CRYPTO, AssetType.REAL_ESTATE].includes(a.type))
+                .reduce((s, a) => s + resolveAssetValuation(a).value, 0),
+              icon: PieChartIcon,
+              onClick: () => onChangeView('ASSETS'),
+            },
+          ]
+            .filter(row => row.value > 0 || row.key === 'cash')
+            .map(row => (
+              <button
+                key={row.key}
+                type="button"
+                onClick={row.onClick}
+                className="w-full min-h-[56px] flex items-center justify-between gap-3 py-3 px-1 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
+                    <row.icon size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-[var(--text-primary)]">{row.label}</div>
+                    <div className="text-xs text-[var(--text-muted)]">{row.sub}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                    {formatMoney(row.value)}
+                  </span>
+                  <ChevronRight size={15} className="text-[var(--text-muted)]" />
+                </div>
+              </button>
+            ))}
+
+          <button
+            type="button"
+            onClick={openDebtView}
+            className="w-full min-h-[56px] flex items-center justify-between gap-3 py-3 px-1 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
+                <CreditCard size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-[var(--text-primary)]">總負債</div>
+                <div className="text-xs text-[var(--text-muted)] tabular-nums">
+                  {debtSummary.totalMonthlyPayment > 0
+                    ? `月繳約 ${formatMoney(debtSummary.totalMonthlyPayment)}`
+                    : '尚無負債紀錄'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                {totalDebt > 0 ? formatMoney(-totalDebt) : '$0'}
+              </span>
+              <ChevronRight size={15} className="text-[var(--text-muted)]" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeView('TRANSACTIONS')}
+            className="w-full min-h-[56px] flex items-center justify-between gap-3 py-3 px-1 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
+                <Activity size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-[var(--text-primary)]">本月現金流</div>
+                <div className="text-xs text-[var(--text-muted)] tabular-nums">
+                  {monthlyCashFlow.hasData
+                    ? `收入 ${formatMoney(monthlyCashFlow.income)} · 支出 ${formatMoney(monthlyCashFlow.expense)}`
+                    : '本月尚無記帳資料'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                {monthlyCashFlow.hasData ? formatMoney(monthlyCashFlow.netFlow, { showPlus: true }) : '—'}
+              </span>
+              <ChevronRight size={15} className="text-[var(--text-muted)]" />
+            </div>
+          </button>
+        </div>
+      </section>
 
       {/* 4. 精簡版預算概況（只顯示總進度與 ≥80% 警戒／超支項目） */}
       {budgetSummary.totalLimit > 0 && (

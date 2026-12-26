@@ -1,9 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown, CreditCard, Target } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ReferenceLine,
+} from 'recharts';
 import { Asset, RecurringItem } from '../../types';
 import { Card, Input, Select } from '../ui';
-import { formatMoney } from '../../services/format';
-import { computeDebtPlanning, simulatePrepayment } from '../../services/debtPlanning';
+import { formatMoney, formatMoneyCompact } from '../../services/format';
+import {
+  computeDebtPlanning,
+  projectCashFlowRunway,
+  simulatePrepayment,
+} from '../../services/debtPlanning';
 
 interface DebtPlanningPanelProps {
   assets: Asset[];
@@ -22,8 +35,32 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
   const [activeDebtTab, setActiveDebtTab] = useState<DebtTab>('OVERVIEW');
   const [simDebtId, setSimDebtId] = useState<string>('');
   const [simAmount, setSimAmount] = useState<string>('');
+  const [horizonMonths, setHorizonMonths] = useState<6 | 12 | 18>(18);
+  const [stressAmount, setStressAmount] = useState<string>('');
+  const [stressStartMonth, setStressStartMonth] = useState<string>(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [stressSpan, setStressSpan] = useState<string>('1');
 
   const planning = useMemo(() => computeDebtPlanning(assets, recurring), [assets, recurring]);
+
+  const cashProjection = useMemo(() => {
+    const parsedAmt = parseFloat(stressAmount);
+    const parsedSpan = Math.max(1, Math.min(12, Math.round(parseFloat(stressSpan) || 1)));
+    const plannedEvents =
+      Number.isFinite(parsedAmt) && parsedAmt > 0 && stressStartMonth
+        ? [{ id: 'stress-1', label: '階段性大額支出', amount: parsedAmt, startMonth: stressStartMonth, months: parsedSpan }]
+        : [];
+    return projectCashFlowRunway({
+      assets,
+      recurring,
+      months: horizonMonths,
+      plannedEvents,
+      includeEstimatedDividends: true,
+    });
+  }, [assets, recurring, horizonMonths, stressAmount, stressStartMonth, stressSpan]);
 
   const prepaySimulation = useMemo(() => {
     const debt = planning.debts.find(d => d.id === simDebtId);
@@ -357,6 +394,166 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
               </div>
               <div className="bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[11px] text-[var(--text-secondary)] leading-relaxed tabular-nums">
                 計算公式：流動現金（{formatMoney(planning.liquidCash)}）÷ 每月固定現金缺口。採計期間為目前啟用中之固定收支月均值（月收入 {formatMoney(planning.fixedIncome)} − 月支出 {formatMoney(planning.fixedExpense)}，年繳項目按 ÷12 攤提{planning.totalJump > 0 ? `，寬限期後加計月付跳升 ${formatMoney(planning.totalJump)}` : ''}）。
+              </div>
+
+              {/* 未來 6–18 個月現金安全預測曲線 ＋ 階段性大額支出壓力測試 */}
+              <div className="border-t border-[var(--border-subtle)] pt-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)]">
+                      未來現金安全預測
+                    </h4>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      整合固定收支（含年繳）、寬限期跳升與預估股息
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 bg-[var(--bg-elevated)] p-1 rounded-lg border border-[var(--border-subtle)]">
+                    {([6, 12, 18] as const).map(m => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setHorizonMonths(m)}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                          horizonMonths === m
+                            ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {m}個月
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="bg-[var(--bg-elevated)] rounded-xl p-3 border border-[var(--border-subtle)]">
+                    <div className="text-[11px] text-[var(--text-muted)] mb-0.5">
+                      期間最低預估現金
+                    </div>
+                    <div
+                      className={`text-base font-bold tabular-nums ${
+                        cashProjection.minCash < 0
+                          ? 'text-[var(--gain)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {formatMoney(cashProjection.minCash)}
+                    </div>
+                    {cashProjection.minCashMonth && (
+                      <div className="text-[11px] text-[var(--text-muted)] tabular-nums mt-0.5">
+                        發生於 {cashProjection.minCashMonth}
+                      </div>
+                    )}
+                  </div>
+                  <div className="bg-[var(--bg-elevated)] rounded-xl p-3 border border-[var(--border-subtle)]">
+                    <div className="text-[11px] text-[var(--text-muted)] mb-0.5">警戒狀態</div>
+                    <div
+                      className={`text-base font-bold tabular-nums ${
+                        cashProjection.firstNegativeMonth
+                          ? 'text-[var(--gain)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {cashProjection.firstNegativeMonth
+                        ? `${cashProjection.firstNegativeMonth} 轉負`
+                        : '現金維持正數'}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      {cashProjection.firstNegativeMonth
+                        ? '建議提前預留資金或調整支出'
+                        : `未來 ${horizonMonths} 個月安全`}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="h-44 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={cashProjection.points}
+                      margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                    >
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fontSize: 10, fill: 'var(--text-muted)' }}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={24}
+                      />
+                      <YAxis
+                        tickFormatter={v => formatMoneyCompact(Number(v))}
+                        tick={{ fontSize: 10, fill: 'var(--text-muted)' }}
+                        tickLine={false}
+                        axisLine={false}
+                        width={54}
+                      />
+                      <ReferenceLine y={0} stroke="var(--gain)" strokeDasharray="3 3" />
+                      <Tooltip
+                        formatter={(val: any) => [formatMoney(Number(val)), '月底預估現金']}
+                        contentStyle={{
+                          backgroundColor: 'var(--chart-tooltip-bg)',
+                          borderColor: 'var(--border-strong)',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="endingCash"
+                        stroke={cashProjection.minCash < 0 ? 'var(--gain)' : 'var(--text-primary)'}
+                        strokeWidth={2}
+                        fill={cashProjection.minCash < 0 ? 'var(--gain-soft)' : 'var(--accent-soft)'}
+                        isAnimationActive={false}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* 階段性大額支出壓力測試（例如醫療預備金） */}
+                <div className="bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] rounded-xl p-3 space-y-2.5">
+                  <div className="text-xs font-medium text-[var(--text-secondary)]">
+                    壓力測試：預估階段性大額支出（選填，不影響真實帳務）
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] text-[var(--text-muted)] mb-1">
+                        總支出金額（如醫療預備金）
+                      </label>
+                      <Input
+                        type="number"
+                        aria-label="壓力測試大額支出金額"
+                        placeholder="例：200000"
+                        value={stressAmount}
+                        onChange={e => setStressAmount(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[var(--text-muted)] mb-1">
+                        開始月份
+                      </label>
+                      <Input
+                        type="month"
+                        aria-label="壓力測試開始月份"
+                        value={stressStartMonth}
+                        onChange={e => setStressStartMonth(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[var(--text-muted)] mb-1">
+                        分攤月數
+                      </label>
+                      <Select
+                        aria-label="壓力測試分攤月數"
+                        value={stressSpan}
+                        onChange={e => setStressSpan(e.target.value)}
+                      >
+                        <option value="1">單月一次</option>
+                        <option value="3">分 3 個月</option>
+                        <option value="6">分 6 個月</option>
+                        <option value="12">分 12 個月</option>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}
