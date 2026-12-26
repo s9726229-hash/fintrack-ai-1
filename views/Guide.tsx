@@ -39,7 +39,14 @@ export const GuideView: React.FC = () => {
 
       <div className="relative border-l border-[var(--border-subtle)] space-y-10 ml-2 mt-6">
 
-        <FeatureSection title="V7.16.0 綠聯 NAS 遠端備份同步、發票 MCP 遠端代理與加密連線設定包" date="Latest" color="text-[var(--accent-text)]">
+        <FeatureSection title="V8.0.0 極簡財富介面重構、P0 數據校正與 6–18 個月現金安全預測" date="Latest" color="text-[var(--accent-text)]">
+            <FeatureItem icon={LayoutTemplate} title="極簡 Fintech 總覽＋Quiet Wealth 明細與 5 頁籤導覽" description="全面升級為純黑／近黑高對比視覺與白底黑字主按鈕，移除藍紫漸層與卡片套卡片；手機底部收斂為 5 頁籤（總覽、資產、股票、記帳、更多），桌面側欄同步對齊。總覽改為單一淨資產主角與資產配置比例條；記帳依日期分組、收合篩選並新增底部膠囊「＋ 記一筆」，紅綠僅留給股票漲跌與損益。" />
+            <FeatureItem icon={Activity} title="未來 6–18 個月現金安全預測與階段性大額支出壓力測試" description="於「資產管理 → 負債/貸款 → 寬限與跑道」新增未來 6 / 12 / 18 個月月底現金預測曲線與最低點警戒摘要，整合固定收支（含年繳實際發生月）、寬限期到期月付跳升與預估股息，並支援輸入階段性大額支出（如醫療預備金）進行即時壓力測試。" />
+            <FeatureItem icon={ShieldCheck} title="P0 數據正確性補強與全站欄位級表單驗證" description="統一跨頁股票估值 fallback（缺現價時以成本估算並明示狀態，不再誤報 -100% 假虧損）；負債與主要表單改為欄位旁驗證提示且保留輸入值，杜絕無聲失敗或存入 $0 負債；新增固定收支逾期提醒與一鍵補記，並明示帳戶餘額採手動快照制與現金跑道計算公式。" />
+            <FeatureItem icon={Cpu} title="Tailwind 正式建置（PWA 離線可用）與領域狀態架構拆分" description="移除 Tailwind CDN、Legacy !important 色碼橋接與 user-scalable=no，改由 Vite 正式編譯 CSS 納入 PWA precache；依領域拆分 App 狀態至 5 個獨立 hooks，完整保留備份 round-trip 與中斷還原保護。" />
+        </FeatureSection>
+
+        <FeatureSection title="V7.16.0 綠聯 NAS 遠端備份同步、發票 MCP 遠端代理與加密連線設定包" color="text-amber-600">
             <FeatureItem icon={HardDrive} title="綠聯 NAS Docker 一鍵套件與 GitHub Pages 遠端直連" description="新增零依賴 Node NAS 伺服器（server/index.mjs）與 Docker Compose 套件，自動保留最近 30 份歷史備份快照；支援 ALLOWED_ORIGINS 白名單 CORS 與強制 FINTRACK_SYNC_PIN 驗證，讓 GitHub Pages 透過 HTTPS（如 Tailscale Funnel／Cloudflare Tunnel）直連家裡 NAS 讀寫備份，改版免重編 Docker。" />
             <FeatureItem icon={Receipt} title="發票存摺 MCP 遠端代理與批次入帳優化" description="設定遠端 NAS 代理後，在 GitHub Pages 與手機都能直接同步發票存摺雲端發票；修復非同步偵測代理就緒時按鈕未即時顯示的問題，並將發票確認匯入改為單次批次寫入，提升入帳速度與穩定度。" />
             <FeatureItem icon={Lock} title="AES-256-GCM 加密連線設定包（跨裝置一鍵還原）" description="獨立於日常財務備份，支援以自訂密碼（PBKDF2-SHA256 31 萬次迭代 ＋ AES-256-GCM 認證加密）打包 NAS 網址、同步密碼、發票存摺金鑰與 FinMind Token，可下載加密檔或複製單行密文；換新裝置貼上解鎖即自動連上 NAS，一鍵還原所有帳目。" />
