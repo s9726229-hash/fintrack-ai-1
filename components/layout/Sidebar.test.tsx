@@ -6,7 +6,7 @@ import { Sidebar } from './Sidebar';
 describe('Sidebar release version', () => {
   afterEach(cleanup);
 
-  it('shows the shared 8.0.0 app version', () => {
+  it('shows the shared 8.1.0 app version', () => {
     render(
       <Sidebar
         currentView="DASHBOARD"
@@ -16,6 +16,6 @@ describe('Sidebar release version', () => {
       />,
     );
 
-    expect(screen.getByText('V8.0.0')).toBeInTheDocument();
+    expect(screen.getByText('V8.1.0')).toBeInTheDocument();
   });
 });

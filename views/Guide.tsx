@@ -41,11 +41,10 @@ export const GuideView: React.FC = () => {
 
       <div className="relative border-l border-[var(--border-subtle)] space-y-8 ml-2 mt-6">
 
-        <FeatureSection title="V8.0.0 極簡財富介面重構、P0 數據校正與 6–18 個月現金安全預測" date="Latest" color="text-[var(--accent-text)]">
-            <FeatureItem icon={LayoutTemplate} title="極簡視覺＋霧金主色與 5 頁籤導覽" description="升級高對比深色卡片、分類色點與統一狀態色；手機收斂為 5 頁籤，總覽改為單一淨資產主角與多段配置條。" />
-            <FeatureItem icon={Activity} title="未來 6–18 個月現金安全預測與壓力測試" description="整合固定收支、未列帳貸款月付、寬限期跳升與預估股息，支援階段性大額支出壓力測試。" />
-            <FeatureItem icon={ShieldCheck} title="P0 數據口徑統一與欄位級驗證" description="統一跨頁股票估值與缺現價標示、新增貸款一鍵同步至固定收支、扣款日前／逾期提醒與刪除確認。" />
-            <FeatureItem icon={Cpu} title="Tailwind 正式建置（PWA 離線可用）" description="移除外部 CDN 與舊色碼橋接，依領域拆分狀態架構，完整保留備份相容性。" />
+        <FeatureSection title="V8.1.0 霧金極簡色彩升級、債務現金跑道校正與行動體驗打磨" date="Latest" color="text-[var(--accent-text)]">
+            <FeatureItem icon={Sparkles} title="霧金主色（#C8A96A）、低飽和分類色點與高對比輔助字" description="卡片與邊框調整為 #111318 / #23262D，提亮輔助文字與亮色模式對比；總覽與記帳配置條改為多段低飽和分類色點，狀態色統一為琥珀、紅、綠，設定頁 Google 按鈕風格一致化並摺疊進階同步區。" />
+            <FeatureItem icon={Activity} title="現金跑道納入未列帳貸款月付、一鍵同步與縮短期數模擬" description="自動將未列於固定收支的貸款月付（如信貸）納入現金跑道與 6–18 個月預測，還款壓力與利息佔比標示分子分母，支援一鍵同步貸款月付至固定收支（防重複）、扣款日前 3 天提醒，以及提前還款「縮短期數（月付不變）」模式。" />
+            <FeatureItem icon={ShieldCheck} title="多項實測 Bug 修復與防誤觸安全強化" description="修正舊分類整理對話框直排破損、頂部 Toast 不再遮擋「＋ 記一筆」、總覽點選資產自動帶入篩選、本月金流圖配色統一、新增記帳月份左右箭頭與股票搜尋、資產刪除確認框與設定重置輸入 RESET 防護。" />
         </FeatureSection>
 
         <div className="pl-8">
@@ -54,13 +53,18 @@ export const GuideView: React.FC = () => {
             onClick={() => setShowHistory(prev => !prev)}
             className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
           >
-            <span>{showHistory ? '收合歷史版本' : '查看歷史版本（V7.16.0 及更早）'}</span>
+            <span>{showHistory ? '收合歷史版本' : '查看歷史版本（V8.0.0 及更早）'}</span>
             <ChevronDown size={14} className={`transition-transform ${showHistory ? 'rotate-180' : ''}`} />
           </button>
         </div>
 
         {showHistory && (
           <div className="space-y-10 animate-fade-in">
+        <FeatureSection title="V8.0.0 極簡財富介面重構、P0 數據校正與 6–18 個月現金安全預測" color="text-[var(--text-primary)]">
+            <FeatureItem icon={LayoutTemplate} title="極簡視覺與 5 頁籤導覽" description="手機收斂為 5 頁籤（總覽、資產、股票、記帳、更多），總覽改為單一淨資產主角與清單化介面。" />
+            <FeatureItem icon={Cpu} title="Tailwind 正式建置與領域狀態拆分" description="移除外部 CDN 與舊色碼橋接，依領域拆分狀態架構並補齊跨頁股票估值與欄位驗證。" />
+        </FeatureSection>
+
         <FeatureSection title="V7.16.0 綠聯 NAS 遠端備份同步、發票 MCP 遠端代理與加密連線設定包" color="text-amber-600">
             <FeatureItem icon={HardDrive} title="綠聯 NAS Docker 一鍵套件與 GitHub Pages 遠端直連" description="新增零依賴 Node NAS 伺服器（server/index.mjs）與 Docker Compose 套件，自動保留最近 30 份歷史備份快照；支援 ALLOWED_ORIGINS 白名單 CORS 與強制 FINTRACK_SYNC_PIN 驗證，讓 GitHub Pages 透過 HTTPS（如 Tailscale Funnel／Cloudflare Tunnel）直連家裡 NAS 讀寫備份，改版免重編 Docker。" />
             <FeatureItem icon={Receipt} title="發票存摺 MCP 遠端代理與批次入帳優化" description="設定遠端 NAS 代理後，在 GitHub Pages 與手機都能直接同步發票存摺雲端發票；修復非同步偵測代理就緒時按鈕未即時顯示的問題，並將發票確認匯入改為單次批次寫入，提升入帳速度與穩定度。" />
