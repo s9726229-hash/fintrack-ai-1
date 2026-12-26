@@ -39,7 +39,7 @@ const NavItemMobile = ({
       aria-label={label}
       aria-current={isActive ? 'page' : undefined}
       className={`flex flex-col items-center justify-center gap-1 w-full min-h-[48px] transition-all active:scale-95 ${
-        isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+        isActive ? 'text-[var(--accent-text)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
       }`}
     >
       <div className={`px-3 py-1 rounded-full transition-colors ${isActive ? 'bg-[var(--accent-soft)]' : ''}`}>

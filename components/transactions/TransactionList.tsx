@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Transaction } from '../../types';
 import { formatDate, formatMoney } from '../../services/format';
+import { CATEGORY_DOT_COLORS } from '../../constants';
 import { Badge, EmptyState } from '../ui';
 
 interface TransactionListProps {
@@ -113,9 +114,15 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
                           />
                         )}
                       </div>
-                      <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">
-                        {t.category}
-                        {t.note && !t.note.includes('Auto-Executed') ? ` · ${t.note}` : ''}
+                      <div className="text-xs text-[var(--text-muted)] truncate mt-0.5 flex items-center gap-1.5">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: CATEGORY_DOT_COLORS[t.category] || '#78808C' }}
+                        />
+                        <span className="truncate">
+                          {t.category}
+                          {t.note && !t.note.includes('Auto-Executed') ? ` · ${t.note}` : ''}
+                        </span>
                       </div>
                     </div>
                   </div>

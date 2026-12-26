@@ -1,9 +1,9 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Modal, Input, Select, Button } from '../ui';
 import { Asset, AssetType, Currency } from '../../types';
 import { calculateLoanBalance } from '../../services/finance';
-import { Wallet, TrendingUp, Landmark, Bitcoin, Home, CreditCard, Coins, Calendar, Calculator } from 'lucide-react';
+import { Wallet, TrendingUp, Landmark, Bitcoin, Home, CreditCard, Coins, Calendar, Calculator, ChevronDown } from 'lucide-react';
 
 interface AssetFormModalProps {
   isOpen: boolean;
@@ -30,6 +30,11 @@ const TYPE_CONFIG: Record<AssetType, { icon: any, label: string, colorClass: str
 export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   isOpen, onClose, formData, setFormData, editingId, onSubmit, errors = {}, cashAccounts = []
 }) => {
+  const [showMoreTypes, setShowMoreTypes] = useState(false);
+  const isAdvancedType =
+    formData.type === AssetType.CRYPTO ||
+    formData.type === AssetType.REAL_ESTATE ||
+    formData.type === AssetType.OTHER;
     
   const handleAmountChange = (key: 'originalAmount' | 'exchangeRate', rawValue: string) => {
       const parsed = rawValue === '' ? undefined : parseFloat(rawValue);
@@ -72,11 +77,10 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           </div>
 
           <div>
-             <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">資產類別 (Type)</label>
-             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+             <label className="block text-sm text-[var(--text-secondary)] mb-2 font-medium">資產類別</label>
+             <div className="grid grid-cols-2 gap-2.5">
                 {[
-                    AssetType.CASH, AssetType.STOCK, AssetType.FUND,
-                    AssetType.CRYPTO, AssetType.REAL_ESTATE, AssetType.DEBT
+                    AssetType.CASH, AssetType.STOCK, AssetType.FUND, AssetType.DEBT
                 ].map((type) => {
                     const config = TYPE_CONFIG[type];
                     const isSelected = formData.type === type;
@@ -92,14 +96,45 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                             key={type}
                             type="button"
                             onClick={() => setFormData({...formData, type: type})}
-                            className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all duration-200 group ${bgClass}`}
+                            className={`flex items-center justify-center gap-2 p-3 min-h-[48px] rounded-xl border transition-all duration-200 group ${bgClass}`}
                         >
-                            <config.icon size={22} className={`mb-2 ${isSelected ? (isDebt ? 'text-[var(--gain)]' : 'text-[var(--accent-text)]') : config.colorClass} group-hover:scale-105 transition-transform`} />
+                            <config.icon size={18} className={`${isSelected ? (isDebt ? 'text-[var(--gain)]' : 'text-[var(--accent-text)]') : config.colorClass}`} />
                             <span className="text-xs font-semibold">{config.label}</span>
                         </button>
                     )
                 })}
              </div>
+             <button
+               type="button"
+               onClick={() => setShowMoreTypes(prev => !prev)}
+               className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+             >
+               <span>{showMoreTypes || isAdvancedType ? '收合更多類型' : '更多類型（房地產、加密貨幣、其他）'}</span>
+               <ChevronDown size={13} className={`transition-transform ${showMoreTypes || isAdvancedType ? 'rotate-180' : ''}`} />
+             </button>
+             {(showMoreTypes || isAdvancedType) && (
+               <div className="grid grid-cols-3 gap-2 mt-2 animate-fade-in">
+                 {[AssetType.REAL_ESTATE, AssetType.CRYPTO, AssetType.OTHER].map(type => {
+                   const config = TYPE_CONFIG[type];
+                   const isSelected = formData.type === type;
+                   return (
+                     <button
+                       key={type}
+                       type="button"
+                       onClick={() => setFormData({ ...formData, type })}
+                       className={`flex items-center justify-center gap-1.5 p-2.5 min-h-[44px] rounded-xl border text-xs font-semibold transition-all ${
+                         isSelected
+                           ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--text-primary)]'
+                           : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                       }`}
+                     >
+                       <config.icon size={15} className={isSelected ? 'text-[var(--accent-text)]' : config.colorClass} />
+                       <span>{config.label}</span>
+                     </button>
+                   );
+                 })}
+               </div>
+             )}
           </div>
 
           <div className="relative border border-[var(--border-subtle)] rounded-xl p-4 bg-[var(--bg-elevated)]">

@@ -104,6 +104,13 @@ export const Settings: React.FC<SettingsProps> = ({
   const [googleClientId, setGoogleClientId] = useState('');
   const [isDriveConnected, setIsDriveConnected] = useState(false);
   const [isDriveLoading, setIsDriveLoading] = useState(false);
+  const [showAdvancedSync, setShowAdvancedSync] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('ft_google_client_id') || localStorage.getItem('ft_nas_url'));
+    } catch {
+      return false;
+    }
+  });
 
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -694,6 +701,28 @@ export const Settings: React.FC<SettingsProps> = ({
         </div>
       )}
 
+      {/* 進階連線與雲端同步折疊開關（預設收合，首屏聚焦本地備份） */}
+      <button
+        type="button"
+        onClick={() => setShowAdvancedSync(prev => !prev)}
+        aria-expanded={showAdvancedSync}
+        className="w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-left transition-colors"
+      >
+        <div>
+          <div className="text-sm font-semibold text-[var(--text-primary)]">
+            進階連線與雲端同步
+          </div>
+          <div className="text-xs text-[var(--text-muted)] mt-0.5">
+            FinMind API、發票存摺 MCP、綠聯 NAS、加密連線設定包、Google Drive
+          </div>
+        </div>
+        <span className="text-xs font-semibold text-[var(--accent-text)] whitespace-nowrap shrink-0">
+          {showAdvancedSync ? '收合 ▲' : '展開設定 ▼'}
+        </span>
+      </button>
+
+      {showAdvancedSync && (
+      <div className="space-y-6 animate-fade-in">
       {/* API Settings */}
       <Card>
           <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)] mb-4">
@@ -1014,25 +1043,6 @@ export const Settings: React.FC<SettingsProps> = ({
         </div>
       </Card>
 
-      <Card>
-        <h3 className="text-base font-semibold mb-4 flex items-center gap-2.5 text-[var(--text-primary)]">
-          <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
-            <History size={15}/>
-          </span>
-          本地資料管理
-        </h3>
-        <div className="mb-4"><BackupStatusPanel /></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Button theme="warm" onClick={handleExportBackup} variant="secondary" className="w-full text-xs"><Download size={16} className="mr-2"/> 匯出 JSON 備份</Button>
-            <div className="relative">
-                <input type="file" onChange={handleImportFileSelect} accept=".json" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                <Button theme="warm" variant="secondary" className="w-full text-xs" as="div"><Upload size={16} className="mr-2"/> 匯入備份還原</Button>
-            </div>
-        </div>
-        <p className="mt-3 text-xs text-[var(--text-secondary)]">備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定，換裝置後需重新設定。</p>
-        <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-[10px] uppercase font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
-      </Card>
-
       {/* Google Drive Sync */}
       <Card>
           <div className="flex justify-between items-start mb-4">
@@ -1063,13 +1073,41 @@ export const Settings: React.FC<SettingsProps> = ({
               </div>
 
               <div className="flex flex-col md:flex-row gap-3 pt-2">
-                  <Button theme="warm" onClick={handleConnectDrive} disabled={isDriveLoading || (isDriveConnected && checkConnection())} className={`flex-1 ${isDriveConnected ? 'bg-[var(--loss)] hover:brightness-110 cursor-default' : 'bg-blue-600 hover:bg-blue-500'}`}>
+                  <Button
+                    theme="warm"
+                    variant={isDriveConnected ? 'secondary' : 'primary'}
+                    onClick={handleConnectDrive}
+                    disabled={isDriveLoading || (isDriveConnected && checkConnection())}
+                    className={`flex-1 ${isDriveConnected ? 'border-[var(--loss-border)] text-[var(--loss)] cursor-default' : ''}`}
+                  >
                       {isDriveLoading ? <RefreshCw className="animate-spin" size={18}/> : isDriveConnected ? <CheckCircle2 size={18}/> : <LogIn size={18}/>}
                       {isDriveConnected ? '雲端服務已就緒' : '連接 Google 帳號'}
                   </Button>
                   {isDriveConnected && (<><Button theme="warm" onClick={handleBackupToDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Upload size={18} className="mr-2"/> 雲端備份</Button><Button theme="warm" onClick={handleRestoreFromDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Cloud size={18} className="mr-2"/> 雲端還原</Button></>)}
               </div>
           </div>
+      </Card>
+      </div>
+      )}
+
+      {/* 本地資料管理（永遠優先顯示） */}
+      <Card>
+        <h3 className="text-base font-semibold mb-4 flex items-center gap-2.5 text-[var(--text-primary)]">
+          <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
+            <History size={15}/>
+          </span>
+          本地資料管理
+        </h3>
+        <div className="mb-4"><BackupStatusPanel /></div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Button theme="warm" onClick={handleExportBackup} variant="secondary" className="w-full text-xs"><Download size={16} className="mr-2"/> 匯出 JSON 備份</Button>
+            <div className="relative">
+                <input type="file" onChange={handleImportFileSelect} accept=".json" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                <Button theme="warm" variant="secondary" className="w-full text-xs" as="div"><Upload size={16} className="mr-2"/> 匯入備份還原</Button>
+            </div>
+        </div>
+        <p className="mt-3 text-xs text-[var(--text-secondary)]">備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定，換裝置後需重新設定。</p>
+        <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-xs font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
       </Card>
 
       {/* Investment Settings */}

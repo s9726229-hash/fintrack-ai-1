@@ -51,7 +51,7 @@ export const Tabs = <T extends string = string>({
             onClick={() => onChange(opt.value)}
             className={`px-0.5 py-3 text-sm border-b-2 transition-all whitespace-nowrap shrink-0 min-h-[44px] ${
               active === opt.value
-                ? 'text-[var(--text-primary)] border-[var(--text-primary)] font-semibold'
+                ? 'text-[var(--accent-text)] border-[var(--accent)] font-semibold'
                 : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] font-medium'
             }`}
           >

@@ -46,14 +46,32 @@ export const INCOME_CATEGORIES = [
   '薪資', '獎金', '股息', '兼職', '投資', '其他'
 ];
 
+// 低飽和資產類別色點：現金青、股票藍灰、基金紫灰、房地產暖灰、加密灰金、負債紅
 export const ASSET_TYPE_COLORS: Record<string, string> = {
-  CASH: '#10b981', // Emerald
-  STOCK: '#8b5cf6', // Violet
-  FUND: '#ec4899', // Pink
-  REAL_ESTATE: '#06b6d4', // Cyan
-  CRYPTO: '#f59e0b', // Amber
-  DEBT: '#ef4444', // Red
-  OTHER: '#64748b', // Slate
+  CASH: '#4E9F9B',
+  STOCK: '#6B8299',
+  FUND: '#8B7FA8',
+  REAL_ESTATE: '#A89578',
+  CRYPTO: '#C8A96A',
+  DEBT: '#E5484D',
+  OTHER: '#78808C',
+};
+
+// 低飽和消費分類色點：餐飲橙、交通藍、醫療粉紅、居住黃等
+export const CATEGORY_DOT_COLORS: Record<string, string> = {
+  餐飲: '#D48A5A',
+  交通: '#5E8BB5',
+  醫療: '#C97B8E',
+  居住: '#C8A96A',
+  購物: '#8B7FA8',
+  娛樂: '#4E9F9B',
+  帳單: '#6B8299',
+  家庭: '#A89578',
+  還款: '#E5484D',
+  其他: '#78808C',
+  薪資: '#30A46C',
+  獎金: '#C8A96A',
+  股息: '#4E9F9B',
 };
 
 export const ASSET_TYPE_LABELS: Record<string, string> = {
@@ -66,13 +84,13 @@ export const ASSET_TYPE_LABELS: Record<string, string> = {
   OTHER: '其他',
 };
 
-// 資產類別語意徽章色票（相容深色財富風與亮色模式）
+// 資產類別語意徽章色票（低飽和色點風格，相容深色與亮色模式）
 export const ASSET_TYPE_WARM_COLORS: Record<string, { text: string; bg: string; bar: string; border?: string }> = {
-  CASH: { text: 'var(--loss)', bg: 'var(--loss-soft)', bar: 'var(--loss)', border: 'var(--loss-border)' },
-  STOCK: { text: 'var(--accent-text)', bg: 'var(--accent-soft)', bar: 'var(--accent)', border: 'var(--accent-border)' },
-  FUND: { text: '#A78BFA', bg: 'rgba(167, 139, 250, 0.14)', bar: '#A78BFA', border: 'rgba(167, 139, 250, 0.28)' },
-  REAL_ESTATE: { text: '#38BDF8', bg: 'rgba(56, 189, 248, 0.14)', bar: '#38BDF8', border: 'rgba(56, 189, 248, 0.28)' },
-  CRYPTO: { text: 'var(--warn)', bg: 'var(--warn-soft)', bar: 'var(--warn)', border: 'var(--warn-border)' },
+  CASH: { text: '#4E9F9B', bg: 'rgba(78, 159, 155, 0.14)', bar: '#4E9F9B', border: 'rgba(78, 159, 155, 0.30)' },
+  STOCK: { text: '#6B8299', bg: 'rgba(107, 130, 153, 0.16)', bar: '#6B8299', border: 'rgba(107, 130, 153, 0.32)' },
+  FUND: { text: '#8B7FA8', bg: 'rgba(139, 127, 168, 0.15)', bar: '#8B7FA8', border: 'rgba(139, 127, 168, 0.30)' },
+  REAL_ESTATE: { text: '#A89578', bg: 'rgba(168, 149, 120, 0.15)', bar: '#A89578', border: 'rgba(168, 149, 120, 0.30)' },
+  CRYPTO: { text: '#C8A96A', bg: 'rgba(200, 169, 106, 0.14)', bar: '#C8A96A', border: 'rgba(200, 169, 106, 0.30)' },
   DEBT: { text: 'var(--gain)', bg: 'var(--gain-soft)', bar: 'var(--gain)', border: 'var(--gain-border)' },
-  OTHER: { text: 'var(--text-secondary)', bg: 'var(--bg-elevated)', bar: 'var(--text-muted)', border: 'var(--border-subtle)' },
+  OTHER: { text: 'var(--text-secondary)', bg: 'var(--bg-elevated)', bar: '#78808C', border: 'var(--border-subtle)' },
 };

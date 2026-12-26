@@ -2,76 +2,77 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== Semantic Design Tokens: Minimal Fintech + Quiet Wealth (Dark Default) ===== */
+/* ===== Semantic Design Tokens: Minimal Fintech + Quiet Wealth (Muted Gold Accent) ===== */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-canvas: #050507;
-  --bg-sidebar: #09090B;
-  --bg-surface: #0E1015;
-  --bg-surface-hover: #151820;
-  --bg-elevated: #171A23;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #FAFAFA;
-  --text-secondary: #A1A1AA;
-  --text-muted: #7C7C86;
-  --accent: #E4E4E7;
-  --accent-hover: #FFFFFF;
-  --accent-text: #FAFAFA;
-  --accent-soft: rgba(255, 255, 255, 0.08);
-  --accent-border: rgba(255, 255, 255, 0.18);
-  --btn-primary-bg: #FAFAFA;
-  --btn-primary-hover: #E4E4E7;
-  --btn-primary-text: #09090B;
-  /* 台股慣例：紅漲 (--gain) / 綠跌 (--loss)，僅用於股票與損益數字 */
-  --gain: #FB7185;
-  --gain-soft: rgba(251, 113, 133, 0.12);
-  --gain-border: rgba(251, 113, 133, 0.26);
-  --loss: #34D399;
-  --loss-soft: rgba(52, 211, 153, 0.12);
-  --loss-border: rgba(52, 211, 153, 0.26);
-  --warn: #FBBF24;
-  --warn-soft: rgba(251, 191, 36, 0.10);
-  --warn-border: rgba(251, 191, 36, 0.26);
+  --bg-canvas: #08090C;
+  --bg-sidebar: #0B0D11;
+  --bg-surface: #111318;
+  --bg-surface-hover: #171A21;
+  --bg-elevated: #1A1D24;
+  --border-subtle: #23262D;
+  --border-strong: #323742;
+  --text-primary: #F4F5F7;
+  --text-secondary: #A8B0BC;
+  --text-muted: #9AA3AF;
+  /* 單一主色：霧金，僅用於選取頁籤、主按鈕、趨勢線、關鍵強調 */
+  --accent: #C8A96A;
+  --accent-hover: #D6BC84;
+  --accent-text: #C8A96A;
+  --accent-soft: rgba(200, 169, 106, 0.14);
+  --accent-border: rgba(200, 169, 106, 0.34);
+  --btn-primary-bg: #C8A96A;
+  --btn-primary-hover: #D6BC84;
+  --btn-primary-text: #0B0D11;
+  /* 狀態色統一：紅（超支／逾期／台股上漲）、綠（完成／台股下跌）、琥珀（接近上限／提醒） */
+  --gain: #E5484D;
+  --gain-soft: rgba(229, 72, 77, 0.14);
+  --gain-border: rgba(229, 72, 77, 0.32);
+  --loss: #30A46C;
+  --loss-soft: rgba(48, 164, 108, 0.14);
+  --loss-border: rgba(48, 164, 108, 0.32);
+  --warn: #E0A83C;
+  --warn-soft: rgba(224, 168, 60, 0.14);
+  --warn-border: rgba(224, 168, 60, 0.32);
   --chart-grid: rgba(255, 255, 255, 0.06);
-  --chart-tooltip-bg: #151820;
+  --chart-tooltip-bg: #171A21;
   --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset;
 }
 
-/* ===== Crisp Minimal Light Theme (when toggled) ===== */
+/* ===== Crisp Minimal Light Theme (High-Contrast Secondary Text) ===== */
 [data-theme="warm"] {
   color-scheme: light;
-  --bg-canvas: #F8F8FA;
+  --bg-canvas: #F6F7F9;
   --bg-sidebar: #FFFFFF;
   --bg-surface: #FFFFFF;
-  --bg-surface-hover: #F4F4F5;
-  --bg-elevated: #F4F4F5;
-  --border-subtle: #E4E4E7;
-  --border-strong: #D4D4D8;
-  --text-primary: #09090B;
-  --text-secondary: #52525B;
-  --text-muted: #71717A;
-  --accent: #18181B;
-  --accent-hover: #27272A;
-  --accent-text: #09090B;
-  --accent-soft: rgba(24, 24, 27, 0.06);
-  --accent-border: rgba(24, 24, 27, 0.16);
-  --btn-primary-bg: #09090B;
-  --btn-primary-hover: #27272A;
+  --bg-surface-hover: #F1F3F6;
+  --bg-elevated: #ECEFF4;
+  --border-subtle: #DDE1E8;
+  --border-strong: #C5CCD6;
+  --text-primary: #111318;
+  --text-secondary: #434B59;
+  --text-muted: #5A6475;
+  --accent: #9A7A3A;
+  --accent-hover: #85682E;
+  --accent-text: #8C6E32;
+  --accent-soft: rgba(154, 122, 58, 0.11);
+  --accent-border: rgba(154, 122, 58, 0.30);
+  --btn-primary-bg: #181A20;
+  --btn-primary-hover: #2C303A;
   --btn-primary-text: #FAFAFA;
-  --gain: #E11D48;
-  --gain-soft: rgba(225, 29, 72, 0.09);
-  --gain-border: rgba(225, 29, 72, 0.22);
-  --loss: #059669;
-  --loss-soft: rgba(5, 150, 105, 0.09);
-  --loss-border: rgba(5, 150, 105, 0.22);
-  --warn: #D97706;
-  --warn-soft: rgba(217, 119, 6, 0.09);
-  --warn-border: rgba(217, 119, 6, 0.22);
-  --chart-grid: #E4E4E7;
+  --gain: #D13438;
+  --gain-soft: rgba(209, 52, 56, 0.10);
+  --gain-border: rgba(209, 52, 56, 0.25);
+  --loss: #1F8A55;
+  --loss-soft: rgba(31, 138, 85, 0.10);
+  --loss-border: rgba(31, 138, 85, 0.25);
+  --warn: #B88014;
+  --warn-soft: rgba(184, 128, 20, 0.11);
+  --warn-border: rgba(184, 128, 20, 0.26);
+  --chart-grid: #E2E6ED;
   --chart-tooltip-bg: #FFFFFF;
-  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04);
 }
 
 @layer base {
@@ -119,21 +120,21 @@
 }
 
 .glass-panel {
-  background: rgba(14, 16, 21, 0.84);
+  background: rgba(17, 19, 24, 0.86);
   backdrop-filter: blur(14px);
   border: 1px solid var(--border-subtle);
 }
 
 @keyframes row-flash-up {
-  0% { background-color: rgba(251, 113, 133, 0.24); }
+  0% { background-color: rgba(229, 72, 77, 0.24); }
   100% { background-color: transparent; }
 }
 @keyframes row-flash-down {
-  0% { background-color: rgba(52, 211, 153, 0.24); }
+  0% { background-color: rgba(48, 164, 108, 0.24); }
   100% { background-color: transparent; }
 }
 @keyframes row-flash-neutral {
-  0% { background-color: rgba(255, 255, 255, 0.10); }
+  0% { background-color: rgba(200, 169, 106, 0.14); }
   100% { background-color: transparent; }
 }
 .flash-row-up { animation: row-flash-up 1.5s ease-out; }

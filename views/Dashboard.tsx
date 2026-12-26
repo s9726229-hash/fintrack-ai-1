@@ -597,15 +597,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <AreaChart data={historyData.slice(-30)} margin={{ top: 4, right: 2, left: 2, bottom: 0 }}>
                 <defs>
                   <linearGradient id="pulseNetWorth" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FAFAFA" stopOpacity={0.14} />
-                    <stop offset="95%" stopColor="#FAFAFA" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#C8A96A" stopOpacity={0.22} />
+                    <stop offset="95%" stopColor="#C8A96A" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <Area
                   type="monotone"
                   dataKey="netWorth"
-                  stroke="var(--text-primary)"
-                  strokeWidth={1.75}
+                  stroke="var(--accent)"
+                  strokeWidth={2}
                   fill="url(#pulseNetWorth)"
                   isAnimationActive={false}
                 />
@@ -619,19 +619,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <section className="border-t border-[var(--border-subtle)] pt-4 space-y-4">
         {totalAssets > 0 && (() => {
           const cashVal = assets
-            .filter(a => a.type === AssetType.CASH || a.type === AssetType.OTHER)
+            .filter(a => a.type === AssetType.CASH)
             .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
           const stockVal = assets
             .filter(a => a.type === AssetType.STOCK)
             .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
-          const otherInvestVal = assets
-            .filter(a => [AssetType.FUND, AssetType.CRYPTO, AssetType.REAL_ESTATE].includes(a.type))
+          const fundVal = assets
+            .filter(a => a.type === AssetType.FUND)
+            .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
+          const realEstateVal = assets
+            .filter(a => a.type === AssetType.REAL_ESTATE)
+            .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
+          const otherVal = assets
+            .filter(a => a.type === AssetType.CRYPTO || a.type === AssetType.OTHER)
             .reduce((s, a) => s + resolveAssetValuation(a).value, 0);
 
           const segments = [
-            { key: 'cash', label: '現金', value: cashVal, barClass: 'bg-[var(--text-primary)]' },
-            { key: 'stock', label: '股票', value: stockVal, barClass: 'bg-[var(--text-secondary)]' },
-            { key: 'other', label: '基金與其他', value: otherInvestVal, barClass: 'bg-[var(--text-muted)]' },
+            { key: 'cash', label: '現金', value: cashVal, color: ASSET_TYPE_COLORS.CASH },
+            { key: 'stock', label: '股票', value: stockVal, color: ASSET_TYPE_COLORS.STOCK },
+            { key: 'fund', label: '基金', value: fundVal, color: ASSET_TYPE_COLORS.FUND },
+            { key: 'real_estate', label: '不動產', value: realEstateVal, color: ASSET_TYPE_COLORS.REAL_ESTATE },
+            { key: 'other', label: '其他', value: otherVal, color: ASSET_TYPE_COLORS.CRYPTO },
           ].filter(seg => seg.value > 0);
 
           return (
@@ -642,19 +650,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   總資產 {formatMoney(totalAssets)}
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full overflow-hidden bg-[var(--bg-elevated)] flex gap-0.5">
+              <div className="h-2.5 w-full rounded-full overflow-hidden bg-[var(--bg-elevated)] flex gap-0.5">
                 {segments.map(seg => (
                   <div
                     key={seg.key}
-                    className={`h-full ${seg.barClass}`}
-                    style={{ width: `${(seg.value / totalAssets) * 100}%` }}
+                    className="h-full"
+                    style={{ width: `${(seg.value / totalAssets) * 100}%`, backgroundColor: seg.color }}
                   />
                 ))}
               </div>
-              <div className="flex items-center gap-4 flex-wrap text-[11px] text-[var(--text-secondary)] tabular-nums">
+              <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-[var(--text-secondary)] tabular-nums">
                 {segments.map(seg => (
                   <span key={seg.key} className="flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-full ${seg.barClass}`} />
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
                     <span>
                       {seg.label} {((seg.value / totalAssets) * 100).toFixed(0)}%
                     </span>
@@ -1024,7 +1032,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     type="monotone"
                     dataKey="totalAssets"
                     name="總資產"
-                    stroke="#34D399"
+                    stroke="#30A46C"
                     fill="url(#colorDashAssets)"
                     strokeWidth={2}
                   />
@@ -1033,7 +1041,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     type="monotone"
                     dataKey="totalDebt"
                     name="總負債"
-                    stroke="#FB7185"
+                    stroke="#E5484D"
                     fill="url(#colorDashDebt)"
                     strokeWidth={2}
                   />
@@ -1042,7 +1050,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     type="monotone"
                     dataKey="netWorth"
                     name="淨資產"
-                    stroke="#60A5FA"
+                    stroke="#C8A96A"
                     fill="url(#colorDashNet)"
                     strokeWidth={2.5}
                   />

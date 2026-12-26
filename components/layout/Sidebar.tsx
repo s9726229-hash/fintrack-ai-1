@@ -48,7 +48,7 @@ const NavItem = ({
       aria-current={isActive ? 'page' : undefined}
       className={`group relative flex items-center justify-between w-full min-h-[44px] px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${
         isActive
-          ? 'bg-[var(--accent-soft)] text-[var(--text-primary)] font-semibold'
+          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
           : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] font-medium'
       }`}
     >
@@ -58,7 +58,7 @@ const NavItem = ({
           strokeWidth={isActive ? 2.2 : 1.75}
           className={
             isActive
-              ? 'text-[var(--text-primary)]'
+              ? 'text-[var(--accent-text)]'
               : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors'
           }
         />
