@@ -79,6 +79,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>('INVENTORY');
   const [sortBy, setSortBy] = useState<InventorySortBy>('MARKET_VALUE');
+  const [inventoryQuery, setInventoryQuery] = useState('');
   const [dividendLogFilter, setDividendLogFilter] = useState<DividendLogFilter | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -137,7 +138,14 @@ export const Investments: React.FC<InvestmentsProps> = ({
   }, [inventory, transactions]);
 
   const sortedInventory = useMemo(() => {
-    const copy = [...enrichedInventory];
+    const q = inventoryQuery.trim().toLowerCase();
+    const copy = q
+      ? enrichedInventory.filter(
+          ({ stock }) =>
+            (stock.name || '').toLowerCase().includes(q) ||
+            (stock.symbol || '').toLowerCase().includes(q)
+        )
+      : [...enrichedInventory];
     if (sortBy === 'NET_PROFIT') {
       return copy.sort((a, b) => b.perf.netProfit - a.perf.netProfit);
     }
@@ -145,7 +153,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
       return copy.sort((a, b) => b.perf.roi - a.perf.roi);
     }
     return copy.sort((a, b) => b.perf.marketValue - a.perf.marketValue);
-  }, [enrichedInventory, sortBy]);
+  }, [enrichedInventory, sortBy, inventoryQuery]);
 
   const baseStockNameMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -530,27 +538,37 @@ export const Investments: React.FC<InvestmentsProps> = ({
               </h3>
 
               {inventory.length > 1 && (
-                <div className="flex items-center bg-[var(--bg-elevated)] p-0.5 rounded-lg border border-[var(--border-subtle)] text-[11px]">
-                  {(
-                    [
-                      ['MARKET_VALUE', '市值'],
-                      ['NET_PROFIT', '損益'],
-                      ['ROI', '報酬率'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setSortBy(key)}
-                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                        sortBy === key
-                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <input
+                    type="search"
+                    aria-label="搜尋持股"
+                    value={inventoryQuery}
+                    onChange={e => setInventoryQuery(e.target.value)}
+                    placeholder="搜尋代號或名稱..."
+                    className="w-36 sm:w-44 h-8 px-2.5 rounded-lg text-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+                  />
+                  <div className="flex items-center bg-[var(--bg-elevated)] p-0.5 rounded-lg border border-[var(--border-subtle)] text-[11px]">
+                    {(
+                      [
+                        ['MARKET_VALUE', '市值'],
+                        ['NET_PROFIT', '損益'],
+                        ['ROI', '報酬率'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSortBy(key)}
+                        className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                          sortBy === key
+                            ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

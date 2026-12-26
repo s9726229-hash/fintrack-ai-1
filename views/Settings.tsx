@@ -115,6 +115,8 @@ export const Settings: React.FC<SettingsProps> = ({
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [previewContent, setPreviewContent] = useState<{ parsed: ParsedBackup; preview: BackupPreview } | null>(null);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
 
   // Encrypted Connection Vault State
   const vaultCryptoAvailable = isVaultCryptoAvailable();
@@ -672,16 +674,22 @@ export const Settings: React.FC<SettingsProps> = ({
   };
 
   const handleReset = () => {
-    if (confirm("確定要重置系統嗎？所有資料都會被刪除。")) {
-        clearAllData();
-        setGoogleClientId('');
-        setNasUrl('');
-        setNasPin('');
-        setNasBackups([]);
-        setIsDriveConnected(false);
-        onDataChange();
-        showNotify('success', '系統已重置。');
-    }
+    setResetConfirmText('');
+    setIsResetModalOpen(true);
+  };
+
+  const handleConfirmReset = () => {
+    if (resetConfirmText.trim().toUpperCase() !== 'RESET') return;
+    clearAllData();
+    setGoogleClientId('');
+    setNasUrl('');
+    setNasPin('');
+    setNasBackups([]);
+    setIsDriveConnected(false);
+    setIsResetModalOpen(false);
+    setResetConfirmText('');
+    onDataChange();
+    showNotify('success', '系統已重置，所有本地資料已清除。');
   };
 
   return (
@@ -1288,6 +1296,42 @@ export const Settings: React.FC<SettingsProps> = ({
               className="flex-1"
             >
               <Lock size={14} /> 解鎖並還原設定
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={isResetModalOpen}
+        onClose={() => setIsResetModalOpen(false)}
+        title="危險操作：重置所有本地資料"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            此操作將<strong className="text-[var(--gain)]">永久清除本機所有資產、交易、固定收支、預算與連線設定</strong>（不會刪除您已下載或儲存在 NAS／雲端的備份檔）。
+          </p>
+          <div>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1.5">
+              請輸入 <strong className="text-[var(--text-primary)]">RESET</strong> 以確認執行
+            </label>
+            <Input
+              aria-label="輸入 RESET 確認重置"
+              value={resetConfirmText}
+              onChange={e => setResetConfirmText(e.target.value)}
+              placeholder="輸入 RESET"
+            />
+          </div>
+          <div className="flex gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setIsResetModalOpen(false)} className="flex-1">
+              取消
+            </Button>
+            <Button
+              variant="danger"
+              disabled={resetConfirmText.trim().toUpperCase() !== 'RESET'}
+              onClick={handleConfirmReset}
+              className="flex-1"
+            >
+              確認清除全部資料
             </Button>
           </div>
         </div>

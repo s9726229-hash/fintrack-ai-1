@@ -17,6 +17,7 @@ import {
   computeDebtPlanning,
   projectCashFlowRunway,
   simulatePrepayment,
+  type PrepaymentMode,
 } from '../../services/debtPlanning';
 
 interface DebtPlanningPanelProps {
@@ -38,6 +39,7 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
   const [activeDebtTab, setActiveDebtTab] = useState<DebtTab>('OVERVIEW');
   const [simDebtId, setSimDebtId] = useState<string>('');
   const [simAmount, setSimAmount] = useState<string>('');
+  const [simMode, setSimMode] = useState<PrepaymentMode>('REDUCE_PAYMENT');
   const [horizonMonths, setHorizonMonths] = useState<6 | 12 | 18>(18);
   const [stressAmount, setStressAmount] = useState<string>('');
   const [stressStartMonth, setStressStartMonth] = useState<string>(() => {
@@ -67,8 +69,8 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
 
   const prepaySimulation = useMemo(() => {
     const debt = planning.debts.find(d => d.id === simDebtId);
-    return simulatePrepayment(debt, parseFloat(simAmount));
-  }, [simDebtId, simAmount, planning.debts]);
+    return simulatePrepayment(debt, parseFloat(simAmount), new Date(), simMode);
+  }, [simDebtId, simAmount, simMode, planning.debts]);
 
   if (planning.allDebtPayments.length === 0) {
     return null;
@@ -729,6 +731,25 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
 
           {activeDebtTab === 'SIM' && (
             <div className="space-y-4 animate-fade-in">
+              <div className="inline-flex bg-[var(--bg-elevated)] p-1 rounded-xl border border-[var(--border-subtle)] gap-1">
+                {([
+                  ['REDUCE_PAYMENT', '降低月付（年期不變）'],
+                  ['SHORTEN_TERM', '縮短期數（月付不變）'],
+                ] as const).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setSimMode(m)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      simMode === m
+                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <div className="flex gap-3 flex-wrap">
                 <Select
                   value={simDebtId}
@@ -760,34 +781,48 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                   </p>
                 ) : (
                   <div className="bg-[var(--loss-soft)] border border-[var(--loss-border)] rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] space-y-1.5 leading-relaxed">
-                    <p>
-                      「{prepaySimulation.debtName}」當月月付{' '}
-                      <span className="tabular-nums">{formatMoney(prepaySimulation.currentMonthly)}</span> →{' '}
-                      <span className="font-bold text-[var(--loss)] tabular-nums">
-                        {formatMoney(prepaySimulation.newMonthly)}
-                      </span>
-                      （每月減少{' '}
-                      <span className="font-bold text-[var(--loss)] tabular-nums">
-                        {formatMoney(prepaySimulation.monthlySaved)}
-                      </span>
-                      ）
-                    </p>
-                    {prepaySimulation.inGrace && (
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        寬限期後月付 {formatMoney(prepaySimulation.postGraceOld)} →{' '}
-                        <span className="text-[var(--loss)] font-semibold tabular-nums">
-                          {formatMoney(prepaySimulation.postGraceNew)}
+                    {prepaySimulation.mode === 'SHORTEN_TERM' ? (
+                      <p>
+                        維持月付 <span className="tabular-nums font-semibold">{formatMoney(prepaySimulation.postGraceNew)}</span>，剩餘期數從{' '}
+                        <span className="tabular-nums">{prepaySimulation.oldMonths}</span> 期縮短至{' '}
+                        <span className="font-bold text-[var(--loss)] tabular-nums">
+                          {prepaySimulation.newMonths} 期
                         </span>
+                        （提早{' '}
+                        <span className="font-bold text-[var(--loss)] tabular-nums">
+                          {prepaySimulation.monthsSaved} 個月
+                        </span>
+                        清償）
                       </p>
+                    ) : (
+                      <>
+                        <p>
+                          「{prepaySimulation.debtName}」當月月付{' '}
+                          <span className="tabular-nums">{formatMoney(prepaySimulation.currentMonthly)}</span> →{' '}
+                          <span className="font-bold text-[var(--loss)] tabular-nums">
+                            {formatMoney(prepaySimulation.newMonthly)}
+                          </span>
+                          （每月減少{' '}
+                          <span className="font-bold text-[var(--loss)] tabular-nums">
+                            {formatMoney(prepaySimulation.monthlySaved)}
+                          </span>
+                          ）
+                        </p>
+                        {prepaySimulation.inGrace && (
+                          <p className="text-xs text-[var(--text-secondary)]">
+                            寬限期後月付 {formatMoney(prepaySimulation.postGraceOld)} →{' '}
+                            <span className="text-[var(--loss)] font-semibold tabular-nums">
+                              {formatMoney(prepaySimulation.postGraceNew)}
+                            </span>
+                          </p>
+                        )}
+                      </>
                     )}
                     <p>
                       至清償為止總利息約可省下{' '}
                       <span className="font-bold text-[var(--loss)] tabular-nums">
                         {formatMoney(prepaySimulation.interestSaved)}
                       </span>
-                    </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      * 以「月付金重新計算、年期不變」估算；若選擇維持月付金縮短年期，省下的利息會更多。
                     </p>
                   </div>
                 )

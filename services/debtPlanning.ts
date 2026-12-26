@@ -113,10 +113,13 @@ export function buildRecurringFromDebt(debt: UnlinkedDebtItem): RecurringItem {
   };
 }
 
+export type PrepaymentMode = 'REDUCE_PAYMENT' | 'SHORTEN_TERM';
+
 export type PrepaymentSimulationResult =
   | { payoff: true; debtName: string }
   | {
       payoff: false;
+      mode: PrepaymentMode;
       debtName: string;
       currentMonthly: number;
       newMonthly: number;
@@ -125,6 +128,9 @@ export type PrepaymentSimulationResult =
       postGraceNew: number;
       interestSaved: number;
       inGrace: boolean;
+      oldMonths: number;
+      newMonths: number;
+      monthsSaved: number;
     };
 
 function computeEqualPayment(principal: number, monthlyRate: number, months: number): number {
@@ -423,7 +429,8 @@ export function computeDebtPlanning(
 export function simulatePrepayment(
   debt: Asset | undefined,
   prepayAmount: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  mode: PrepaymentMode = 'REDUCE_PAYMENT'
 ): PrepaymentSimulationResult | null {
   if (
     !debt ||
@@ -448,17 +455,55 @@ export function simulatePrepayment(
   const inGrace = isInGracePeriod(debt, now);
   const graceMonthsLeft = inGrace ? getGraceMonthsLeft(debt, now) : 0;
   const oldPayment = computeEqualPayment(debt.amount, r, remainingAmortMonths);
-  const newPayment = computeEqualPayment(debt.amount - prepayAmount, r, remainingAmortMonths);
+  const newPrincipal = debt.amount - prepayAmount;
 
+  if (mode === 'SHORTEN_TERM') {
+    let newMonths = remainingAmortMonths;
+    if (r === 0) {
+      newMonths = Math.max(1, Math.ceil(newPrincipal / oldPayment));
+    } else {
+      const ratio = (newPrincipal * r) / oldPayment;
+      if (ratio >= 1) {
+        newMonths = remainingAmortMonths;
+      } else {
+        newMonths = Math.max(1, Math.ceil(-Math.log(1 - ratio) / Math.log(1 + r)));
+      }
+    }
+    const monthsSaved = Math.max(0, remainingAmortMonths - newMonths);
+    const oldTotalPaid = oldPayment * remainingAmortMonths + debt.amount * r * graceMonthsLeft;
+    const newTotalPaid = oldPayment * newMonths + newPrincipal * r * graceMonthsLeft + prepayAmount;
+    const interestSaved = Math.max(0, Math.round(oldTotalPaid - newTotalPaid));
+    const currentMonthly = inGrace ? Math.round(debt.amount * r) : Math.round(oldPayment);
+    const newMonthly = inGrace ? Math.round(newPrincipal * r) : Math.round(oldPayment);
+
+    return {
+      payoff: false,
+      mode,
+      debtName: debt.name,
+      currentMonthly,
+      newMonthly,
+      monthlySaved: Math.max(0, currentMonthly - newMonthly),
+      postGraceOld: Math.round(oldPayment),
+      postGraceNew: Math.round(oldPayment),
+      interestSaved,
+      inGrace,
+      oldMonths: remainingAmortMonths,
+      newMonths,
+      monthsSaved,
+    };
+  }
+
+  const newPayment = computeEqualPayment(newPrincipal, r, remainingAmortMonths);
   const interestSaved =
     (oldPayment - newPayment) * remainingAmortMonths - prepayAmount + prepayAmount * r * graceMonthsLeft;
   const currentMonthly = inGrace ? Math.round(debt.amount * r) : Math.round(oldPayment);
   const newMonthly = inGrace
-    ? Math.round((debt.amount - prepayAmount) * r)
+    ? Math.round(newPrincipal * r)
     : Math.round(newPayment);
 
   return {
     payoff: false,
+    mode,
     debtName: debt.name,
     currentMonthly,
     newMonthly,
@@ -467,6 +512,9 @@ export function simulatePrepayment(
     postGraceNew: Math.round(newPayment),
     interestSaved: Math.max(0, Math.round(interestSaved)),
     inGrace,
+    oldMonths: remainingAmortMonths,
+    newMonths: remainingAmortMonths,
+    monthsSaved: 0,
   };
 }
 

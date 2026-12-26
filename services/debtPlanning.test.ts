@@ -285,4 +285,24 @@ describe('debtPlanning service', () => {
     expect(afterSync.unlinkedDebts.map(d => d.id)).toEqual(['zr-1']);
     expect(afterSync.effectiveFixedExpense).toBe(summary.effectiveFixedExpense);
   });
+
+  it('supports SHORTEN_TERM prepayment mode saving more interest than REDUCE_PAYMENT', () => {
+    const now = new Date(2026, 0, 15);
+    const debt = makeDebt({
+      startDate: '2025-01-01',
+      originalAmount: 1_000_000,
+      amount: 900_000,
+      termYears: 10,
+      interestRate: 2.5,
+      interestOnlyPeriod: 0,
+    });
+    const reducePay = simulatePrepayment(debt, 200_000, now, 'REDUCE_PAYMENT');
+    const shortenTerm = simulatePrepayment(debt, 200_000, now, 'SHORTEN_TERM');
+    expect(reducePay && !reducePay.payoff && shortenTerm && !shortenTerm.payoff).toBe(true);
+    if (reducePay && !reducePay.payoff && shortenTerm && !shortenTerm.payoff) {
+      expect(shortenTerm.monthsSaved).toBeGreaterThan(20);
+      expect(shortenTerm.newMonths).toBeLessThan(shortenTerm.oldMonths);
+      expect(shortenTerm.interestSaved).toBeGreaterThan(reducePay.interestSaved);
+    }
+  });
 });

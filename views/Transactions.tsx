@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Transaction } from '../types';
 import {
-  Plus, UploadCloud, FileCheck2, Loader2, AlertTriangle, Pencil, Receipt, SlidersHorizontal
+  Plus, UploadCloud, FileCheck2, Loader2, AlertTriangle, Pencil, Receipt, SlidersHorizontal, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { Button, Modal, Input, Select } from '../components/ui';
 import { EXPENSE_CATEGORIES } from '../constants';
@@ -54,6 +54,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
     }
   }, [initialFilter]);
   const [timeRange, setTimeRange] = useState<TimeRange>('MONTH');
+  const [monthOffset, setMonthOffset] = useState(0);
 
   // Custom Date Range State
   const [customStart, setCustomStart] = useState('');
@@ -97,8 +98,8 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
 
     switch (timeRange) {
         case 'MONTH':
-            startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-            endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            startDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+            endDate = new Date(now.getFullYear(), now.getMonth() + monthOffset + 1, 0);
             break;
         case 'QUARTER':
             const quarter = Math.floor(now.getMonth() / 3);
@@ -127,8 +128,11 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
     startDate.setHours(0, 0, 0, 0);
     endDate.setHours(23, 59, 59, 999);
     
+    const activeMonthDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
     const label = timeRange === 'ALL'
         ? '所有紀錄'
+        : timeRange === 'MONTH'
+        ? `${activeMonthDate.getFullYear()}年${activeMonthDate.getMonth() + 1}月`
         : `${formatDate(startDate)} ~ ${formatDate(endDate)}`;
 
     const processedTransactions = transactions.filter(t => {
@@ -145,7 +149,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     
     return { filteredTransactions: processedTransactions, dateRangeLabel: label };
-  }, [transactions, timeRange, customStart, customEnd, filter]);
+  }, [transactions, timeRange, monthOffset, customStart, customEnd, filter]);
   
   // Layer 2: Calculate aggregate stats based on filtered data.
   const rangeStats = useMemo(() => {
@@ -321,7 +325,42 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
           <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             收支記帳
           </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">{dateRangeLabel}</p>
+          <div className="flex items-center gap-1 mt-1">
+            <button
+              type="button"
+              aria-label="上一個月"
+              onClick={() => {
+                setTimeRange('MONTH');
+                setMonthOffset(o => o - 1);
+              }}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums min-w-[96px] text-center">
+              {dateRangeLabel}
+            </span>
+            <button
+              type="button"
+              aria-label="下一個月"
+              onClick={() => {
+                setTimeRange('MONTH');
+                setMonthOffset(o => o + 1);
+              }}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+            >
+              <ChevronRight size={16} />
+            </button>
+            {timeRange === 'MONTH' && monthOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => setMonthOffset(0)}
+                className="ml-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--accent-soft)] text-[var(--accent-text)]"
+              >
+                本月
+              </button>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {invosLocalAvailable && (
