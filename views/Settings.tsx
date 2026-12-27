@@ -55,6 +55,8 @@ import { readPortableSnapshot } from '../services/backup/snapshot';
 import { recordBackup } from '../services/backup/status';
 import { BackupStatusPanel } from '../components/BackupStatusPanel';
 import { BackupIgnoredFields } from '../components/BackupIgnoredFields';
+import { getMealSubsidySettings, saveMealSubsidySettings, findSubsidyBackfill, applySubsidyBackfill, type MealSubsidySettings } from '../services/mealSubsidy';
+import { getTransactions, saveTransactions } from '../services/storage';
 
 import type { ManualUpdateCheckResult } from '../hooks/usePwaUpdate';
 import type { PwaInstallState } from '../hooks/usePwaInstall';
@@ -89,6 +91,8 @@ export const Settings: React.FC<SettingsProps> = ({
   const [showIosInstallGuide, setShowIosInstallGuide] = useState(false);
   const [notification, setNotification] = useState<{type: 'success' | 'error', message: string} | null>(null);
   const [feeDiscount, setFeeDiscount] = useState(0.28);
+  const [mealSubsidy, setMealSubsidy] = useState<MealSubsidySettings>(() => getMealSubsidySettings());
+  const [subsidyPreview, setSubsidyPreview] = useState<{ count: number; totalSubsidy: number } | null>(null);
 
   const [finmindToken, setFinmindToken] = useState('');
   const [apiUsage, setApiUsage] = useState<{ user_count: number, api_request_limit: number } | null>(null);
@@ -241,6 +245,22 @@ export const Settings: React.FC<SettingsProps> = ({
 
 
   
+  const handleSaveMealSubsidy = () => {
+      saveMealSubsidySettings(mealSubsidy);
+      const preview = findSubsidyBackfill(getTransactions(), mealSubsidy);
+      setSubsidyPreview(preview.count > 0 ? { count: preview.count, totalSubsidy: preview.totalSubsidy } : null);
+      showNotify('success', preview.count > 0 ? `餐費補助設定已儲存，歷史有 ${preview.count} 筆可補登（補助合計 ${preview.totalSubsidy}）` : '餐費補助設定已儲存');
+  };
+  const handleApplySubsidyBackfill = () => {
+      const txs = getTransactions();
+      const { candidates } = findSubsidyBackfill(txs, mealSubsidy);
+      if (candidates.length === 0) { setSubsidyPreview(null); return; }
+      saveTransactions(applySubsidyBackfill(txs, candidates));
+      setSubsidyPreview(null);
+      onDataChange();
+      showNotify('success', `已補登 ${candidates.length} 筆餐費補助沖銷`);
+  };
+
   const handleSaveFeeDiscount = () => {
       saveFeeDiscount(feeDiscount);
       showNotify('success', '手續費折扣已儲存！');
@@ -772,6 +792,30 @@ export const Settings: React.FC<SettingsProps> = ({
             </div>
             <Button theme="warm" onClick={handleSaveFeeDiscount} variant="secondary" className="shrink-0">儲存</Button>
           </div>
+        </div>
+        {/* 公司餐費補助 */}
+        <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+          <div className="flex items-center gap-1.5">
+            <label className="text-sm font-medium text-[var(--text-primary)]">公司餐費補助</label>
+            <InfoHint label="餐費補助說明">
+              發票店名含關鍵字時，每筆補助上限金額、未用完作廢，逐筆計算；支出保留原額，統計以自付計。
+            </InfoHint>
+            <label className="ml-auto flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+              <input type="checkbox" checked={mealSubsidy.enabled} onChange={(e) => setMealSubsidy({ ...mealSubsidy, enabled: e.target.checked })} />
+              啟用
+            </label>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Input theme="warm" value={mealSubsidy.keyword} onChange={(e) => setMealSubsidy({ ...mealSubsidy, keyword: e.target.value })} placeholder="門市關鍵字" className="text-sm flex-1" />
+            <Input theme="warm" type="number" min="0" value={mealSubsidy.cap} onChange={(e) => setMealSubsidy({ ...mealSubsidy, cap: Number(e.target.value) })} placeholder="每筆上限" className="text-sm sm:w-28" />
+            <Button theme="warm" onClick={handleSaveMealSubsidy} variant="secondary" className="shrink-0">儲存</Button>
+          </div>
+          {subsidyPreview && (
+            <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+              <span>歷史可補登 {subsidyPreview.count} 筆，補助合計 {subsidyPreview.totalSubsidy}</span>
+              <Button theme="warm" onClick={handleApplySubsidyBackfill} variant="secondary" className="shrink-0 text-xs">補登沖銷</Button>
+            </div>
+          )}
         </div>
       </section>
 

@@ -57,7 +57,7 @@ describe('safe portable backups', () => {
     expect(envelope.metadata).toMatchObject({
       format: 'fintrack-ai-backup',
       schemaVersion: 1,
-      appVersion: '8.2.0',
+      appVersion: '8.3.0',
       createdAt: '2026-08-13T00:00:00.000Z',
     });
     expect(JSON.parse(serialized)).toEqual(envelope);

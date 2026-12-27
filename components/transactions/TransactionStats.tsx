@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Transaction } from '../../types';
 import { formatMoney } from '../../services/format';
 import { CATEGORY_DOT_COLORS } from '../../constants';
+import { effectiveAmount } from '../../services/mealSubsidy';
 
 interface TransactionStatsProps {
   income: number;
@@ -21,7 +22,7 @@ export const TransactionStats: React.FC<TransactionStatsProps> = ({
     transactions
       .filter(t => t.type === 'EXPENSE' && t.amount > 0)
       .forEach(t => {
-        map.set(t.category || '其他', (map.get(t.category || '其他') || 0) + t.amount);
+        map.set(t.category || '其他', (map.get(t.category || '其他') || 0) + effectiveAmount(t));
       });
     const sorted = Array.from(map.entries())
       .map(([category, amount]) => ({

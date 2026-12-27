@@ -1,3 +1,4 @@
+import { effectiveAmount } from '../services/mealSubsidy';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Button, InfoHint, Tabs } from '../components/ui';
 import { AddTransactionModal } from '../components/transactions/TransactionModals';
@@ -235,7 +236,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const dayTxs = transactions.filter(t => t.date === dateStr);
       const income = dayTxs.filter(t => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
       const expenseTxs = dayTxs.filter(t => t.type === 'EXPENSE');
-      const expense = expenseTxs.reduce((s, t) => s + t.amount, 0);
+      const expense = expenseTxs.reduce((s, t) => s + effectiveAmount(t), 0);
       const dividend = dayTxs.filter(t => t.type === 'DIVIDEND').reduce((s, t) => s + t.amount, 0);
 
       const dayStockTxs = stockTransactions?.filter(t => t.date === dateStr && t.side === 'SELL') || [];
@@ -252,7 +253,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       };
 
       expenseCategories.forEach(cat => {
-        const catTotal = expenseTxs.filter(t => t.category === cat).reduce((s, t) => s + t.amount, 0);
+        const catTotal = expenseTxs.filter(t => t.category === cat).reduce((s, t) => s + effectiveAmount(t), 0);
         if (catTotal > 0) result[`exp_${cat}`] = -catTotal;
       });
 
@@ -277,7 +278,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       });
       const income = monthTxs.filter(t => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
       const monthExpenseTxs = monthTxs.filter(t => t.type === 'EXPENSE');
-      const expense = monthExpenseTxs.reduce((s, t) => s + t.amount, 0);
+      const expense = monthExpenseTxs.reduce((s, t) => s + effectiveAmount(t), 0);
 
       const dividend = monthTxs.filter(t => t.type === 'DIVIDEND').reduce((s, t) => s + t.amount, 0);
       const monthStockTxs =
@@ -317,7 +318,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const yearTxs = transactions.filter(t => new Date(t.date).getFullYear() === year);
       const income = yearTxs.filter(t => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
       const yearExpenseTxs = yearTxs.filter(t => t.type === 'EXPENSE');
-      const expense = yearExpenseTxs.reduce((s, t) => s + t.amount, 0);
+      const expense = yearExpenseTxs.reduce((s, t) => s + effectiveAmount(t), 0);
 
       const dividend = yearTxs.filter(t => t.type === 'DIVIDEND').reduce((s, t) => s + t.amount, 0);
       const yearStockTxs =
@@ -356,7 +357,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const income = thisTxs
       .filter(t => t.type === 'INCOME' || t.type === 'DIVIDEND')
       .reduce((s, t) => s + t.amount, 0);
-    const expense = thisTxs.filter(t => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
+    const expense = thisTxs.filter(t => t.type === 'EXPENSE').reduce((s, t) => s + effectiveAmount(t), 0);
     const netFlow = income - expense;
     const savingsRate = income > 0 ? (netFlow / income) * 100 : null;
     return {
@@ -393,7 +394,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const items = activeBudgets.map(b => {
       const spent = currentMonthExpenses
         .filter(t => t.category === b.category)
-        .reduce((sum, t) => sum + t.amount, 0);
+        .reduce((sum, t) => sum + effectiveAmount(t), 0);
       totalSpent += spent;
       totalLimit += b.limit;
       return {

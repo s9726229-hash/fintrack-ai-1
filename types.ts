@@ -177,6 +177,7 @@ export interface Transaction {
   note?: string;
   type: 'EXPENSE' | 'INCOME' | 'DIVIDEND';
   invoiceId?: string; // 電子發票號碼
+  subsidy?: number; // 公司餐費補助沖銷金額（原額保留，統計以 amount-subsidy 自付計）
   source?: 'MANUAL' | 'AI_VOICE' | 'INVOICE_CSV'; // 資料來源 (Removed unused CSV/AI_STOCK)
 }
 

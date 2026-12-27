@@ -1,3 +1,4 @@
+import { effectiveAmount } from '../services/mealSubsidy';
 import React, { useMemo, useState } from 'react';
 import { Transaction, BudgetConfig, RecurringItem } from '../types';
 import { BUDGET_CATEGORIES, BUDGET_EXCLUDED_CATEGORIES } from '../constants';
@@ -62,7 +63,7 @@ export const Budget: React.FC<BudgetProps> = ({
     });
 
     monthTransactions.forEach(t => {
-      catSpend[t.category] = (catSpend[t.category] || 0) + t.amount;
+      catSpend[t.category] = (catSpend[t.category] || 0) + effectiveAmount(t);
     });
 
     let trackedSpendSum = 0;

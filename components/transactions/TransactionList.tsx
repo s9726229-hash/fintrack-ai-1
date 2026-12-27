@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { effectiveAmount } from '../../services/mealSubsidy';
 import {
   ArrowUpRight,
   ArrowDownLeft,
@@ -54,7 +55,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
         groups.push(group);
       }
       group.items.push(t);
-      group.dayNet += t.type === 'EXPENSE' ? -t.amount : t.amount;
+      group.dayNet += t.type === 'EXPENSE' ? -effectiveAmount(t) : t.amount;
     });
     return groups;
   }, [pagedTransactions]);
@@ -93,7 +94,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
             {group.items.map(t => {
               const isRecurring = t.id.startsWith('recurring:') || t.item.startsWith('[固定]');
               const displayName = t.item.replace(/^\[固定\]\s*/, '');
-              const signedAmount = t.type === 'EXPENSE' ? -t.amount : t.amount;
+              const signedAmount = t.type === 'EXPENSE' ? -effectiveAmount(t) : t.amount;
 
               return (
                 <div
@@ -141,6 +142,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
 
                   <span className="text-sm font-semibold whitespace-nowrap tabular-nums text-[var(--text-primary)] shrink-0 text-right">
                     {formatMoney(signedAmount, { showPlus: t.type !== 'EXPENSE' })}
+                    {!!t.subsidy && (
+                      <span className="block text-[11px] font-normal text-[var(--text-muted)]">
+                        {formatMoney(t.amount)} －補助{formatMoney(t.subsidy)}
+                      </span>
+                    )}
                   </span>
 
                   <button

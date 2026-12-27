@@ -68,6 +68,7 @@ function validate(snapshot: PortableFinancialData, metadata: BackupMetadata): Ba
     if (!isRecord(transaction)) return add(path, 'invalid_type', 'Expected an object.');
     ['id', 'category', 'item'].forEach((key) => requiredString(transaction[key], `${path}.${key}`)); date(transaction.date, `${path}.date`); number(transaction.amount, `${path}.amount`);
     if (!['EXPENSE', 'INCOME', 'DIVIDEND'].includes(transaction.type as string)) add(`${path}.type`, 'invalid_enum', 'Unsupported transaction type.');
+    if (transaction.subsidy !== undefined && (typeof transaction.subsidy !== 'number' || !Number.isFinite(transaction.subsidy) || transaction.subsidy < 0)) add(`${path}.subsidy`, 'invalid_type', 'Expected a non-negative number.');
     if (transaction.source !== undefined && !['MANUAL', 'AI_VOICE', 'INVOICE_CSV'].includes(transaction.source as string)) add(`${path}.source`, 'invalid_enum', 'Unsupported transaction source.');
   });
   if (Array.isArray(snapshot.recurring)) snapshot.recurring.forEach((item, index) => {

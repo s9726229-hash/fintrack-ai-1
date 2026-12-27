@@ -21,6 +21,7 @@ import { TransactionStats } from '../components/transactions/TransactionStats';
 import { TransactionFilters, TimeRangeTabs, TimeRange } from '../components/transactions/TransactionFilters';
 import { TransactionList } from '../components/transactions/TransactionList';
 import { AddTransactionModal } from '../components/transactions/TransactionModals';
+import { applyMealSubsidy, effectiveAmount } from '../services/mealSubsidy';
 
 interface TransactionsProps {
   transactions: Transaction[];
@@ -156,7 +157,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
     let income = 0;
     let expense = 0;
     filteredTransactions.forEach(t => {
-      if (t.type === 'EXPENSE') expense += t.amount;
+      if (t.type === 'EXPENSE') expense += effectiveAmount(t);
       else income += t.amount; // INCOME 與 DIVIDEND 都算收入
     });
     return { income, expense, balance: income - expense };
@@ -225,7 +226,7 @@ export const Transactions: React.FC<TransactionsProps> = ({ transactions, onAdd,
         type: 'EXPENSE',
         invoiceId: normalizeInvoiceId(p.invoiceId),
         source: 'INVOICE_CSV',
-      }));
+      })).map(t => applyMealSubsidy(t));
 
     setImportSourceLabel(sourceLabel);
     setNewInvoices(newTransactions);
