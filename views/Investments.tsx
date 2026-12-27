@@ -15,7 +15,7 @@ import {
   Coins,
   CheckSquare,
 } from 'lucide-react';
-import { Button, Card, Tabs } from '../components/ui';
+import { Button, InfoHint, Tabs } from '../components/ui';
 import { InvestmentInputModal } from '../components/investments/InvestmentInputModal';
 import { DividendReceiptModal, type DividendReceipt } from '../components/investments/DividendReceiptModal';
 import {
@@ -496,28 +496,33 @@ export const Investments: React.FC<InvestmentsProps> = ({
           {/* 極簡股票總市值 Hero（取代三張並排 KPI 卡片） */}
           <section className="pt-1 pb-4 border-b border-[var(--border-subtle)]">
             <div className="text-xs text-[var(--text-secondary)] mb-1">庫存總市值</div>
-            <div className="flex items-baseline gap-3 flex-wrap">
+            <div className="flex items-baseline gap-2.5 flex-wrap">
               <div className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--text-primary)] tabular-nums">
                 ${stats.totalMarketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <span
-                className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
-                  stats.totalPL > 0
-                    ? 'text-[var(--gain)]'
-                    : stats.totalPL < 0
-                    ? 'text-[var(--loss)]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                {stats.totalPL > 0 ? '+' : stats.totalPL < 0 ? '−' : ''}$
-                {Math.abs(stats.totalPL).toLocaleString(undefined, { maximumFractionDigits: 0 })}{' '}
-                ({stats.totalPLPercent > 0 ? '+' : ''}
-                {stats.totalPLPercent.toFixed(1)}%)
-              </span>
+              <div className="inline-flex items-center gap-1">
+                <span
+                  className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
+                    stats.totalPL > 0
+                      ? 'text-[var(--gain)]'
+                      : stats.totalPL < 0
+                      ? 'text-[var(--loss)]'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {stats.totalPL > 0 ? '+' : stats.totalPL < 0 ? '−' : ''}$
+                  {Math.abs(stats.totalPL).toLocaleString(undefined, { maximumFractionDigits: 0 })}{' '}
+                  ({stats.totalPLPercent > 0 ? '+' : ''}
+                  {stats.totalPLPercent.toFixed(1)}%)
+                </span>
+                <InfoHint label="損益組成說明">
+                  總損益已計入買進手續費、預估賣出手續費（依設定折扣）與證交稅（股票 0.3%、ETF 0.1%），故與單純「市值 − 成本」會有交易稅費差額。
+                </InfoHint>
+              </div>
             </div>
             {stats.totalCost > 0 && (
               <div className="text-xs text-[var(--text-muted)] tabular-nums mt-1.5">
-                總成本 ${stats.totalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} · 共 {inventory.length} 檔持股
+                總成本（含買進手續費）${stats.totalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} · 共 {inventory.length} 檔持股
               </div>
             )}
           </section>
@@ -579,12 +584,6 @@ export const Investments: React.FC<InvestmentsProps> = ({
                       : perf.netProfit < 0
                       ? 'text-[var(--loss)]'
                       : 'text-[var(--text-secondary)]';
-                  const plBadge =
-                    perf.netProfit > 0
-                      ? { bg: 'var(--gain-soft)', text: 'var(--gain)', border: 'var(--gain-border)', Icon: TrendingUp }
-                      : perf.netProfit < 0
-                      ? { bg: 'var(--loss-soft)', text: 'var(--loss)', border: 'var(--loss-border)', Icon: TrendingDown }
-                      : { bg: 'var(--bg-elevated)', text: 'var(--text-muted)', border: 'var(--border-subtle)', Icon: Minus };
                   const weightPct =
                     stats.totalMarketValue > 0 ? (perf.marketValue / stats.totalMarketValue) * 100 : 0;
 
@@ -601,19 +600,8 @@ export const Investments: React.FC<InvestmentsProps> = ({
                         }
                       }}
                       aria-label={`編輯 ${pos.name}`}
-                      className="min-h-[60px] flex items-center gap-2.5 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer group"
+                      className="min-h-[60px] flex items-center gap-2 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer group"
                     >
-                      <div
-                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
-                        style={{
-                          backgroundColor: plBadge.bg,
-                          color: plBadge.text,
-                          borderColor: plBadge.border,
-                        }}
-                      >
-                        <plBadge.Icon size={16} />
-                      </div>
-
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="font-semibold text-[var(--text-primary)] text-sm truncate">
@@ -664,7 +652,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
                           e.stopPropagation();
                           onDelete(pos.id);
                         }}
-                        className="w-11 h-11 -mr-1.5 rounded-xl shrink-0 flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
+                        className="w-9 h-11 rounded-xl shrink-0 flex items-center justify-end text-[var(--text-muted)] hover:text-[var(--gain)] transition-colors"
                         title="刪除"
                         aria-label={`刪除 ${pos.name}`}
                       >

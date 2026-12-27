@@ -123,7 +123,7 @@ export const AssetList: React.FC<AssetListProps> = ({
                             }
                         }}
                         aria-label={`編輯 ${asset.name}`}
-                        className="min-h-[60px] flex items-center gap-2.5 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer group"
+                        className="min-h-[60px] flex items-center gap-2 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer group"
                     >
                         <div
                           className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
@@ -151,7 +151,7 @@ export const AssetList: React.FC<AssetListProps> = ({
                                 e.stopPropagation();
                                 setPendingDelete(asset);
                             }}
-                            className="w-11 h-11 -mr-1.5 rounded-xl shrink-0 flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
+                            className="w-9 h-11 rounded-xl shrink-0 flex items-center justify-end text-[var(--text-muted)] hover:text-[var(--gain)] transition-colors"
                             title="刪除"
                             aria-label={`刪除 ${asset.name}`}
                         >

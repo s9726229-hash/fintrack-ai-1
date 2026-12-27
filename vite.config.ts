@@ -15,8 +15,12 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon-512.png'],
+      workbox: {
+        cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/api\//],
+      },
       manifest: {
         name: 'FinTrack AI 財務管家',
         short_name: 'FinTrack',

@@ -16,6 +16,6 @@ describe('Sidebar release version', () => {
       />,
     );
 
-    expect(screen.getByText('V8.1.0')).toBeInTheDocument();
+    expect(screen.getByText('V8.1.1')).toBeInTheDocument();
   });
 });

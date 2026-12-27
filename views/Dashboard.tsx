@@ -700,9 +700,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 key={row.key}
                 type="button"
                 onClick={row.onClick}
-                className="w-full min-h-[56px] flex items-center justify-between gap-3 py-3 px-1 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
+                className="w-full min-h-[56px] flex items-center justify-between gap-2 py-3 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
                     <row.icon size={16} />
                   </div>
@@ -711,21 +711,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <div className="text-xs text-[var(--text-muted)]">{row.sub}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                    {formatMoney(row.value)}
-                  </span>
-                  <ChevronRight size={15} className="text-[var(--text-muted)]" />
-                </div>
+                <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)] shrink-0 text-right">
+                  {formatMoney(row.value)}
+                </span>
+                <span className="w-9 flex justify-end shrink-0 text-[var(--text-muted)]">
+                  <ChevronRight size={15} />
+                </span>
               </button>
             ))}
 
           <button
             type="button"
             onClick={openDebtView}
-            className="w-full min-h-[56px] flex items-center justify-between gap-3 py-3 px-1 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
+            className="w-full min-h-[56px] flex items-center justify-between gap-2 py-3 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
                 <CreditCard size={16} />
               </div>
@@ -738,20 +738,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                {totalDebt > 0 ? formatMoney(-totalDebt) : '$0'}
-              </span>
-              <ChevronRight size={15} className="text-[var(--text-muted)]" />
-            </div>
+            <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)] shrink-0 text-right">
+              {totalDebt > 0 ? formatMoney(-totalDebt) : '$0'}
+            </span>
+            <span className="w-9 flex justify-end shrink-0 text-[var(--text-muted)]">
+              <ChevronRight size={15} />
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => onChangeView('TRANSACTIONS')}
-            className="w-full min-h-[56px] flex items-center justify-between gap-3 py-3 px-1 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
+            className="w-full min-h-[56px] flex items-center justify-between gap-2 py-3 hover:bg-[var(--bg-surface-hover)] transition-colors text-left"
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
                 <Activity size={16} />
               </div>
@@ -764,12 +764,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                {monthlyCashFlow.hasData ? formatMoney(monthlyCashFlow.netFlow, { showPlus: true }) : '—'}
-              </span>
-              <ChevronRight size={15} className="text-[var(--text-muted)]" />
-            </div>
+            <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)] shrink-0 text-right">
+              {monthlyCashFlow.hasData ? formatMoney(monthlyCashFlow.netFlow, { showPlus: true }) : '—'}
+            </span>
+            <span className="w-9 flex justify-end shrink-0 text-[var(--text-muted)]">
+              <ChevronRight size={15} />
+            </span>
           </button>
         </div>
       </section>

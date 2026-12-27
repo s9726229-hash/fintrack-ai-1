@@ -70,21 +70,23 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
 
   if (transactions.length === 0) {
     return (
-      <EmptyState
-        icon={<Search size={20} />}
-        title="找不到符合條件的交易紀錄"
-        description="點擊下方「＋ 記一筆」新增收支，或調整搜尋與時間區間"
-      />
+      <div className="pb-28">
+        <EmptyState
+          icon={<Search size={20} />}
+          title="尚無符合的交易紀錄"
+          description="點擊下方「記一筆」新增，或調整篩選條件"
+        />
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-28">
       {groupedTransactions.map(group => (
         <div key={group.date}>
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pb-2 border-b border-[var(--border-subtle)]">
             <span className="font-semibold text-[var(--text-secondary)]">{group.label}</span>
-            <span className="tabular-nums">{formatMoney(group.dayNet, { showPlus: true })}</span>
+            <span className="tabular-nums pr-11">{formatMoney(group.dayNet, { showPlus: true })}</span>
           </div>
 
           <div className="divide-y divide-[var(--border-subtle)]">
@@ -96,9 +98,19 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
               return (
                 <div
                   key={t.id}
-                  className="min-h-[56px] py-3 px-1 flex items-center justify-between gap-3 hover:bg-[var(--bg-surface-hover)] rounded-xl transition-colors group"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onEdit(t)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onEdit(t);
+                    }
+                  }}
+                  aria-label={`編輯 ${displayName}`}
+                  className="min-h-[60px] py-2.5 flex items-center gap-2 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     {renderIcon(t.type)}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 min-w-0">
@@ -127,29 +139,22 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                    <span className="text-sm font-semibold whitespace-nowrap tabular-nums text-[var(--text-primary)] mr-1">
-                      {formatMoney(signedAmount, { showPlus: t.type !== 'EXPENSE' })}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onEdit(t)}
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
-                      title="編輯"
-                      aria-label={`編輯 ${displayName}`}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(t.id)}
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--gain)] hover:bg-[var(--gain-soft)] transition-colors"
-                      title="刪除"
-                      aria-label={`刪除 ${displayName}`}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
+                  <span className="text-sm font-semibold whitespace-nowrap tabular-nums text-[var(--text-primary)] shrink-0 text-right">
+                    {formatMoney(signedAmount, { showPlus: t.type !== 'EXPENSE' })}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={e => {
+                      e.stopPropagation();
+                      onDelete(t.id);
+                    }}
+                    className="w-9 h-11 rounded-xl shrink-0 flex items-center justify-end text-[var(--text-muted)] hover:text-[var(--gain)] transition-colors"
+                    title="刪除"
+                    aria-label={`刪除 ${displayName}`}
+                  >
+                    <Trash2 size={15} />
+                  </button>
                 </div>
               );
             })}

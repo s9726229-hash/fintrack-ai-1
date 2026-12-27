@@ -42,15 +42,25 @@ export const InfoHint = ({
   className?: string;
 }) => {
   const [open, setOpen] = useState(false);
+  const [topPx, setTopPx] = useState<number | null>(null);
+  const btnRef = React.useRef<HTMLButtonElement>(null);
   const contentId = useId();
+
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setTopPx(Math.min(window.innerHeight - 140, Math.max(16, rect.bottom + 8)));
+    }
+    setOpen(prev => !prev);
+  };
+
   return (
     <span className={`relative inline-flex items-center align-middle ${className}`}>
       <button
+        ref={btnRef}
         type="button"
-        onClick={e => {
-          e.stopPropagation();
-          setOpen(prev => !prev);
-        }}
+        onClick={toggle}
         aria-label={label}
         aria-expanded={open}
         aria-controls={contentId}
@@ -59,14 +69,24 @@ export const InfoHint = ({
         <Info size={14} />
       </button>
       {open && (
-        <div
-          id={contentId}
-          role="note"
-          onClick={e => e.stopPropagation()}
-          className="absolute left-0 top-full mt-1.5 z-40 w-[min(280px,calc(100vw-2rem))] p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl text-xs text-[var(--text-secondary)] leading-relaxed font-normal whitespace-normal animate-fade-in"
-        >
-          {children}
-        </div>
+        <>
+          <div
+            className="fixed inset-0 z-[60]"
+            onClick={e => {
+              e.stopPropagation();
+              setOpen(false);
+            }}
+          />
+          <div
+            id={contentId}
+            role="note"
+            onClick={e => e.stopPropagation()}
+            style={topPx !== null ? { top: `${topPx}px` } : undefined}
+            className="fixed left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-sm z-[62] p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl text-xs text-[var(--text-secondary)] leading-relaxed font-normal whitespace-normal animate-fade-in"
+          >
+            {children}
+          </div>
+        </>
       )}
     </span>
   );
@@ -361,7 +381,7 @@ export const EmptyState = ({
 }) => {
   return (
     <div
-      className={`flex flex-col items-center justify-center text-center py-10 px-4 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/50 ${className}`}
+      className={`flex flex-col items-center justify-center text-center py-10 px-4 ${className}`}
     >
       {icon && (
         <div className="w-11 h-11 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mb-3">

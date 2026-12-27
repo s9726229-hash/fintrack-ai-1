@@ -120,8 +120,9 @@ describe('Assets view debt planning integration', () => {
       />
     );
 
-    // Shows debt pressure with numerator and denominator
-    expect(screen.getByText(/還款壓力：每月應繳/)).toBeInTheDocument();
+    // Shows debt pressure percentage and reveals numerator/denominator inside InfoHint
+    expect(screen.getByText('還款壓力')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '還款壓力算法' }));
     expect(screen.getByText(/÷ 固定收入/)).toBeInTheDocument();
 
     // One-click sync unlinked debt to recurring

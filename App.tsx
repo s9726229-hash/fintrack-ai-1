@@ -12,13 +12,14 @@ import { ViewState } from './types';
 import * as storage from './services/storage';
 import { applyCategoryMigration } from './services/categoryMigration';
 import { checkNasServerStatus } from './services/nasSync';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, RefreshCw, X } from 'lucide-react';
 import { useAutoTasks } from './hooks/useAutoTasks';
 import { useTheme } from './hooks/useTheme';
 import { useImportRecovery } from './hooks/useImportRecovery';
 import { ImportRecoveryGate } from './components/ImportRecoveryGate';
 import { useFinancialWriterGate } from './hooks/useFinancialWriterGate';
 import { useDeleteUndo } from './hooks/useDeleteUndo';
+import { usePwaUpdate } from './hooks/usePwaUpdate';
 import { useAssetsDomain } from './hooks/useAssetsDomain';
 import { useTransactionsDomain } from './hooks/useTransactionsDomain';
 import { useRecurringDomain } from './hooks/useRecurringDomain';
@@ -33,6 +34,7 @@ export default function App() {
   const writerGate = useFinancialWriterGate(recoveryReady);
   const writersEnabled = writerGate.enabled;
   const deleteUndo = useDeleteUndo(writersEnabled);
+  const pwaUpdate = usePwaUpdate();
 
   const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,6 +47,14 @@ export default function App() {
       toastTimerRef.current = null;
     }, durationMs);
   }, []);
+
+  useEffect(() => {
+    if (!deleteUndo.label || !writersEnabled) return;
+    const timer = setTimeout(() => {
+      deleteUndo.clear();
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [deleteUndo.label, writersEnabled]);
 
   useEffect(() => {
     return () => {
@@ -275,12 +285,41 @@ export default function App() {
             onImportFinish={writerGate.finishImport}
           />
         )}
-        {((deleteUndo.label && writersEnabled) || toast) && (
-          <div className="fixed top-2 md:top-5 left-1/2 -translate-x-1/2 z-[65] flex flex-col items-center gap-2 w-[calc(100vw-2rem)] max-w-md pointer-events-none">
-            {deleteUndo.label && writersEnabled && (
+        {(pwaUpdate.needRefresh || (deleteUndo.label && writersEnabled) || toast) && (
+          <div
+            className={`fixed left-1/2 -translate-x-1/2 z-[65] w-[calc(100vw-2rem)] max-w-md pointer-events-none ${
+              view === 'TRANSACTIONS' ? 'bottom-36 md:bottom-24' : 'bottom-20 md:bottom-6'
+            }`}
+          >
+            {pwaUpdate.needRefresh ? (
               <div
                 role="status"
-                className="pointer-events-auto w-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5"
+                className="pointer-events-auto w-full bg-[var(--bg-surface)] border border-[var(--accent-border)] text-[var(--text-primary)] px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 animate-fade-in"
+              >
+                <RefreshCw size={15} className="text-[var(--accent-text)] shrink-0" />
+                <span className="text-sm font-medium min-w-0 flex-1 truncate">
+                  發現新版本，可立即更新
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void pwaUpdate.applyUpdate()}
+                  className="text-[var(--accent-text)] whitespace-nowrap shrink-0 font-semibold text-sm min-h-[36px] px-2 hover:underline"
+                >
+                  立即更新
+                </button>
+                <button
+                  type="button"
+                  aria-label="稍後更新"
+                  onClick={pwaUpdate.dismissUpdate}
+                  className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ) : deleteUndo.label && writersEnabled ? (
+              <div
+                role="status"
+                className="pointer-events-auto w-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 animate-fade-in"
               >
                 <span className="text-sm min-w-0 flex-1 truncate">
                   已刪除「{deleteUndo.label}」
@@ -307,8 +346,7 @@ export default function App() {
                   <X size={16} />
                 </button>
               </div>
-            )}
-            {toast && (
+            ) : toast ? (
               <div
                 role="status"
                 className="pointer-events-auto w-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 animate-fade-in"
@@ -316,7 +354,7 @@ export default function App() {
                 <div className="bg-[var(--loss-soft)] text-[var(--loss)] p-1 rounded-full shrink-0">
                   <CheckCircle2 size={16} />
                 </div>
-                <span className="font-medium text-sm min-w-0 flex-1 leading-snug">{toast.message}</span>
+                <span className="font-medium text-sm min-w-0 flex-1 truncate">{toast.message}</span>
                 <button
                   type="button"
                   aria-label="關閉通知"
@@ -326,7 +364,7 @@ export default function App() {
                   <X size={15} />
                 </button>
               </div>
-            )}
+            ) : null}
           </div>
         )}
       </Layout>

@@ -764,7 +764,7 @@ export const Settings: React.FC<SettingsProps> = ({
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">進階連線</h3>
 
-        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+        <div className="divide-y divide-[var(--border-subtle)]">
           {/* 1. FinMind API */}
           <div>
             <button

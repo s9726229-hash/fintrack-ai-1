@@ -121,7 +121,7 @@ describe('Investments view streamlined UX and bug fixes', () => {
     expect(screen.queryByRole('button', { name: /匯入交易 CSV/ })).not.toBeInTheDocument();
 
     // Displays total cost (including buy fees via calculateStockPerformance), current/avg price, and allocation %
-    expect(screen.getByText(/總成本 \$900,\d{3}/)).toBeInTheDocument();
+    expect(screen.getByText(/總成本（含買進手續費）\$900,\d{3}/)).toBeInTheDocument();
     expect(screen.getByText(/現價 \$1,000/)).toBeInTheDocument();
     expect(screen.getByText('87%')).toBeInTheDocument();
 

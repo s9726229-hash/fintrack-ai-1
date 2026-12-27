@@ -153,17 +153,39 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
         {planning.monthlyInterest > 0 && (
           <>
             <span className="text-[var(--text-muted)]">·</span>
-            <span>
-              利息{' '}
-              <strong
-                className={
-                  planning.fixedIncome > 0 && planning.monthlyInterest / planning.fixedIncome > 0.3
-                    ? 'text-[var(--warn)]'
-                    : 'text-[var(--text-primary)]'
-                }
-              >
-                {formatMoney(planning.monthlyInterest)}/月
-              </strong>
+            <span className="inline-flex items-center gap-0.5">
+              <span>
+                利息{' '}
+                <strong
+                  className={
+                    planning.fixedIncome > 0 && planning.monthlyInterest / planning.fixedIncome > 0.3
+                      ? 'text-[var(--warn)]'
+                      : 'text-[var(--text-primary)]'
+                  }
+                >
+                  {formatMoney(planning.monthlyInterest)}/月
+                </strong>
+              </span>
+              <InfoHint label="利息明細說明">
+                <div className="space-y-1.5">
+                  <p>
+                    年息預估約 <strong className="text-[var(--text-primary)]">{formatMoney(planning.monthlyInterest * 12)}</strong>
+                    {planning.fixedIncome > 0
+                      ? `（佔固定收入 ${((planning.monthlyInterest / planning.fixedIncome) * 100).toFixed(1)}%）`
+                      : ''}
+                  </p>
+                  {planning.interestItems.map(i => (
+                    <div key={i.name} className="flex items-center justify-between gap-4">
+                      <span>
+                        {i.name}（{i.interestRate}%）
+                      </span>
+                      <span className="tabular-nums text-[var(--gain)] font-medium">
+                        {formatMoney(i.monthly)}/月
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </InfoHint>
             </span>
           </>
         )}
@@ -214,11 +236,13 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
           {activeDebtTab === 'OVERVIEW' && (
             <div className="space-y-3">
               {pressureRatio !== null && (
-                <div className="flex items-center justify-between gap-2 flex-wrap text-xs tabular-nums">
-                  <span className="text-[var(--text-secondary)]">
-                    還款壓力：每月應繳 <strong className="text-[var(--text-primary)]">{formatMoney(planning.totalMonthlyPayment)}</strong> ÷ 固定收入{' '}
-                    <strong className="text-[var(--text-primary)]">{formatMoney(planning.fixedIncome)}</strong>
-                  </span>
+                <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+                  <div className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                    <span>還款壓力</span>
+                    <InfoHint label="還款壓力算法">
+                      每月應繳 {formatMoney(planning.totalMonthlyPayment)} ÷ 固定收入 {formatMoney(planning.fixedIncome)} = {pressureRatio.toFixed(1)}%
+                    </InfoHint>
+                  </div>
                   <span
                     className={`font-bold ${
                       pressureRatio > 40
@@ -301,34 +325,6 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                   );
                 })}
               </div>
-
-              {/* 吸收原「利息成本」分頁：只留一行利息彙總 + ⓘ 明細 */}
-              {planning.monthlyInterest > 0 && (
-                <div className="flex items-center justify-between gap-2 pt-1 text-xs text-[var(--text-secondary)] tabular-nums">
-                  <div className="flex items-center gap-1">
-                    <span>年息預估約 {formatMoney(planning.monthlyInterest * 12)}</span>
-                    <InfoHint label="各筆利息明細">
-                      <div className="space-y-1">
-                        {planning.interestItems.map(i => (
-                          <div key={i.name} className="flex items-center justify-between gap-4">
-                            <span>
-                              {i.name}（{i.interestRate}%）
-                            </span>
-                            <span className="tabular-nums text-[var(--gain)] font-medium">
-                              {formatMoney(i.monthly)}/月
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </InfoHint>
-                  </div>
-                  {planning.fixedIncome > 0 && (
-                    <span className="text-[var(--text-muted)]">
-                      佔固定收入 {((planning.monthlyInterest / planning.fixedIncome) * 100).toFixed(1)}%
-                    </span>
-                  )}
-                </div>
-              )}
 
               {planning.overpayments.length > 0 && (
                 <div className="text-xs text-[var(--loss)] space-y-1">
@@ -438,10 +434,6 @@ export const DebtPlanningPanel: React.FC<DebtPlanningPanelProps> = ({
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
-
-                <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
-                  公式：流動現金 {formatMoney(planning.liquidCash)} ÷（固定支出 {formatMoney(planning.effectiveFixedExpense)} − 固定收入 {formatMoney(planning.fixedIncome)}）
-                </p>
 
                 {/* 摺疊式大額支出壓力測試 */}
                 <div>

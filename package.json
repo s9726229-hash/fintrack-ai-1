@@ -1,11 +1,11 @@
 {
   "name": "fintrack-ai",
   "private": true,
-  "version": "8.1.0",
+  "version": "8.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "node scripts/clean-dist.mjs && tsc && vite build",
     "preview": "vite preview",
     "start:nas": "node server/index.mjs",
     "test": "vitest run",

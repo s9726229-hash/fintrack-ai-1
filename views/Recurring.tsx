@@ -1,7 +1,7 @@
 
 
 import React, { useState, useMemo } from 'react';
-import { Button, Modal, Input, Select } from '../components/ui';
+import { Button, InfoHint, Modal, Input, Select } from '../components/ui';
 import { RecurringItem } from '../types';
 import {
   RefreshCw, CheckCircle2, ArrowUpRight, ArrowDownLeft, Activity,
@@ -162,9 +162,14 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
   return (
     <div className="space-y-5 animate-fade-in">
        <div className="flex justify-between items-center gap-3">
-         <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-           固定收支
-         </h2>
+         <div className="flex items-center gap-1.5 min-w-0">
+           <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate">
+             固定收支
+           </h2>
+           <InfoHint label="結構診斷說明">
+             <span className={healthAdviceColor}>{healthAdvice.text}</span>
+           </InfoHint>
+         </div>
          <Button onClick={handleOpenModal} title="新增固定項目" className="px-3.5 md:px-4 shrink-0">
             <Plus size={16}/>
             <span className="hidden md:inline">新增固定項目</span>
@@ -227,8 +232,8 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
          </div>
        )}
 
-       {/* 平放三欄彙總＋一行結構診斷 */}
-       <section className="border-b border-[var(--border-subtle)] pb-4 space-y-2.5">
+       {/* 平放三欄彙總（結構診斷收進標題 ⓘ） */}
+       <section className="border-b border-[var(--border-subtle)] pb-4">
          <div className="grid grid-cols-3 gap-3">
            <div className="min-w-0">
              <div className="text-[11px] text-[var(--text-muted)] truncate">每月固定收入</div>
@@ -251,7 +256,6 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
              </div>
            </div>
          </div>
-         <p className={`text-xs leading-relaxed ${healthAdviceColor}`}>{healthAdvice.text}</p>
        </section>
 
        {/* 平放固定收支清單：點整列編輯 + 狀態控制 + 單一刪除鈕 */}
@@ -288,7 +292,7 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                      setIsModalOpen(true);
                    }
                  }}
-                 className={`min-h-[60px] flex items-center gap-2.5 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer ${!active ? 'opacity-65' : ''}`}
+                 className={`min-h-[60px] flex items-center gap-2 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer ${!active ? 'opacity-65' : ''}`}
                >
                  <div className="min-w-0 flex-1">
                    <div className="flex items-center gap-1.5 min-w-0">
@@ -346,7 +350,7 @@ export const Recurring: React.FC<RecurringProps> = ({ items, executedLog, onAdd,
                    }}
                    aria-label={`刪除 ${item.name}`}
                    title="刪除"
-                   className="w-11 h-11 -mr-1.5 rounded-xl shrink-0 flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
+                   className="w-9 h-11 rounded-xl shrink-0 flex items-center justify-end text-[var(--text-muted)] hover:text-[var(--gain)] transition-colors"
                  >
                    <Trash2 size={15} />
                  </button>
