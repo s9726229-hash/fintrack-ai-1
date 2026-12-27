@@ -2,6 +2,7 @@ import React from 'react';
 import { ViewState } from '../../types';
 import { Theme } from '../../hooks/useTheme';
 import { Settings, Moon, Sun } from 'lucide-react';
+import { FinTrackLogo } from '../FinTrackLogo';
 
 interface MobileHeaderProps {
   onChangeView: (view: ViewState) => void;
@@ -18,24 +19,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({ onChangeView, theme,
         className="font-bold text-base tracking-tight flex items-center gap-2 text-[var(--text-primary)] min-h-[44px]"
         aria-label="回到總覽"
       >
-        <div className="w-7 h-7 rounded-lg bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center shrink-0">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M4 16.5L9.5 11L13.5 14.5L20 7.5"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M15.5 7.5H20V12"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+        <FinTrackLogo size={28} className="shrink-0 rounded-lg ring-1 ring-[var(--accent-border)]/60" />
         <span>FinTrack</span>
       </button>
 

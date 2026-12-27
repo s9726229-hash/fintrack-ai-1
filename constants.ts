@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   DIVIDEND_EVENTS: 'ft_dividend_events', // New V7.10.0: 股息事件（獨立於 Asset，全賣出後仍保留）
   DIVIDEND_SCANNED_AT: 'ft_dividend_scanned_at', // New V7.10.0: 各股票代號上次掃描股息的時間，用來降低重複掃描
   THEME: 'ft_theme', // New: 'warm' | 'dark'，全站配色主題
+  PWA_INSTALL_DISMISSED: 'ft_pwa_install_dismissed', // 裝置端是否已關閉 PWA 安裝引導
 };
 
 export const PORTABLE_STORAGE_KEYS = [
@@ -21,7 +22,7 @@ export const PORTABLE_STORAGE_KEYS = [
   'ft_stock_fee_discount', 'ft_tech_params', 'ft_dividend_events', 'ft_dividend_scanned_at',
 ] as const;
 
-export const DEVICE_STORAGE_KEYS = ['ft_theme', 'ft_google_client_id', 'ft_backup_status', 'ft_nas_url'] as const;
+export const DEVICE_STORAGE_KEYS = ['ft_theme', 'ft_google_client_id', 'ft_backup_status', 'ft_nas_url', 'ft_pwa_install_dismissed'] as const;
 export const SECRET_STORAGE_KEYS = ['ft_api_key', 'ft_finmind_token', 'ft_invos_token', 'ft_nas_pin'] as const;
 export const REBUILDABLE_CACHE_KEYS = ['ft_dsslab_raw_cache'] as const;
 export const UNSPECIFIED_STOCK_TRADE_TYPE = '未提供';

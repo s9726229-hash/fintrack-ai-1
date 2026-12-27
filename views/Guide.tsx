@@ -11,9 +11,20 @@ interface ReleaseEntry {
 
 const RELEASES: ReleaseEntry[] = [
   {
+    version: 'V8.2.0',
+    title: 'V8.2.0 PWA 安裝體驗、霧金圖示與冷啟動開場動畫',
+    badge: 'Latest',
+    summary: '全新霧金深底品牌圖示、iOS／Android 啟動畫面、冷啟動不阻塞開場動畫，以及低調安裝引導。',
+    details: [
+      '重新設計霧金上升曲線＋金幣圓環品牌圖示，完整產出 192／512／maskable 安全區／apple-touch-icon 180 並與導覽列共用視覺。',
+      '補齊 manifest 啟動設定與主流 iPhone 的 apple-touch-startup-image，並於首幀鎖定深淺底色消除白底閃爍。',
+      '新增 0.8 秒冷啟動開場動畫（霧金曲線描繪＋光暈擴散，支援深淺主題與 prefers-reduced-motion），完全不阻塞資料載入。',
+      '總覽與設定頁新增低調「安裝 FinTrack」按鈕與 iOS Safari 加入主畫面圖文引導，已安裝後自動隱藏且可永久關閉不重複打擾。',
+    ],
+  },
+  {
     version: 'V8.1.2',
     title: 'V8.1.2 PWA 快取更新強化與手動檢查更新',
-    badge: 'Latest',
     summary: '解除舊版快取卡死問題，導航改為網路優先並於設定頁新增「檢查更新」按鈕。',
     details: [
       'Service Worker 排除 index.html 靜態鎖死快取，改採 NetworkFirst 導航策略，並啟用自動接管與舊快取清理。',

@@ -2,6 +2,7 @@ import React from 'react';
 import { ViewState } from '../../types';
 import { Theme } from '../../hooks/useTheme';
 import { APP_VERSION } from '../../services/appVersion';
+import { FinTrackLogo } from '../FinTrackLogo';
 import {
   LayoutGrid,
   PieChart,
@@ -90,24 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className="hidden md:flex flex-col w-60 px-4 py-6 border-r border-[var(--border-subtle)] h-screen sticky top-0 bg-[var(--bg-sidebar)] shrink-0">
       {/* Brand Header */}
       <div className="mb-7 px-2 flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center shrink-0">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M4 16.5L9.5 11L13.5 14.5L20 7.5"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M15.5 7.5H20V12"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+        <FinTrackLogo size={32} className="shrink-0 rounded-lg ring-1 ring-[var(--accent-border)]/60" />
         <div className="leading-tight">
           <h1 className="text-[15px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
             FinTrack

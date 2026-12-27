@@ -16,7 +16,7 @@ import {
   saveNasSyncPin,
 } from '../services/storage';
 import { initGapi, initGis, handleAuthClick, uploadToDrive, downloadFromDrive, getBackupMetadata, checkConnection } from '../services/googleDrive';
-import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, Trash2, Percent, Copy, Lock, ChevronDown } from 'lucide-react';
+import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, Trash2, Percent, Copy, Lock, ChevronDown, Share, PlusSquare } from 'lucide-react';
 import { fetchFinMindUsage } from '../services/stock';
 import {
   isInvosLocalProxyAvailable,
@@ -57,6 +57,7 @@ import { BackupStatusPanel } from '../components/BackupStatusPanel';
 import { BackupIgnoredFields } from '../components/BackupIgnoredFields';
 
 import type { ManualUpdateCheckResult } from '../hooks/usePwaUpdate';
+import type { PwaInstallState } from '../hooks/usePwaInstall';
 
 interface SettingsProps {
   onDataChange: () => void;
@@ -67,6 +68,7 @@ interface SettingsProps {
   isCheckingUpdate?: boolean;
   onCheckAppUpdate?: () => Promise<ManualUpdateCheckResult>;
   onApplyAppUpdate?: () => Promise<void>;
+  pwaInstall?: PwaInstallState;
 }
 
 
@@ -81,8 +83,10 @@ export const Settings: React.FC<SettingsProps> = ({
   isCheckingUpdate = false,
   onCheckAppUpdate,
   onApplyAppUpdate,
+  pwaInstall,
 }) => {
   const [updateCheckMsg, setUpdateCheckMsg] = useState<string | null>(null);
+  const [showIosInstallGuide, setShowIosInstallGuide] = useState(false);
   const [notification, setNotification] = useState<{type: 'success' | 'error', message: string} | null>(null);
   const [feeDiscount, setFeeDiscount] = useState(0.28);
 
@@ -1201,7 +1205,53 @@ export const Settings: React.FC<SettingsProps> = ({
               <span>檢查更新</span>
             </Button>
           )}
+          {pwaInstall && !pwaInstall.isStandalone && pwaInstall.canPromptInstall && (
+            <Button
+              variant="secondary"
+              onClick={() => void pwaInstall.promptInstall()}
+              className="h-9 px-3.5 text-xs"
+            >
+              <Download size={14} />
+              <span>安裝 FinTrack</span>
+            </Button>
+          )}
+          {pwaInstall && !pwaInstall.isStandalone && pwaInstall.isIosSafari && (
+            <Button
+              variant="secondary"
+              onClick={() => setShowIosInstallGuide(prev => !prev)}
+              className="h-9 px-3.5 text-xs"
+            >
+              <PlusSquare size={14} />
+              <span>安裝 FinTrack</span>
+            </Button>
+          )}
         </div>
+        {showIosInstallGuide && pwaInstall && !pwaInstall.isStandalone && pwaInstall.isIosSafari && (
+          <div className="w-full max-w-sm rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-left space-y-2 animate-fade-in">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--text-primary)]">iOS Safari 加入主畫面</span>
+              <button
+                type="button"
+                onClick={() => setShowIosInstallGuide(false)}
+                aria-label="關閉 iOS 安裝教學"
+                className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] flex-wrap">
+              <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
+                <Share size={13} className="text-[var(--accent-text)] shrink-0" />
+                1. 點底部「分享」
+              </span>
+              <span className="text-[var(--text-muted)]">→</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
+                <PlusSquare size={13} className="text-[var(--accent-text)] shrink-0" />
+                2. 選「加入主畫面」
+              </span>
+            </div>
+          </div>
+        )}
         {updateCheckMsg && (
           <p role="status" className="text-xs text-[var(--text-secondary)]">
             {updateCheckMsg}

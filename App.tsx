@@ -20,6 +20,8 @@ import { ImportRecoveryGate } from './components/ImportRecoveryGate';
 import { useFinancialWriterGate } from './hooks/useFinancialWriterGate';
 import { useDeleteUndo } from './hooks/useDeleteUndo';
 import { usePwaUpdate } from './hooks/usePwaUpdate';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { LaunchSplash } from './components/LaunchSplash';
 import { useAssetsDomain } from './hooks/useAssetsDomain';
 import { useTransactionsDomain } from './hooks/useTransactionsDomain';
 import { useRecurringDomain } from './hooks/useRecurringDomain';
@@ -35,6 +37,7 @@ export default function App() {
   const writersEnabled = writerGate.enabled;
   const deleteUndo = useDeleteUndo(writersEnabled);
   const pwaUpdate = usePwaUpdate();
+  const pwaInstall = usePwaInstall();
 
   const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -187,7 +190,9 @@ export default function App() {
   );
 
   return (
-    <ImportRecoveryGate recovery={recovery} refreshData={refreshData}>
+    <>
+      <LaunchSplash isReady={recoveryReady} theme={theme} />
+      <ImportRecoveryGate recovery={recovery} refreshData={refreshData}>
       <Layout
         currentView={view}
         onChangeView={setView}
@@ -204,6 +209,7 @@ export default function App() {
             stockTransactions={stockTransactions}
             onChangeView={setView}
             onAddTransaction={addTransaction}
+            pwaInstall={pwaInstall}
           />
         )}
         {view === 'ASSETS' && (
@@ -287,6 +293,7 @@ export default function App() {
             isCheckingUpdate={pwaUpdate.isChecking}
             onCheckAppUpdate={pwaUpdate.checkForUpdate}
             onApplyAppUpdate={pwaUpdate.applyUpdate}
+            pwaInstall={pwaInstall}
           />
         )}
         {(pwaUpdate.needRefresh || (deleteUndo.label && writersEnabled) || toast) && (
@@ -372,6 +379,7 @@ export default function App() {
           </div>
         )}
       </Layout>
-    </ImportRecoveryGate>
+      </ImportRecoveryGate>
+    </>
   );
 }

@@ -2,17 +2,28 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>FinTrack AI 財務管家</title>
+    <meta name="theme-color" content="#090B10" />
+    <style>
+      /* 首幀載入前即鎖定底色，避免冷啟動或主題切換出現白底閃爍 */
+      html, body { background-color: #090B10; margin: 0; }
+      html[data-theme="warm"], html[data-theme="warm"] body { background-color: #F6F7F9; }
+    </style>
     <script>
-      // 在 React 掛載前先套用主題，預設採深色優先財富風，避免載入瞬間閃爍
+      // 在 React 掛載前先套用主題與對應的狀態列顏色，預設採深色優先財富風，避免載入瞬間閃爍
       (function () {
+        var theme = 'dark';
         try {
-          var t = localStorage.getItem('ft_theme');
-          document.documentElement.setAttribute('data-theme', t === 'warm' ? 'warm' : 'dark');
+          theme = localStorage.getItem('ft_theme') === 'warm' ? 'warm' : 'dark';
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark');
+          theme = 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', theme === 'warm' ? '#F6F7F9' : '#090B10');
         }
       })();
     </script>
@@ -20,11 +31,24 @@
     <!-- PWA Settings -->
     <!-- manifest 由 vite-plugin-pwa 在 build 時自動注入（vite.config.ts），這裡不要重複加 <link rel="manifest">，
          否則會有兩個 manifest 互相打架，導致子路徑部署（GitHub Pages 專案頁）安裝後讀不到正確的 icon/scope -->
-    <meta name="theme-color" content="#090B10" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="FinTrack" />
-    <link rel="apple-touch-icon" href="./icon-512.png" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+
+    <!-- iOS Splash Screens (apple-touch-startup-image) — 避免主畫面開啟時出現白底閃爍 -->
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

@@ -12,6 +12,10 @@ export function useTheme() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(STORAGE_KEYS.THEME, theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'warm' ? '#F6F7F9' : '#090B10');
+    }
   }, [theme]);
 
   const toggleTheme = useCallback(() => {

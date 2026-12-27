@@ -35,6 +35,8 @@ import { resolveAssetValuation } from '../services/finance';
 import { formatMoney } from '../services/format';
 import { needsBackupReminder, readBackupStatus } from '../services/backup/status';
 import { computeDebtPlanning, estimateUnrecordedDebtPayments } from '../services/debtPlanning';
+import { PwaInstallBanner } from '../components/PwaInstallBanner';
+import type { PwaInstallState } from '../hooks/usePwaInstall';
 
 const CollapsibleSection: React.FC<{
   title: string;
@@ -75,6 +77,7 @@ interface DashboardProps {
   stockTransactions: StockTransaction[];
   onChangeView: (view: ViewState) => void;
   onAddTransaction: (t: Transaction) => void;
+  pwaInstall?: PwaInstallState;
 }
 
 interface DashboardAlert {
@@ -93,6 +96,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   stockTransactions,
   onChangeView,
   onAddTransaction,
+  pwaInstall,
 }) => {
   const [netWorth, setNetWorth] = useState(0);
   const [totalAssets, setTotalAssets] = useState(0);
@@ -507,6 +511,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <span>記一筆</span>
         </Button>
       </div>
+
+      {/* 0.5 低調 PWA 安裝引導（未安裝且未關閉時顯示） */}
+      {pwaInstall && <PwaInstallBanner install={pwaInstall} />}
 
       {/* 1. 動態提醒列（只在有待處理提醒時出現） */}
       {alerts.length > 0 && (
