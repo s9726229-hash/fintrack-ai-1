@@ -1,6 +1,11 @@
-import React, { PropsWithChildren } from 'react';
+import React, { PropsWithChildren, useState, useId } from 'react';
+import { Info } from 'lucide-react';
 import { formatMoney, formatMoneyCompact, MarketTone } from '../services/format';
 
+/**
+ * 僅保留給真正需要視覺框的情境（警示、彈窗內容、獨立空狀態、設定紅區）。
+ * 一般清單與區塊一律改用平放＋分隔線，不再用 Card 包覆。
+ */
 export const Card = ({
   children,
   className = '',
@@ -15,11 +20,107 @@ export const Card = ({
 }>) => {
   return (
     <div
-      className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-card)] p-6 ${className}`}
+      className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-card)] p-4 md:p-6 ${className}`}
       onClick={onClick}
       {...rest}
     >
       {children}
+    </div>
+  );
+};
+
+/**
+ * 全站共用 ⓘ 說明展開元件：將公式、快照說明、操作步驟與技術名詞收折於點擊展開。
+ */
+export const InfoHint = ({
+  label = '查看說明',
+  children,
+  className = '',
+}: {
+  label?: string;
+  children: React.ReactNode;
+  className?: string;
+}) => {
+  const [open, setOpen] = useState(false);
+  const contentId = useId();
+  return (
+    <span className={`relative inline-flex items-center align-middle ${className}`}>
+      <button
+        type="button"
+        onClick={e => {
+          e.stopPropagation();
+          setOpen(prev => !prev);
+        }}
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={contentId}
+        className="inline-flex items-center justify-center w-7 h-7 -my-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors shrink-0"
+      >
+        <Info size={14} />
+      </button>
+      {open && (
+        <div
+          id={contentId}
+          role="note"
+          onClick={e => e.stopPropagation()}
+          className="absolute left-0 top-full mt-1.5 z-40 w-[min(280px,calc(100vw-2rem))] p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl text-xs text-[var(--text-secondary)] leading-relaxed font-normal whitespace-normal animate-fade-in"
+        >
+          {children}
+        </div>
+      )}
+    </span>
+  );
+};
+
+/**
+ * 全站平放區塊標題：統一標題左緣、ⓘ 說明與右側操作對齊。
+ */
+export const SectionHeader = ({
+  title,
+  info,
+  infoLabel,
+  action,
+  className = '',
+}: {
+  title: React.ReactNode;
+  info?: React.ReactNode;
+  infoLabel?: string;
+  action?: React.ReactNode;
+  className?: string;
+}) => {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoId = useId();
+  return (
+    <div className={`space-y-2 ${className}`}>
+      <div className="flex items-center justify-between gap-2 min-h-[32px]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
+            {title}
+          </h2>
+          {info && (
+            <button
+              type="button"
+              onClick={() => setInfoOpen(prev => !prev)}
+              aria-label={infoLabel || '查看說明'}
+              aria-expanded={infoOpen}
+              aria-controls={infoId}
+              className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors shrink-0"
+            >
+              <Info size={14} />
+            </button>
+          )}
+        </div>
+        {action && <div className="shrink-0 flex items-center gap-1.5">{action}</div>}
+      </div>
+      {info && infoOpen && (
+        <div
+          id={infoId}
+          role="note"
+          className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed animate-fade-in"
+        >
+          {info}
+        </div>
+      )}
     </div>
   );
 };

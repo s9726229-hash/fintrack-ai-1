@@ -412,9 +412,6 @@ export const Investments: React.FC<InvestmentsProps> = ({
           <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate">
             股票投資
           </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
-            追蹤庫存市值、未實現損益、買賣明細與股息紀錄
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -525,12 +522,9 @@ export const Investments: React.FC<InvestmentsProps> = ({
             )}
           </section>
 
-          <Card className="p-0 overflow-hidden max-h-[70vh] flex flex-col">
-            <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
-                  <List size={14} />
-                </span>
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                 <span>庫存明細</span>
                 <span className="text-xs font-normal text-[var(--text-muted)] tabular-nums">
                   ({inventory.length})
@@ -573,156 +567,139 @@ export const Investments: React.FC<InvestmentsProps> = ({
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto">
-              <div className="hidden sm:flex sticky top-0 z-10 items-center gap-2 bg-[var(--bg-elevated)]/95 backdrop-blur-sm px-3.5 py-2 border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-medium">
-                <div className="flex-1 pl-11">股票與均價</div>
-                <div className="w-32 flex-shrink-0 text-right pr-2">市值 / 損益</div>
-                <div className="w-24 flex-shrink-0 text-center">操作</div>
-              </div>
+            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+              {sortedInventory.length > 0 ? (
+                sortedInventory.map(({ stock: pos, perf }) => {
+                  const valuation = resolveAssetValuation(pos);
+                  const plColor =
+                    valuation.isEstimated
+                      ? 'text-[var(--warn)]'
+                      : perf.netProfit > 0
+                      ? 'text-[var(--gain)]'
+                      : perf.netProfit < 0
+                      ? 'text-[var(--loss)]'
+                      : 'text-[var(--text-secondary)]';
+                  const plBadge =
+                    perf.netProfit > 0
+                      ? { bg: 'var(--gain-soft)', text: 'var(--gain)', border: 'var(--gain-border)', Icon: TrendingUp }
+                      : perf.netProfit < 0
+                      ? { bg: 'var(--loss-soft)', text: 'var(--loss)', border: 'var(--loss-border)', Icon: TrendingDown }
+                      : { bg: 'var(--bg-elevated)', text: 'var(--text-muted)', border: 'var(--border-subtle)', Icon: Minus };
+                  const weightPct =
+                    stats.totalMarketValue > 0 ? (perf.marketValue / stats.totalMarketValue) * 100 : 0;
 
-              <div className="divide-y divide-[var(--border-subtle)]">
-                {sortedInventory.length > 0 ? (
-                  sortedInventory.map(({ stock: pos, perf }) => {
-                    const valuation = resolveAssetValuation(pos);
-                    const plColor =
-                      valuation.isEstimated
-                        ? 'text-[var(--warn)]'
-                        : perf.netProfit > 0
-                        ? 'text-[var(--gain)]'
-                        : perf.netProfit < 0
-                        ? 'text-[var(--loss)]'
-                        : 'text-[var(--text-secondary)]';
-                    const plBadge =
-                      perf.netProfit > 0
-                        ? { bg: 'var(--gain-soft)', text: 'var(--gain)', border: 'var(--gain-border)', Icon: TrendingUp }
-                        : perf.netProfit < 0
-                        ? { bg: 'var(--loss-soft)', text: 'var(--loss)', border: 'var(--loss-border)', Icon: TrendingDown }
-                        : { bg: 'var(--bg-elevated)', text: 'var(--text-muted)', border: 'var(--border-subtle)', Icon: Minus };
-                    const weightPct =
-                      stats.totalMarketValue > 0 ? (perf.marketValue / stats.totalMarketValue) * 100 : 0;
-
-                    return (
+                  return (
+                    <div
+                      key={pos.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenModal(pos)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleOpenModal(pos);
+                        }
+                      }}
+                      aria-label={`編輯 ${pos.name}`}
+                      className="min-h-[60px] flex items-center gap-2.5 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer group"
+                    >
                       <div
-                        key={pos.id}
-                        className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-3 hover:bg-[var(--bg-surface-hover)] transition-colors group"
+                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+                        style={{
+                          backgroundColor: plBadge.bg,
+                          color: plBadge.text,
+                          borderColor: plBadge.border,
+                        }}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-[calc(100%-7.5rem)] sm:basis-auto">
-                          <div
-                            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
-                            style={{
-                              backgroundColor: plBadge.bg,
-                              color: plBadge.text,
-                              borderColor: plBadge.border,
-                            }}
-                          >
-                            <plBadge.Icon size={16} />
-                          </div>
+                        <plBadge.Icon size={16} />
+                      </div>
 
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="font-semibold text-[var(--text-primary)] text-sm truncate">
-                                {pos.name}
-                              </span>
-                              {weightPct >= 1 && (
-                                <span className="text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
-                                  {weightPct.toFixed(0)}%
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-[11px] text-[var(--text-muted)] truncate tabular-nums mt-0.5">
-                              {pos.symbol} · {pos.shares?.toLocaleString()}股
-                              {pos.currentPrice !== undefined && pos.currentPrice > 0 && (
-                                <span className="hidden sm:inline">
-                                  {' '}
-                                  · 現價 ${pos.currentPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                                </span>
-                              )}
-                              {pos.avgCost !== undefined && pos.avgCost > 0 && (
-                                <span className="hidden sm:inline">
-                                  {' '}
-                                  / 均價 ${pos.avgCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-[var(--text-primary)] text-sm truncate">
+                            {pos.name}
+                          </span>
+                          {weightPct >= 1 && (
+                            <span className="text-[10px] font-medium tabular-nums text-[var(--text-muted)] shrink-0">
+                              {weightPct.toFixed(0)}%
+                            </span>
+                          )}
                         </div>
-
-                        <div className="shrink-0 sm:w-32 text-right sm:pr-1">
-                          <div className="tabular-nums font-semibold text-sm whitespace-nowrap text-[var(--text-primary)]">
-                            ${perf.marketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                          </div>
-                          <div className={`text-[11px] tabular-nums mt-0.5 whitespace-nowrap ${plColor}`}>
-                            {valuation.source === 'COST_FALLBACK'
-                              ? '尚無現價・成本估算'
-                              : valuation.source === 'MISSING'
-                              ? '缺股價與成本'
-                              : `${perf.netProfit.toLocaleString(undefined, {
-                                  signDisplay: 'always',
-                                  maximumFractionDigits: 0,
-                                })} (${perf.roi > 0 ? '+' : ''}${perf.roi.toFixed(1)}%)`}
-                          </div>
-                        </div>
-
-                        <div className="w-full sm:w-24 shrink-0 flex items-center justify-end sm:justify-center gap-1 pt-1.5 sm:pt-0 border-t border-[var(--border-subtle)]/50 sm:border-t-0">
-                          <button
-                            type="button"
-                            onClick={() => onUpdatePrices([pos.id])}
-                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
-                            title="更新現價"
-                            aria-label={`更新 ${pos.name} 現價`}
-                          >
-                            <RefreshCw size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenModal(pos)}
-                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] transition-colors"
-                            title="編輯"
-                            aria-label={`編輯 ${pos.name}`}
-                          >
-                            <Edit2 size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDelete(pos.id)}
-                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
-                            title="刪除"
-                            aria-label={`刪除 ${pos.name}`}
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                        <div className="text-[11px] text-[var(--text-muted)] tabular-nums mt-0.5 leading-snug">
+                          {pos.symbol} · {pos.shares?.toLocaleString()}股
+                          {pos.currentPrice !== undefined && pos.currentPrice > 0 && (
+                            <span className="whitespace-nowrap">
+                              {' '}
+                              · 現價 ${pos.currentPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                            </span>
+                          )}
+                          {pos.avgCost !== undefined && pos.avgCost > 0 && (
+                            <span className="hidden sm:inline whitespace-nowrap">
+                              {' '}
+                              / 均價 ${pos.avgCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                            </span>
+                          )}
                         </div>
                       </div>
-                    );
-                  })
-                ) : (
-                  <div className="text-center py-12 text-[var(--text-muted)] text-sm">尚無庫存資料</div>
-                )}
-              </div>
+
+                      <div className="shrink-0 text-right">
+                        <div className="tabular-nums font-semibold text-sm whitespace-nowrap text-[var(--text-primary)]">
+                          ${perf.marketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                        </div>
+                        <div className={`text-[11px] tabular-nums mt-0.5 whitespace-nowrap ${plColor}`}>
+                          {valuation.source === 'COST_FALLBACK'
+                            ? '尚無現價・成本估算'
+                            : valuation.source === 'MISSING'
+                            ? '缺股價與成本'
+                            : `${perf.netProfit.toLocaleString(undefined, {
+                                signDisplay: 'always',
+                                maximumFractionDigits: 0,
+                              })} (${perf.roi > 0 ? '+' : ''}${perf.roi.toFixed(1)}%)`}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation();
+                          onDelete(pos.id);
+                        }}
+                        className="w-11 h-11 -mr-1.5 rounded-xl shrink-0 flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
+                        title="刪除"
+                        aria-label={`刪除 ${pos.name}`}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="text-center py-10 text-[var(--text-muted)] text-sm">尚無持股，點右上角新增或匯入</div>
+              )}
             </div>
-          </Card>
+          </section>
         </div>
       )}
 
       {/* TAB 2: DIVIDEND */}
       {activeTab === 'DIVIDEND' && (
         <div className="space-y-5 animate-fade-in">
-          <div className="grid grid-cols-2 gap-3 md:gap-4">
-            <Card className="p-4 md:p-5">
+          <div className="grid grid-cols-2 gap-4 py-2 border-b border-[var(--border-subtle)]">
+            <div className="min-w-0">
               <div className="text-[var(--text-secondary)] text-xs font-medium mb-1 truncate">
                 本年已領股息
               </div>
               <div className="text-xl md:text-3xl font-bold tracking-tight text-[var(--gain)] tabular-nums truncate">
                 +${dividendStats.realizedDividends.toLocaleString()}
               </div>
-            </Card>
-            <Card className="p-4 md:p-5">
-              <div className="flex items-center justify-between gap-2 mb-1">
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="text-[var(--text-secondary)] text-xs font-medium truncate">
                   預估年收股息
                 </span>
                 {dividendStats.estimatedYield !== null && (
-                  <span className="text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-full bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-border)] shrink-0">
+                  <span className="text-[11px] font-semibold tabular-nums text-[var(--warn)] shrink-0">
                     殖利率 {dividendStats.estimatedYield.toFixed(1)}%
                   </span>
                 )}
@@ -730,17 +707,14 @@ export const Investments: React.FC<InvestmentsProps> = ({
               <div className="text-xl md:text-3xl font-bold tracking-tight text-[var(--warn)] tabular-nums truncate">
                 +${Math.round(dividendStats.estimatedAnnualDividend).toLocaleString()}
               </div>
-            </Card>
+            </div>
           </div>
 
           {pendingDividendEvents.length > 0 && (
-            <Card className="p-0 overflow-hidden border-[var(--warn-border)]">
-              <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-border)] flex items-center justify-center">
-                    <CheckSquare size={14} />
-                  </span>
-                  <span>待入帳股息（{pendingDividendEvents.length} 筆）</span>
+            <section className="space-y-2 border-b border-[var(--border-subtle)] pb-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  待入帳股息（{pendingDividendEvents.length} 筆）
                 </h3>
                 <Button
                   onClick={handleGenerateDividendTransactions}
@@ -755,11 +729,11 @@ export const Investments: React.FC<InvestmentsProps> = ({
                         .toLocaleString()}）`}
                 </Button>
               </div>
-              <div className="divide-y divide-[var(--border-subtle)] max-h-72 overflow-y-auto">
+              <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
                 {pendingDividendEvents.map(e => (
                   <label
                     key={e.key}
-                    className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--bg-surface-hover)] transition-colors"
+                    className="flex items-center gap-3 py-2.5 cursor-pointer hover:bg-[var(--bg-surface-hover)] transition-colors"
                   >
                     <input
                       type="checkbox"
@@ -788,31 +762,20 @@ export const Investments: React.FC<InvestmentsProps> = ({
                   </label>
                 ))}
               </div>
-            </Card>
+            </section>
           )}
 
           {allDividendEvents.length === 0 && (
-            <Card className="p-8 text-center space-y-3">
-              <div className="w-11 h-11 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] flex items-center justify-center mx-auto">
-                <Coins size={20} />
-              </div>
-              <p className="text-sm font-semibold text-[var(--text-primary)]">尚未掃描股息資料</p>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                按右上方「更新股息資料」，系統會依 FinMind 官方配息資料，
-                <br className="hidden md:block" />
-                找出你持股的本年度除息事件並協助入帳。
-              </p>
-            </Card>
+            <div className="py-10 text-center text-sm text-[var(--text-muted)]">
+              尚未掃描股息，點右上角「更新股息資料」開始同步
+            </div>
           )}
 
           {allDividendEvents.length > 0 && (
-            <Card className="p-0 overflow-hidden">
-              <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-[var(--gain-soft)] text-[var(--gain)] border border-[var(--gain-border)] flex items-center justify-center">
-                    <Coins size={14} />
-                  </span>
-                  <span>股息紀錄（依除息月份）</span>
+            <section className="space-y-2">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  股息紀錄（依除息月份）
                 </h3>
                 <div className="flex items-center bg-[var(--bg-elevated)] p-0.5 rounded-lg border border-[var(--border-subtle)] text-[11px]">
                   {(
@@ -892,7 +855,7 @@ export const Investments: React.FC<InvestmentsProps> = ({
                   目前此篩選條件下尚無股息紀錄
                 </div>
               )}
-            </Card>
+            </section>
           )}
         </div>
       )}

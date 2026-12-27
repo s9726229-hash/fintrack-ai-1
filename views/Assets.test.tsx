@@ -55,10 +55,11 @@ describe('Assets view debt planning integration', () => {
     fireEvent.click(screen.getByRole('button', { name: '負債/貸款' }));
     expect(screen.getByText('債務與規劃')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '還款總覽' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '提前還款模擬' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '風險與帳戶' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '提前還款' })).toBeInTheDocument();
 
     // Run prepayment simulation
-    fireEvent.click(screen.getByRole('button', { name: '提前還款模擬' }));
+    fireEvent.click(screen.getByRole('button', { name: '提前還款' }));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'debt-1' } });
     fireEvent.change(screen.getByLabelText('提前還款金額'), { target: { value: '100000' } });
     expect(screen.getByText(/至清償為止總利息約可省下/)).toBeInTheDocument();

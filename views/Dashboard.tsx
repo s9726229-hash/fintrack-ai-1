@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { Card, Button } from '../components/ui';
+import { Button, InfoHint, Tabs } from '../components/ui';
 import { AddTransactionModal } from '../components/transactions/TransactionModals';
 import { Asset, Transaction, AssetType, RecurringItem, BudgetConfig, ViewState, StockTransaction } from '../types';
 import {
@@ -38,41 +38,32 @@ import { computeDebtPlanning, estimateUnrecordedDebtPayments } from '../services
 
 const CollapsibleSection: React.FC<{
   title: string;
-  icon: React.ReactNode;
-  accentClass: string;
   defaultOpen?: boolean;
-  subtitle?: React.ReactNode;
+  info?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ title, icon, accentClass, defaultOpen = true, subtitle, children }) => {
+}> = ({ title, defaultOpen = true, info, children }) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Card className="p-0 overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-expanded={open}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3.5 md:px-6 md:py-4 text-left hover:bg-[var(--bg-surface-hover)] transition-colors"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className={`w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 ${accentClass}`}>
-            {icon}
-          </div>
-          <div className="min-w-0 flex items-baseline gap-2.5 flex-wrap">
-            <h3 className="font-semibold text-[var(--text-primary)] text-sm md:text-base tracking-tight">{title}</h3>
-            {subtitle && <span className="text-xs text-[var(--text-muted)]">{subtitle}</span>}
-          </div>
+    <section className="border-t border-[var(--border-subtle)] pt-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setOpen(o => !o)}
+            aria-expanded={open}
+            className="flex items-center gap-1.5 text-left min-h-[36px] text-sm md:text-base font-semibold text-[var(--text-primary)] tracking-tight"
+          >
+            <span>{title}</span>
+            <ChevronDown
+              size={16}
+              className={`text-[var(--text-muted)] shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {info && <InfoHint label={`${title}說明`}>{info}</InfoHint>}
         </div>
-        <ChevronDown
-          size={18}
-          className={`text-[var(--text-muted)] shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
-      {open && (
-        <div className="px-4 pb-5 md:px-6 md:pb-6 border-t border-[var(--border-subtle)] pt-5 animate-fade-in">
-          {children}
-        </div>
-      )}
-    </Card>
+      </div>
+      {open && <div className="animate-fade-in">{children}</div>}
+    </section>
   );
 };
 
@@ -109,7 +100,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
 
   const [activeMainChart, setActiveMainChart] = useState<
-    'WATERFALL' | 'TREND' | 'CASH_FLOW' | 'MONTHLY_INCOME' | 'ANNUAL_INCOME'
+    'TREND' | 'CASH_FLOW' | 'ANNUAL_INCOME'
   >('TREND');
   const [historyData, setHistoryData] = useState<any[]>([]);
 
@@ -510,9 +501,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             總覽儀表板
           </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            淨資產、現金流與關鍵提醒一覽
-          </p>
         </div>
         <Button onClick={() => setIsAddTxOpen(true)} className="px-3.5 md:px-4 shrink-0">
           <Plus size={16} />
@@ -786,201 +774,106 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </section>
 
-      {/* 4. 精簡版預算概況（只顯示總進度與 ≥80% 警戒／超支項目） */}
+      {/* 4. 精簡版預算概況（平放無卡，只顯示總進度與 ≥80% 警戒／超支項目） */}
       {budgetSummary.totalLimit > 0 && (
-        <Card
-          onClick={() => onChangeView('BUDGET')}
-          className="cursor-pointer hover:border-[var(--border-strong)] transition-all p-4 md:p-5"
-        >
-          <div className="flex items-center justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-              <Target size={15} className="text-[var(--warn)] shrink-0" />
-              <span>{currentMonth + 1} 月預算進度</span>
+        <section className="border-t border-[var(--border-subtle)] pt-4">
+          <button
+            type="button"
+            onClick={() => onChangeView('BUDGET')}
+            className="w-full text-left group space-y-2.5 py-1 hover:opacity-90 transition-opacity"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                <Target size={15} className="text-[var(--warn)] shrink-0" />
+                <span>{currentMonth + 1} 月預算進度</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs tabular-nums">
+                <span
+                  className={
+                    budgetSummary.percentage > 100
+                      ? 'text-[var(--gain)] font-semibold'
+                      : budgetSummary.percentage >= 80
+                      ? 'text-[var(--warn)] font-semibold'
+                      : 'text-[var(--text-secondary)]'
+                  }
+                >
+                  {formatMoney(budgetSummary.totalSpent)} / {formatMoney(budgetSummary.totalLimit)}（
+                  {budgetSummary.percentage.toFixed(0)}%）
+                </span>
+                <ChevronRight size={14} className="text-[var(--text-muted)]" />
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 text-xs tabular-nums">
-              <span
-                className={
+
+            <div className="h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
                   budgetSummary.percentage > 100
-                    ? 'text-[var(--gain)] font-semibold'
+                    ? 'bg-[var(--gain)]'
                     : budgetSummary.percentage >= 80
-                    ? 'text-[var(--warn)] font-semibold'
-                    : 'text-[var(--text-secondary)]'
-                }
-              >
-                {formatMoney(budgetSummary.totalSpent)} / {formatMoney(budgetSummary.totalLimit)}（
-                {budgetSummary.percentage.toFixed(0)}%）
-              </span>
-              <ChevronRight size={14} className="text-[var(--text-muted)]" />
+                    ? 'bg-[var(--warn)]'
+                    : 'bg-[var(--loss)]'
+                }`}
+                style={{ width: `${Math.min(100, budgetSummary.percentage)}%` }}
+              />
             </div>
-          </div>
 
-          <div className="h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${
-                budgetSummary.percentage > 100
-                  ? 'bg-[var(--gain)]'
-                  : budgetSummary.percentage >= 80
-                  ? 'bg-[var(--warn)]'
-                  : 'bg-[var(--loss)]'
-              }`}
-              style={{ width: `${Math.min(100, budgetSummary.percentage)}%` }}
-            />
-          </div>
-
-          {budgetSummary.flagged.length > 0 ? (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {budgetSummary.flagged.map(item => {
-                const over = item.percentage > 100;
-                return (
-                  <span
-                    key={item.name}
-                    className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border tabular-nums ${
-                      over
-                        ? 'bg-[var(--gain-soft)] border-[var(--gain-border)] text-[var(--gain)] font-semibold'
-                        : 'bg-[var(--warn-soft)] border-[var(--warn-border)] text-[var(--warn)]'
-                    }`}
-                  >
-                    <span>{item.name}</span>
-                    <span>{item.percentage.toFixed(0)}%</span>
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-xs text-[var(--text-muted)] mt-2.5">各預算類別皆在安全範圍內</p>
-          )}
-        </Card>
+            {budgetSummary.flagged.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {budgetSummary.flagged.map(item => {
+                  const over = item.percentage > 100;
+                  return (
+                    <span
+                      key={item.name}
+                      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full border tabular-nums ${
+                        over
+                          ? 'bg-[var(--gain-soft)] border-[var(--gain-border)] text-[var(--gain)] font-semibold'
+                          : 'bg-[var(--warn-soft)] border-[var(--warn-border)] text-[var(--warn)]'
+                      }`}
+                    >
+                      <span>{item.name}</span>
+                      <span>{item.percentage.toFixed(0)}%</span>
+                    </span>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--text-muted)]">各預算類別皆在安全範圍內</p>
+            )}
+          </button>
+        </section>
       )}
 
-      {/* 5. 深入圖表分析（完整保留原本 5 個分頁） */}
+      {/* 5. 深入圖表分析（平放無卡，3 個分頁單排不折行） */}
       <CollapsibleSection
         title={
-          activeMainChart === 'WATERFALL'
-            ? '資產配置演進'
-            : activeMainChart === 'TREND'
+          activeMainChart === 'TREND'
             ? '總資產與負債趨勢'
-            : activeMainChart === 'MONTHLY_INCOME'
-            ? '歷史月度淨收益'
             : activeMainChart === 'ANNUAL_INCOME'
             ? '歷史年度淨收益'
             : '本月金流與分類'
         }
-        icon={<BarChart3 size={16} />}
-        accentClass="text-[var(--accent-text)]"
         defaultOpen={false}
-        subtitle={
-          activeMainChart === 'WATERFALL'
-            ? '各類資產的成長貢獻'
-            : activeMainChart === 'TREND'
-            ? '歷史資產累積與淨值變化'
-            : activeMainChart === 'MONTHLY_INCOME'
-            ? '每月最終結算之正負收益'
+        info={
+          activeMainChart === 'TREND'
+            ? '顯示歷史總資產、總負債與淨資產變化曲線。'
             : activeMainChart === 'ANNUAL_INCOME'
-            ? '年度最終結算之正負收益'
-            : '每日收入與支出分佈 (含股票收益)'
+            ? '統計各年度總收入（含股票收益）扣除支出與未入帳貸款預估後之淨收益。'
+            : '顯示本月每日一般收入、股票收益與各分類支出分布。'
         }
       >
-        <div className="h-[380px] flex flex-col">
-          <div className="flex flex-col md:flex-row justify-end items-start md:items-center mb-4 gap-3">
-            {activeMainChart === 'MONTHLY_INCOME' && monthlyIncomeTrend && (
-              <span
-                className={`text-xs tabular-nums font-semibold flex items-center gap-1 mr-auto px-2.5 py-1 rounded-full ${
-                  monthlyIncomeTrend.diff > 0
-                    ? 'bg-[var(--loss-soft)] text-[var(--loss)]'
-                    : monthlyIncomeTrend.diff < 0
-                    ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
-                }`}
-              >
-                本月 vs 上月：
-                {monthlyIncomeTrend.diff > 0 ? '▲' : monthlyIncomeTrend.diff < 0 ? '▼' : ''}
-                {Math.abs(monthlyIncomeTrend.diff).toLocaleString()}
-                {monthlyIncomeTrend.pct !== null &&
-                  ` (${monthlyIncomeTrend.diff >= 0 ? '+' : '-'}${Math.abs(monthlyIncomeTrend.pct).toFixed(1)}%)`}
-              </span>
-            )}
-            <div className="flex flex-wrap bg-[var(--bg-elevated)] rounded-xl p-1 border border-[var(--border-subtle)] gap-1 w-full md:w-auto">
-              {(
-                [
-                  ['TREND', '資產趨勢'],
-                  ['WATERFALL', '資產演進'],
-                  ['CASH_FLOW', '本月金流'],
-                  ['MONTHLY_INCOME', '月度收支'],
-                  ['ANNUAL_INCOME', '年度收支'],
-                ] as const
-              ).map(([tabKey, label]) => (
-                <button
-                  key={tabKey}
-                  type="button"
-                  onClick={() => setActiveMainChart(tabKey)}
-                  className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
-                    activeMainChart === tabKey
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm border border-[var(--border-subtle)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="h-[340px] flex flex-col gap-3">
+          <Tabs
+            options={[
+              { value: 'TREND' as const, label: '資產趨勢' },
+              { value: 'CASH_FLOW' as const, label: '本月金流' },
+              { value: 'ANNUAL_INCOME' as const, label: '年度收支' },
+            ]}
+            active={activeMainChart}
+            onChange={setActiveMainChart}
+          />
 
           <div className="flex-1 w-full min-h-0">
-            {activeMainChart === 'WATERFALL' ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={historyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorCash" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#38BDF8" stopOpacity={0.5} />
-                      <stop offset="95%" stopColor="#38BDF8" stopOpacity={0.04} />
-                    </linearGradient>
-                    <linearGradient id="colorStock" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#818CF8" stopOpacity={0.5} />
-                      <stop offset="95%" stopColor="#818CF8" stopOpacity={0.04} />
-                    </linearGradient>
-                    <linearGradient id="colorFund" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#C084FC" stopOpacity={0.5} />
-                      <stop offset="95%" stopColor="#C084FC" stopOpacity={0.04} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    stroke="var(--text-muted)"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    tickCount={5}
-                    dy={10}
-                  />
-                  <YAxis
-                    stroke="var(--text-muted)"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={val => `${(val / 10000).toFixed(0)}萬`}
-                    width={55}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--chart-tooltip-bg)',
-                      border: '1px solid var(--border-strong)',
-                      borderRadius: '12px',
-                      boxShadow: '0 12px 30px rgba(0,0,0,0.35)',
-                    }}
-                    labelStyle={{ color: 'var(--text-secondary)', fontSize: '11px', marginBottom: '4px' }}
-                    itemStyle={{ color: 'var(--text-primary)', fontSize: '12px', padding: '1px 0' }}
-                    formatter={(val: number, name: string) => [
-                      `NT$ ${val.toLocaleString()}`,
-                      name === 'cash' ? '現金' : name === 'stock' ? '股票' : name === 'fund' ? '基金/其他' : name,
-                    ]}
-                  />
-                  <Area type="monotone" dataKey="cash" name="現金" stroke="#38BDF8" strokeWidth={2} fill="url(#colorCash)" />
-                  <Area type="monotone" dataKey="stock" name="股票" stroke="#818CF8" strokeWidth={2} fill="url(#colorStock)" />
-                  <Area type="monotone" dataKey="fund" name="基金/其他" stroke="#C084FC" strokeWidth={2} fill="url(#colorFund)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : activeMainChart === 'TREND' ? (
+            {activeMainChart === 'TREND' ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={historyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
@@ -1055,77 +948,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     strokeWidth={2.5}
                   />
                 </AreaChart>
-              </ResponsiveContainer>
-            ) : activeMainChart === 'MONTHLY_INCOME' ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={historicalMonthlyIncomeData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-                  <XAxis
-                    dataKey="month"
-                    stroke="var(--text-muted)"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={10}
-                  />
-                  <YAxis
-                    stroke="var(--text-muted)"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={val => `${(val / 10000).toFixed(0)}萬`}
-                    width={60}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'var(--bg-elevated)', opacity: 0.45 }}
-                    content={({ active, payload, label }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        const isPositive = data.netIncome >= 0;
-                        return (
-                          <div className="bg-[var(--chart-tooltip-bg)] border border-[var(--border-strong)] p-3.5 rounded-xl shadow-2xl text-xs min-w-[170px] tabular-nums">
-                            <p className="font-semibold text-[var(--text-primary)] mb-2 border-b border-[var(--border-subtle)] pb-1.5">
-                              {label}
-                            </p>
-                            <div className="flex justify-between gap-4 mb-1">
-                              <span className="text-[var(--text-secondary)]">一般收入</span>
-                              <span className="text-[var(--loss)]">+${data.income.toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between gap-4 mb-1">
-                              <span className="text-[var(--text-secondary)]">股票收益</span>
-                              <span className={data.stockIncome >= 0 ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}>
-                                {data.stockIncome >= 0 ? '+' : '-'}${Math.abs(data.stockIncome).toLocaleString()}
-                              </span>
-                            </div>
-                            <div className="flex justify-between gap-4 mb-1">
-                              <span className="text-[var(--text-secondary)]">一般支出</span>
-                              <span className="text-[var(--gain)]">-${data.expense.toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between gap-4 mb-2">
-                              <span className="text-[var(--text-secondary)]">未入帳貸款預估</span>
-                              <span className="text-[var(--gain)]">
-                                {data.debtPayments > 0 ? `-$${data.debtPayments.toLocaleString()}` : '$0'}
-                              </span>
-                            </div>
-                            <div className="flex justify-between gap-4 pt-2 border-t border-[var(--border-subtle)] font-bold">
-                              <span className="text-[var(--text-primary)]">當月淨收益</span>
-                              <span className={isPositive ? 'text-[var(--loss)]' : 'text-[var(--gain)]'}>
-                                {isPositive ? '+' : '-'}${Math.abs(data.netIncome).toLocaleString()}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <ReferenceLine y={0} stroke="var(--border-strong)" strokeWidth={1.5} />
-                  <Bar dataKey="netIncome" radius={[6, 6, 6, 6]} maxBarSize={52}>
-                    {historicalMonthlyIncomeData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.netIncome >= 0 ? '#34D399' : '#FB7185'} />
-                    ))}
-                  </Bar>
-                </BarChart>
               </ResponsiveContainer>
             ) : activeMainChart === 'ANNUAL_INCOME' ? (
               <ResponsiveContainer width="100%" height="100%">

@@ -204,6 +204,10 @@ export default function App() {
             onUpdate={updateAsset}
             onDelete={deleteAsset}
             onSyncDebtToRecurring={item => {
+              if (recurring.some(r => r.id === item.id)) {
+                showToast(`「${item.name}」已在固定收支中`, 0, 2500);
+                return;
+              }
               addRecurring(item);
               showToast(`已同步「${item.name}」至固定收支`, 1, 3000);
             }}
@@ -271,49 +275,58 @@ export default function App() {
             onImportFinish={writerGate.finishImport}
           />
         )}
-        {deleteUndo.label && writersEnabled && (
-          <div
-            role="status"
-            className="fixed top-16 md:top-6 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[60] max-w-[95vw]"
-          >
-            <span className="text-sm">已刪除「{deleteUndo.label}」</span>
-            <button
-              type="button"
-              className="text-[var(--accent-text)] whitespace-nowrap font-semibold text-sm min-h-[36px] px-2 hover:underline"
-              onClick={() => {
-                try {
-                  deleteUndo.undo();
-                } catch {
-                  showToast('復原儲存失敗，請稍後重試。', 0, 3000);
-                }
-              }}
-            >
-              復原刪除
-            </button>
-            <button
-              type="button"
-              aria-label="關閉刪除復原"
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              onClick={deleteUndo.clear}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-        {toast && (
-          <div className="fixed top-16 md:top-6 left-1/2 -translate-x-1/2 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-[55] max-w-[92vw] animate-fade-in">
-            <div className="bg-[var(--loss-soft)] text-[var(--loss)] p-1 rounded-full">
-              <CheckCircle2 size={18} />
-            </div>
-            <span className="font-medium text-sm">{toast.message}</span>
-            <button
-              type="button"
-              aria-label="關閉通知"
-              onClick={() => setToast(null)}
-              className="ml-1 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            >
-              <X size={15} />
-            </button>
+        {((deleteUndo.label && writersEnabled) || toast) && (
+          <div className="fixed top-2 md:top-5 left-1/2 -translate-x-1/2 z-[65] flex flex-col items-center gap-2 w-[calc(100vw-2rem)] max-w-md pointer-events-none">
+            {deleteUndo.label && writersEnabled && (
+              <div
+                role="status"
+                className="pointer-events-auto w-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5"
+              >
+                <span className="text-sm min-w-0 flex-1 truncate">
+                  已刪除「{deleteUndo.label}」
+                </span>
+                <button
+                  type="button"
+                  className="text-[var(--accent-text)] whitespace-nowrap shrink-0 font-semibold text-sm min-h-[36px] px-2 hover:underline"
+                  onClick={() => {
+                    try {
+                      deleteUndo.undo();
+                    } catch {
+                      showToast('復原儲存失敗，請稍後重試。', 0, 3000);
+                    }
+                  }}
+                >
+                  復原刪除
+                </button>
+                <button
+                  type="button"
+                  aria-label="關閉刪除復原"
+                  className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  onClick={deleteUndo.clear}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+            {toast && (
+              <div
+                role="status"
+                className="pointer-events-auto w-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 animate-fade-in"
+              >
+                <div className="bg-[var(--loss-soft)] text-[var(--loss)] p-1 rounded-full shrink-0">
+                  <CheckCircle2 size={16} />
+                </div>
+                <span className="font-medium text-sm min-w-0 flex-1 leading-snug">{toast.message}</span>
+                <button
+                  type="button"
+                  aria-label="關閉通知"
+                  onClick={() => setToast(null)}
+                  className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </Layout>

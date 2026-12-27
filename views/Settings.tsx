@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
-import { Card, Button, Input, Modal, Select } from '../components/ui';
+import { Button, InfoHint, Input, Modal, Select } from '../components/ui';
 import {
   clearAllData,
   downloadBackupFile,
@@ -16,7 +16,7 @@ import {
   saveNasSyncPin,
 } from '../services/storage';
 import { initGapi, initGis, handleAuthClick, uploadToDrive, downloadFromDrive, getBackupMetadata, checkConnection } from '../services/googleDrive';
-import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, History, Trash2, Key, Sparkles, Percent, Receipt, Copy, HardDrive, Lock, ShieldCheck } from 'lucide-react';
+import { Download, Upload, CheckCircle2, AlertCircle, X, Cloud, RefreshCw, LogIn, Trash2, Percent, Copy, Lock, ChevronDown } from 'lucide-react';
 import { fetchFinMindUsage } from '../services/stock';
 import {
   isInvosLocalProxyAvailable,
@@ -104,13 +104,22 @@ export const Settings: React.FC<SettingsProps> = ({
   const [googleClientId, setGoogleClientId] = useState('');
   const [isDriveConnected, setIsDriveConnected] = useState(false);
   const [isDriveLoading, setIsDriveLoading] = useState(false);
-  const [showAdvancedSync, setShowAdvancedSync] = useState<boolean>(() => {
+  type AdvancedKey = 'finmind' | 'invos' | 'nas' | 'vault' | 'gdrive';
+  const [expandedAdvanced, setExpandedAdvanced] = useState<Record<AdvancedKey, boolean>>(() => {
     try {
-      return Boolean(localStorage.getItem('ft_google_client_id') || localStorage.getItem('ft_nas_url'));
+      return {
+        finmind: false,
+        invos: false,
+        nas: false,
+        vault: false,
+        gdrive: Boolean(localStorage.getItem('ft_google_client_id')),
+      };
     } catch {
-      return false;
+      return { finmind: false, invos: false, nas: false, vault: false, gdrive: false };
     }
   });
+  const toggleAdvanced = (key: AdvancedKey) =>
+    setExpandedAdvanced(prev => ({ ...prev, [key]: !prev[key] }));
 
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -693,459 +702,456 @@ export const Settings: React.FC<SettingsProps> = ({
   };
 
   return (
-    <div className="space-y-8 animate-fade-in relative pb-20">
-      <div>
-         <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">系統設定</h2>
-         <p className="text-xs text-[var(--text-muted)] mt-0.5">管理 API 金鑰、備份還原與資料安全性</p>
+    <div className="space-y-6 animate-fade-in relative pb-20">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">系統設定</h2>
       </div>
 
       {notification && (
-        <div className={`p-4 rounded-xl border flex items-start gap-3 animate-fade-in sticky top-4 z-50 ${notification.type === 'success' ? 'bg-[var(--loss-soft)] border-[var(--loss-border)] text-[var(--loss)]' : 'bg-[var(--gain-soft)] border-[var(--gain-border)] text-[var(--gain)]'}`}>
-            {notification.type === 'success' ? <CheckCircle2 size={24}/> : <AlertCircle size={24}/>}
-            <div className="flex-1 pt-0.5">
-                <p className="text-sm font-bold">{notification.message}</p>
+        <div className={`p-3.5 rounded-xl border flex items-start gap-3 animate-fade-in sticky top-4 z-50 ${notification.type === 'success' ? 'bg-[var(--loss-soft)] border-[var(--loss-border)] text-[var(--loss)]' : 'bg-[var(--gain-soft)] border-[var(--gain-border)] text-[var(--gain)]'}`}>
+            {notification.type === 'success' ? <CheckCircle2 size={18} className="shrink-0 mt-0.5"/> : <AlertCircle size={18} className="shrink-0 mt-0.5"/>}
+            <div className="flex-1">
+                <p className="text-sm font-medium">{notification.message}</p>
             </div>
-            <button onClick={() => setNotification(null)}><X size={16}/></button>
+            <button type="button" aria-label="關閉通知" onClick={() => setNotification(null)}><X size={16}/></button>
         </div>
       )}
 
-      {/* 進階連線與雲端同步折疊開關（預設收合，首屏聚焦本地備份） */}
-      <button
-        type="button"
-        onClick={() => setShowAdvancedSync(prev => !prev)}
-        aria-expanded={showAdvancedSync}
-        className="w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-left transition-colors"
-      >
-        <div>
-          <div className="text-sm font-semibold text-[var(--text-primary)]">
-            進階連線與雲端同步
-          </div>
-          <div className="text-xs text-[var(--text-muted)] mt-0.5">
-            FinMind API、發票存摺 MCP、綠聯 NAS、加密連線設定包、Google Drive
-          </div>
-        </div>
-        <span className="text-xs font-semibold text-[var(--accent-text)] whitespace-nowrap shrink-0">
-          {showAdvancedSync ? '收合 ▲' : '展開設定 ▼'}
-        </span>
-      </button>
+      {/* 一、常用設定（平放無卡） */}
+      <section className="space-y-4 border-b border-[var(--border-subtle)] pb-6">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">常用</h3>
 
-      {showAdvancedSync && (
-      <div className="space-y-6 animate-fade-in">
-      {/* API Settings */}
-      <Card>
-          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)] mb-4">
-            <span className="w-8 h-8 rounded-xl bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-border)] flex items-center justify-center">
-              <Key size={15}/>
-            </span>
-            API 金鑰設定
-          </h3>
-          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
-              <div>
-                  <label className="text-sm text-[var(--text-primary)] mb-2 block">FinMind API Token</label>
-                  <div className="flex gap-2">
-                      <Input theme="warm" type="password" value={finmindToken} onChange={(e) => setFinmindToken(e.target.value)} placeholder="輸入 FinMind Token" className="text-sm" />
-                      <Button theme="warm" onClick={handleSaveFinMindToken} variant="secondary" className="shrink-0">儲存</Button>
-                  </div>
-                                      <p className="text-xs text-[var(--text-secondary)] mt-2">用於取得台股日線收盤價、股票名稱與官方股利資料。若不輸入預設使用免費額度 (每小時 300 次)</p>
-                    {apiUsage && (
-                        <div className="mt-4 p-3 bg-[var(--bg-surface)] rounded-lg border border-[var(--border-subtle)]">
-                            <h4 className="text-sm font-bold text-[var(--text-primary)] mb-2">API 使用量 (每小時重置)</h4>
-                            <div className="flex justify-between items-center text-xs">
-                                <span className="text-[var(--text-secondary)]">目前用量</span>
-                                <span className={apiUsage.user_count >= apiUsage.api_request_limit * 0.8 ? "text-red-600" : "text-[var(--loss)]"}>
-                                    {apiUsage.user_count} / {apiUsage.api_request_limit}
-                                </span>
-                            </div>
-                        </div>
-                    )}
-              </div>
-              <div className="pt-4 border-t border-[var(--border-subtle)]">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                      <label className="text-sm text-[var(--text-primary)] flex items-center gap-1.5 font-medium">
-                          <Receipt size={15} className="text-[var(--gain)]" /> 發票存摺 MCP 金鑰（本機／NAS 直連）
-                      </label>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0 ${invosLocalAvailable ? 'bg-[var(--loss-soft)] text-[var(--loss)]' : 'bg-amber-500/10 text-amber-700'}`}>
-                          {nasStatus.invosProxy
-                            ? (nasStatus.remoteMode ? '遠端 NAS 代理就緒' : 'NAS 代理就緒')
-                            : invosLocalAvailable
-                              ? '本機代理就緒'
-                              : '需設定 NAS 或本機代理'}
-                      </span>
-                  </div>
-                  <div className="flex gap-2">
-                      <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
-                      <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
-                  </div>
-                  <p className="text-xs text-[var(--text-secondary)] mt-2">
-                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立唯讀金鑰。在 GitHub Pages 使用時，請先於下方「NAS 備份與遠端代理」填入綠聯 NAS HTTPS 網址與同步密碼；金鑰只存於本機、不會寫入備份檔。
-                  </p>
-                  <div className="mt-3 flex items-center gap-2 flex-wrap">
-                      <Button
-                          theme="warm"
-                          variant="secondary"
-                          onClick={handleTestInvosConnection}
-                          disabled={!invosLocalAvailable || !invosToken.trim() || isTestingInvos}
-                          loading={isTestingInvos}
-                          className="h-8 text-xs"
-                      >
-                          測試連線並檢視工具規格
-                      </Button>
-                      {invosInspectResult && (
-                          <Button theme="warm" variant="secondary" onClick={handleCopyInvosSchema} className="h-8 text-xs">
-                              <Copy size={13} /> 複製工具規格
-                          </Button>
-                      )}
-                  </div>
-                  {invosInspectResult && (
-                      <div className="mt-3 p-3 bg-[var(--bg-surface)] rounded-lg border border-[var(--border-subtle)] space-y-2">
-                          <div className="text-xs font-bold text-[var(--loss)]">
-                              已連線：{invosInspectResult.serverInfo?.name || 'invoice-mcp'}（{invosInspectResult.tools.length} 個工具，以下僅含規格、不含個人發票）
-                          </div>
-                          <pre className="text-[11px] font-mono text-[var(--text-primary)] bg-[var(--bg-elevated)] p-2.5 rounded border border-[var(--border-subtle)] overflow-x-auto max-h-56">
-                              {JSON.stringify(invosInspectResult, null, 2)}
-                          </pre>
-                      </div>
-                  )}
-              </div>
+        {/* 本地資料備份 */}
+        <div className="space-y-3">
+          <BackupStatusPanel />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Button theme="warm" onClick={handleExportBackup} variant="secondary" className="w-full text-xs">
+              <Download size={15} />
+              <span>匯出 JSON 備份</span>
+            </Button>
+            <div className="relative">
+              <input type="file" onChange={handleImportFileSelect} accept=".json" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+              <Button theme="warm" variant="secondary" className="w-full text-xs" as="div">
+                <Upload size={15} />
+                <span>匯入備份還原</span>
+              </Button>
+            </div>
           </div>
-      </Card>
-
-      {/* UGREEN NAS Backup & Remote Proxy (supports same-origin NAS Docker & GitHub Pages HTTPS remote access) */}
-      <Card>
-        <div className="flex justify-between items-start gap-2 mb-4">
-          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
-            <span className="w-8 h-8 rounded-xl bg-[var(--loss-soft)] text-[var(--loss)] border border-[var(--loss-border)] flex items-center justify-center">
-              <HardDrive size={15} />
-            </span>
-            NAS 備份與遠端代理（綠聯 Docker）
-          </h3>
-          {nasStatus.available ? (
-            <span className="bg-[var(--loss-soft)] text-[var(--loss)] text-[10px] px-2.5 py-1 rounded-full border border-[var(--loss-border)] flex items-center gap-1.5 font-semibold shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--loss)]" />
-              {nasStatus.remoteMode ? '遠端 NAS 已連線' : 'NAS 已連線'}
-            </span>
-          ) : (
-            <span className="bg-[var(--bg-elevated)] text-[var(--text-muted)] text-[10px] px-2.5 py-1 rounded-full border border-[var(--border-subtle)] font-semibold shrink-0">
-              未連線
-            </span>
-          )}
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            資料僅存本機，清除瀏覽器資料即遺失。備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定，換裝置後需重新設定。
+          </p>
         </div>
 
-        <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
-          {/* Remote NAS Connection Config (shown on GitHub Pages / local dev / remote mode) */}
-          {(!nasStatus.available || nasStatus.remoteMode) && (
-            <div className="space-y-3 pb-4 border-b border-[var(--border-subtle)]">
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                從 GitHub Pages 直連家裡綠聯 NAS 的 Docker 服務，設定完成後即可一鍵讀寫 NAS 備份（保留 30 份快照），並同步啟用「發票存摺 MCP」雲端同步。
-              </p>
-              <div className="space-y-2">
-                <div>
-                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                    遠端 NAS 伺服器網址（HTTPS）
-                  </label>
-                  <Input
-                    type="url"
-                    value={nasUrl}
-                    onChange={e => setNasUrl(e.target.value)}
-                    placeholder="例如 https://nas.tailnet.ts.net 或 https://fintrack.yourdomain.com"
-                    className="text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                    NAS 同步密碼（FINTRACK_SYNC_PIN，僅存於此裝置、不寫入備份）
-                  </label>
-                  <Input
-                    type="password"
-                    value={nasPin}
-                    onChange={e => setNasPin(e.target.value)}
-                    placeholder="輸入 NAS docker-compose.yml 設定的 FINTRACK_SYNC_PIN"
-                    className="text-xs"
-                  />
-                </div>
+        {/* 股票手續費折扣 */}
+        <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+          <div className="flex items-center gap-1.5">
+            <label className="text-sm font-medium text-[var(--text-primary)]">手續費折扣</label>
+            <InfoHint label="手續費折扣說明">
+              輸入券商電子下單折扣（例如 2.8 折請填 0.28），系統將依此計算股票損益。
+            </InfoHint>
+          </div>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Input theme="warm" type="number" step="0.01" value={feeDiscount} onChange={(e) => setFeeDiscount(Number(e.target.value))} placeholder="例如: 0.28" className="pl-9 text-sm" />
+              <Percent size={15} className="absolute left-3 top-2.5 text-[var(--text-muted)]"/>
+            </div>
+            <Button theme="warm" onClick={handleSaveFeeDiscount} variant="secondary" className="shrink-0">儲存</Button>
+          </div>
+        </div>
+      </section>
+
+      {/* 二、進階連線與同步（各自摺疊成一列狀態摘要，點列展開） */}
+      <section className="space-y-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">進階連線</h3>
+
+        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+          {/* 1. FinMind API */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAdvanced('finmind')}
+              aria-expanded={expandedAdvanced.finmind}
+              className="w-full min-h-[52px] flex items-center justify-between gap-3 py-3 text-left hover:bg-[var(--bg-surface-hover)] transition-colors"
+            >
+              <span className="text-sm font-medium text-[var(--text-primary)]">FinMind 金鑰</span>
+              <div className="flex items-center gap-2 shrink-0 text-xs">
+                <span className={finmindToken.trim() ? 'text-[var(--loss)] font-medium' : 'text-[var(--text-muted)]'}>
+                  {finmindToken.trim() ? '已設定' : '免費額度'}
+                </span>
+                <ChevronDown size={15} className={`text-[var(--text-muted)] transition-transform ${expandedAdvanced.finmind ? 'rotate-180' : ''}`} />
               </div>
-
-              {nasUrlValidation.ok && nasUrlValidation.mixedContentWarning && (
-                <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
-                  {nasUrlValidation.mixedContentWarning}
+            </button>
+            {expandedAdvanced.finmind && (
+              <div className="pb-4 space-y-3 animate-fade-in">
+                <div className="flex items-center gap-1.5">
+                  <label className="text-xs text-[var(--text-secondary)]">API Token</label>
+                  <InfoHint label="FinMind 說明">
+                    用於取得台股收盤價與官方股利資料。留空則使用每小時 300 次的免費額度。
+                  </InfoHint>
                 </div>
-              )}
-
-              {nasStatus.pinMissingForRemote && (
-                <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
-                  已連上遠端 NAS，但 NAS 尚未設定 <code className="font-mono">FINTRACK_SYNC_PIN</code>。請於 NAS 的 <code className="font-mono">docker-compose.yml</code> 補上同步密碼並重啟容器。
+                <div className="flex gap-2">
+                  <Input theme="warm" type="password" value={finmindToken} onChange={(e) => setFinmindToken(e.target.value)} placeholder="輸入 FinMind Token" className="text-sm" />
+                  <Button theme="warm" onClick={handleSaveFinMindToken} variant="secondary" className="shrink-0">儲存</Button>
                 </div>
-              )}
-
-              {!nasStatus.available && nasStatus.error && (
-                <div className="text-xs text-[var(--gain)] bg-[var(--gain-soft)] border border-[var(--gain-border)] rounded-lg p-2.5">
-                  {nasStatus.error}
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={handleSaveAndTestNas}
-                  loading={isNasLoading}
-                  disabled={isNasLoading || (!nasUrl.trim() && !nasStatus.available)}
-                  className="text-xs"
-                >
-                  儲存並測試連線
-                </Button>
-                {nasUrl.trim() && (
-                  <Button
-                    variant="secondary"
-                    onClick={handleClearRemoteNas}
-                    disabled={isNasLoading}
-                    className="text-xs"
-                  >
-                    清除遠端網址
-                  </Button>
+                {apiUsage && (
+                  <div className="flex justify-between items-center text-xs tabular-nums text-[var(--text-secondary)]">
+                    <span>每小時用量</span>
+                    <span className={apiUsage.user_count >= apiUsage.api_request_limit * 0.8 ? 'text-[var(--gain)] font-semibold' : 'text-[var(--loss)]'}>
+                      {apiUsage.user_count} / {apiUsage.api_request_limit}
+                    </span>
+                  </div>
                 )}
               </div>
-            </div>
-          )}
-
-          {nasStatus.available && !nasStatus.pinMissingForRemote && (
-            <>
-              <div className="text-xs text-[var(--text-secondary)] space-y-1">
-                <p>
-                  直接讀寫綠聯 NAS 掛載資料夾（<code className="font-mono">/data/backups</code>），不含任何 API 憑證與同步密碼，並自動保留最近 30 份歷史快照。
-                </p>
-                <p className="tabular-nums text-[var(--text-muted)]">
-                  NAS 最新備份：
-                  {nasStatus.latestBackup
-                    ? `${new Date(nasStatus.latestBackup.updatedAt).toLocaleString('zh-TW')}（共保留 ${nasStatus.latestBackup.historyCount} 份快照）`
-                    : '尚無備份紀錄'}
-                </p>
-              </div>
-
-              {!nasStatus.remoteMode && nasStatus.authRequired && (
-                <div className="flex gap-2">
-                  <Input
-                    type="password"
-                    value={nasPin}
-                    onChange={e => setNasPin(e.target.value)}
-                    placeholder="輸入 FINTRACK_SYNC_PIN 同步密碼"
-                    className="text-xs"
-                  />
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleRefreshNasBackups()}
-                    disabled={isNasLoading || !nasPin.trim()}
-                    className="shrink-0 text-xs"
-                  >
-                    驗證並讀取清單
-                  </Button>
-                </div>
-              )}
-
-              {nasBackups.length > 0 && (
-                <div>
-                  <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                    選擇要還原的 NAS 備份版本
-                  </label>
-                  <Select
-                    aria-label="選擇 NAS 備份版本"
-                    value={selectedNasBackup}
-                    onChange={e => setSelectedNasBackup(e.target.value)}
-                    className="text-xs"
-                  >
-                    <option value="">最新備份（latest.json）</option>
-                    {nasBackups.map(item => (
-                      <option key={item.filename} value={item.filename}>
-                        {new Date(item.updatedAt).toLocaleString('zh-TW')} · {(item.sizeBytes / 1024).toFixed(1)} KB
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Button
-                  onClick={handleBackupToNas}
-                  disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
-                  loading={isNasLoading}
-                  className="w-full"
-                >
-                  <Upload size={15} />
-                  <span>立即備份到 NAS</span>
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={handleRestoreFromNas}
-                  disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
-                  className="w-full"
-                >
-                  <Download size={15} />
-                  <span>從 NAS 預覽並還原</span>
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-      </Card>
-
-      {/* Encrypted Connection Vault (AES-256-GCM password-locked export/import for credentials & NAS URL) */}
-      <Card>
-        <div className="flex justify-between items-start gap-2 mb-4">
-          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
-            <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
-              <ShieldCheck size={15} />
-            </span>
-            加密連線設定包（金鑰與 NAS 上鎖備份）
-          </h3>
-          <span className="bg-[var(--accent-soft)] text-[var(--accent-text)] text-[10px] px-2.5 py-1 rounded-full border border-[var(--accent-border)] font-semibold shrink-0">
-            AES-256-GCM
-          </span>
-        </div>
-
-        <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            將 NAS 遠端網址、NAS 同步密碼、發票存摺金鑰與 FinMind Token 用自訂密碼上鎖打包（獨立於日常財務備份）。換新手機時先匯入此設定包解鎖，再點「從 NAS 預覽並還原」即可一次取回所有帳目。
-          </p>
-
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-[var(--text-muted)]">目前可打包項目：</span>
-            {currentVaultLabels.length > 0 ? (
-              currentVaultLabels.map((label) => (
-                <span
-                  key={label}
-                  className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
-                >
-                  {label}
-                </span>
-              ))
-            ) : (
-              <span className="text-[var(--text-muted)]">尚未填寫任何連線或金鑰</span>
             )}
           </div>
 
-          {!vaultCryptoAvailable && (
-            <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
-              瀏覽器僅於 HTTPS 網頁（如 GitHub Pages、Tailscale HTTPS）或 localhost 支援加密設定包。
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Button
-              variant="secondary"
-              onClick={handleOpenVaultExport}
-              disabled={!vaultCryptoAvailable || currentVaultLabels.length === 0}
-              className="w-full"
+          {/* 2. 發票存摺 */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAdvanced('invos')}
+              aria-expanded={expandedAdvanced.invos}
+              className="w-full min-h-[52px] flex items-center justify-between gap-3 py-3 text-left hover:bg-[var(--bg-surface-hover)] transition-colors"
             >
-              <Lock size={15} />
-              <span>上鎖匯出設定包</span>
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={handleOpenVaultImport}
-              disabled={!vaultCryptoAvailable}
-              className="w-full"
-            >
-              <Upload size={15} />
-              <span>匯入並解鎖設定包</span>
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {/* Google Drive Sync */}
-      <Card>
-          <div className="flex justify-between items-start mb-4">
-              <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)]">
-                <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
-                  <Cloud size={15}/>
+              <span className="text-sm font-medium text-[var(--text-primary)]">發票存摺</span>
+              <div className="flex items-center gap-2 shrink-0 text-xs">
+                <span className={invosLocalAvailable && invosToken.trim() ? 'text-[var(--loss)] font-medium' : 'text-[var(--text-muted)]'}>
+                  {invosLocalAvailable ? (invosToken.trim() ? '已就緒' : '未填金鑰') : '未連接'}
                 </span>
-                Google Drive 備份與還原
-              </h3>
-              {isDriveConnected && (
-                  <span className="bg-[var(--loss-soft)] text-[var(--loss)] text-[10px] px-2 py-1 rounded-full border border-[var(--loss-border)] flex items-center gap-1">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[var(--loss)] animate-pulse"></div> 已連線
-                  </span>
-              )}
-          </div>
-          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-4">
-              <div className="text-sm text-[var(--text-secondary)]">
-                  <p className="mb-4">手動備份至私人 Google Drive，再於其他裝置還原。這不是即時同步：還原會取代本機帳目，不會合併兩台裝置的資料。</p>
-
-                  <div className="space-y-2">
-                      <label className="block text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">OAuth Client ID</label>
-                      <div className="flex gap-2">
-                          <Input theme="warm" type="text" value={googleClientId} onChange={(e) => setGoogleClientId(e.target.value)} placeholder="輸入 Google Cloud Client ID" className="text-xs" />
-                          <Button theme="warm" onClick={handleSaveClientId} variant="secondary" className="shrink-0 h-10 px-3">儲存</Button>
-                      </div>
-                      <p className="text-[10px] text-[var(--text-muted)]">* 請在 Google Cloud Console 設定授權來源 (Javascript Origins)。</p>
-                  </div>
+                <ChevronDown size={15} className={`text-[var(--text-muted)] transition-transform ${expandedAdvanced.invos ? 'rotate-180' : ''}`} />
               </div>
-
-              <div className="flex flex-col md:flex-row gap-3 pt-2">
+            </button>
+            {expandedAdvanced.invos && (
+              <div className="pb-4 space-y-3 animate-fade-in">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-xs text-[var(--text-secondary)]">唯讀金鑰</label>
+                    <InfoHint label="發票存摺設定步驟">
+                      至「發票存摺 App → 個人設定 → 隱私與通知 → 我的金鑰」建立 inv_ 唯讀金鑰。遠端使用時需先設定下方 NAS 同步代理（MCP 連線）；金鑰僅存本機，不寫入備份檔。
+                    </InfoHint>
+                  </div>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {nasStatus.invosProxy
+                      ? (nasStatus.remoteMode ? '遠端 NAS 代理就緒' : 'NAS 代理就緒')
+                      : invosLocalAvailable
+                        ? '本機代理就緒'
+                        : '需設定 NAS 或本機代理'}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <Input theme="warm" type="password" value={invosToken} onChange={(e) => setInvosToken(e.target.value)} placeholder="輸入 inv_ 開頭的唯讀金鑰" className="text-sm" />
+                  <Button theme="warm" onClick={handleSaveInvosToken} variant="secondary" className="shrink-0">儲存</Button>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <Button
                     theme="warm"
-                    variant={isDriveConnected ? 'secondary' : 'primary'}
+                    variant="secondary"
+                    onClick={handleTestInvosConnection}
+                    disabled={!invosLocalAvailable || !invosToken.trim() || isTestingInvos}
+                    loading={isTestingInvos}
+                    className="h-9 text-xs"
+                  >
+                    測試連線
+                  </Button>
+                  {invosInspectResult && (
+                    <Button theme="warm" variant="secondary" onClick={handleCopyInvosSchema} className="h-9 text-xs">
+                      <Copy size={13} /> 複製規格
+                    </Button>
+                  )}
+                </div>
+                {invosInspectResult && (
+                  <pre className="text-[11px] font-mono text-[var(--text-primary)] bg-[var(--bg-elevated)] p-2.5 rounded-xl border border-[var(--border-subtle)] overflow-x-auto max-h-48">
+                    {JSON.stringify(invosInspectResult, null, 2)}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 3. NAS 同步 */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAdvanced('nas')}
+              aria-expanded={expandedAdvanced.nas}
+              className="w-full min-h-[52px] flex items-center justify-between gap-3 py-3 text-left hover:bg-[var(--bg-surface-hover)] transition-colors"
+            >
+              <span className="text-sm font-medium text-[var(--text-primary)]">NAS 同步</span>
+              <div className="flex items-center gap-2 shrink-0 text-xs">
+                <span className={nasStatus.available ? 'text-[var(--loss)] font-medium' : 'text-[var(--text-muted)]'}>
+                  {nasStatus.available ? (nasStatus.remoteMode ? '遠端已連線' : '已連線') : '未連接'}
+                </span>
+                <ChevronDown size={15} className={`text-[var(--text-muted)] transition-transform ${expandedAdvanced.nas ? 'rotate-180' : ''}`} />
+              </div>
+            </button>
+            {expandedAdvanced.nas && (
+              <div className="pb-4 space-y-3 animate-fade-in">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-[var(--text-secondary)]">連線設定</span>
+                  <InfoHint label="NAS 同步說明">
+                    連接家中 NAS 容器服務，可自動保留 30 份歷史備份快照並啟用遠端發票同步。外部連線建議搭配 HTTPS 反向代理（如 Tailscale 或 Cloudflare）。備份檔不含任何金鑰與同步密碼。
+                  </InfoHint>
+                </div>
+
+                {(!nasStatus.available || nasStatus.remoteMode) && (
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="block text-xs text-[var(--text-muted)] mb-1">伺服器網址</label>
+                      <Input
+                        type="url"
+                        value={nasUrl}
+                        onChange={e => setNasUrl(e.target.value)}
+                        placeholder="https://nas.example.com"
+                        className="text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[var(--text-muted)] mb-1">同步密碼</label>
+                      <Input
+                        type="password"
+                        value={nasPin}
+                        onChange={e => setNasPin(e.target.value)}
+                        placeholder="輸入 FINTRACK_SYNC_PIN"
+                        className="text-xs"
+                      />
+                    </div>
+
+                    {nasUrlValidation.ok && nasUrlValidation.mixedContentWarning && (
+                      <div className="text-xs text-[var(--warn)] bg-[var(--warn-soft)] border border-[var(--warn-border)] rounded-lg p-2.5">
+                        {nasUrlValidation.mixedContentWarning}
+                      </div>
+                    )}
+                    {nasStatus.pinMissingForRemote && (
+                      <div className="text-xs text-[var(--warn)] bg-[var(--warn-soft)] border border-[var(--warn-border)] rounded-lg p-2.5">
+                        NAS 端尚未設定 FINTRACK_SYNC_PIN，請補上後重啟容器。
+                      </div>
+                    )}
+                    {!nasStatus.available && nasStatus.error && (
+                      <div className="text-xs text-[var(--gain)] bg-[var(--gain-soft)] border border-[var(--gain-border)] rounded-lg p-2.5">
+                        {nasStatus.error}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={handleSaveAndTestNas}
+                        loading={isNasLoading}
+                        disabled={isNasLoading || (!nasUrl.trim() && !nasStatus.available)}
+                        className="text-xs"
+                      >
+                        儲存並測試
+                      </Button>
+                      {nasUrl.trim() && (
+                        <Button variant="secondary" onClick={handleClearRemoteNas} disabled={isNasLoading} className="text-xs">
+                          清除網址
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {nasStatus.available && !nasStatus.pinMissingForRemote && (
+                  <div className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
+                    <p className="text-xs tabular-nums text-[var(--text-muted)]">
+                      最新備份：
+                      {nasStatus.latestBackup
+                        ? `${new Date(nasStatus.latestBackup.updatedAt).toLocaleString('zh-TW')}（共 ${nasStatus.latestBackup.historyCount} 份）`
+                        : '尚無備份'}
+                    </p>
+
+                    {!nasStatus.remoteMode && nasStatus.authRequired && (
+                      <div className="flex gap-2">
+                        <Input
+                          type="password"
+                          value={nasPin}
+                          onChange={e => setNasPin(e.target.value)}
+                          placeholder="輸入同步密碼"
+                          className="text-xs"
+                        />
+                        <Button
+                          variant="secondary"
+                          onClick={() => handleRefreshNasBackups()}
+                          disabled={isNasLoading || !nasPin.trim()}
+                          className="shrink-0 text-xs"
+                        >
+                          讀取清單
+                        </Button>
+                      </div>
+                    )}
+
+                    {nasBackups.length > 0 && (
+                      <Select
+                        aria-label="選擇 NAS 備份版本"
+                        value={selectedNasBackup}
+                        onChange={e => setSelectedNasBackup(e.target.value)}
+                        className="text-xs"
+                      >
+                        <option value="">最新備份（latest.json）</option>
+                        {nasBackups.map(item => (
+                          <option key={item.filename} value={item.filename}>
+                            {new Date(item.updatedAt).toLocaleString('zh-TW')} · {(item.sizeBytes / 1024).toFixed(1)} KB
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <Button
+                        variant="secondary"
+                        onClick={handleBackupToNas}
+                        disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
+                        loading={isNasLoading}
+                        className="w-full text-xs"
+                      >
+                        <Upload size={14} />
+                        <span>立即備份到 NAS</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={handleRestoreFromNas}
+                        disabled={isNasLoading || (nasStatus.authRequired && !nasPin.trim())}
+                        className="w-full text-xs"
+                      >
+                        <Download size={14} />
+                        <span>從 NAS 預覽還原</span>
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 4. 加密設定包 */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAdvanced('vault')}
+              aria-expanded={expandedAdvanced.vault}
+              className="w-full min-h-[52px] flex items-center justify-between gap-3 py-3 text-left hover:bg-[var(--bg-surface-hover)] transition-colors"
+            >
+              <span className="text-sm font-medium text-[var(--text-primary)]">加密設定包</span>
+              <div className="flex items-center gap-2 shrink-0 text-xs">
+                <span className="text-[var(--text-muted)]">
+                  {currentVaultLabels.length > 0 ? `可打包 ${currentVaultLabels.length} 項` : '尚無金鑰'}
+                </span>
+                <ChevronDown size={15} className={`text-[var(--text-muted)] transition-transform ${expandedAdvanced.vault ? 'rotate-180' : ''}`} />
+              </div>
+            </button>
+            {expandedAdvanced.vault && (
+              <div className="pb-4 space-y-3 animate-fade-in">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-[var(--warn)] font-medium">
+                    主密碼遺失無法解鎖，請務必妥善保存。
+                  </span>
+                  <InfoHint label="加密設定包說明">
+                    使用 AES-256-GCM 獨立上鎖打包 NAS 網址、同步密碼與各服務金鑰，方便換機時一次還原連線設定。
+                  </InfoHint>
+                </div>
+
+                {!vaultCryptoAvailable && (
+                  <div className="text-xs text-[var(--warn)] bg-[var(--warn-soft)] border border-[var(--warn-border)] rounded-lg p-2.5">
+                    僅於 HTTPS 網頁或 localhost 支援加密設定包。
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Button
+                    variant="secondary"
+                    onClick={handleOpenVaultExport}
+                    disabled={!vaultCryptoAvailable || currentVaultLabels.length === 0}
+                    className="w-full text-xs"
+                  >
+                    <Lock size={14} />
+                    <span>上鎖匯出設定包</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={handleOpenVaultImport}
+                    disabled={!vaultCryptoAvailable}
+                    className="w-full text-xs"
+                  >
+                    <Upload size={14} />
+                    <span>匯入並解鎖設定包</span>
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 5. Google Drive */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleAdvanced('gdrive')}
+              aria-expanded={expandedAdvanced.gdrive}
+              className="w-full min-h-[52px] flex items-center justify-between gap-3 py-3 text-left hover:bg-[var(--bg-surface-hover)] transition-colors"
+            >
+              <span className="text-sm font-medium text-[var(--text-primary)]">Google Drive</span>
+              <div className="flex items-center gap-2 shrink-0 text-xs">
+                <span className={isDriveConnected ? 'text-[var(--loss)] font-medium' : 'text-[var(--text-muted)]'}>
+                  {isDriveConnected ? '已連線' : '未連接'}
+                </span>
+                <ChevronDown size={15} className={`text-[var(--text-muted)] transition-transform ${expandedAdvanced.gdrive ? 'rotate-180' : ''}`} />
+              </div>
+            </button>
+            {expandedAdvanced.gdrive && (
+              <div className="pb-4 space-y-3 animate-fade-in">
+                <div className="flex items-center gap-1.5">
+                  <label className="text-xs text-[var(--text-secondary)]">Client ID</label>
+                  <InfoHint label="Google Drive 設定說明">
+                    手動備份至個人 Google Drive（非即時同步）。需在 Google Cloud Console 建立 OAuth Client ID 並設定授權來源網址。
+                  </InfoHint>
+                </div>
+                <div className="flex gap-2">
+                  <Input theme="warm" type="text" value={googleClientId} onChange={(e) => setGoogleClientId(e.target.value)} placeholder="輸入 Google Client ID" className="text-xs" />
+                  <Button theme="warm" onClick={handleSaveClientId} variant="secondary" className="shrink-0">儲存</Button>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <Button
+                    theme="warm"
+                    variant="secondary"
                     onClick={handleConnectDrive}
                     disabled={isDriveLoading || (isDriveConnected && checkConnection())}
-                    className={`flex-1 ${isDriveConnected ? 'border-[var(--loss-border)] text-[var(--loss)] cursor-default' : ''}`}
+                    className={`flex-1 text-xs ${isDriveConnected ? 'border-[var(--loss-border)] text-[var(--loss)] cursor-default' : ''}`}
                   >
-                      {isDriveLoading ? <RefreshCw className="animate-spin" size={18}/> : isDriveConnected ? <CheckCircle2 size={18}/> : <LogIn size={18}/>}
-                      {isDriveConnected ? '雲端服務已就緒' : '連接 Google 帳號'}
+                    {isDriveLoading ? <RefreshCw className="animate-spin" size={15}/> : isDriveConnected ? <CheckCircle2 size={15}/> : <LogIn size={15}/>}
+                    <span>{isDriveConnected ? '已連線 Google' : '連接 Google 帳號'}</span>
                   </Button>
-                  {isDriveConnected && (<><Button theme="warm" onClick={handleBackupToDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Upload size={18} className="mr-2"/> 雲端備份</Button><Button theme="warm" onClick={handleRestoreFromDrive} disabled={isDriveLoading} variant="secondary" className="flex-1"><Cloud size={18} className="mr-2"/> 雲端還原</Button></>)}
+                  {isDriveConnected && (
+                    <>
+                      <Button theme="warm" onClick={handleBackupToDrive} disabled={isDriveLoading} variant="secondary" className="flex-1 text-xs">
+                        <Upload size={15} />
+                        <span>雲端備份</span>
+                      </Button>
+                      <Button theme="warm" onClick={handleRestoreFromDrive} disabled={isDriveLoading} variant="secondary" className="flex-1 text-xs">
+                        <Cloud size={15} />
+                        <span>雲端還原</span>
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
+            )}
           </div>
-      </Card>
-      </div>
-      )}
-
-      {/* 本地資料管理（永遠優先顯示） */}
-      <Card>
-        <h3 className="text-base font-semibold mb-4 flex items-center gap-2.5 text-[var(--text-primary)]">
-          <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center justify-center">
-            <History size={15}/>
-          </span>
-          本地資料管理
-        </h3>
-        <div className="mb-4"><BackupStatusPanel /></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Button theme="warm" onClick={handleExportBackup} variant="secondary" className="w-full text-xs"><Download size={16} className="mr-2"/> 匯出 JSON 備份</Button>
-            <div className="relative">
-                <input type="file" onChange={handleImportFileSelect} accept=".json" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                <Button theme="warm" variant="secondary" className="w-full text-xs" as="div"><Upload size={16} className="mr-2"/> 匯入備份還原</Button>
-            </div>
         </div>
-        <p className="mt-3 text-xs text-[var(--text-secondary)]">備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定，換裝置後需重新設定。</p>
-        <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]"><Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-xs font-bold"><Trash2 size={16} className="mr-2"/> 重置並清除所有本地資料</Button></div>
-      </Card>
+      </section>
 
-      {/* Investment Settings */}
-      <Card>
-          <h3 className="text-base font-semibold flex items-center gap-2.5 text-[var(--text-primary)] mb-4">
-            <span className="w-8 h-8 rounded-xl bg-[var(--gain-soft)] text-[var(--gain)] border border-[var(--gain-border)] flex items-center justify-center">
-              <Sparkles size={15}/>
-            </span>
-            投資設定
-          </h3>
-          <div className="bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-6">
-              <div>
-                  <label className="text-sm text-[var(--text-primary)] mb-2 block">股票手續費折扣</label>
-                  <div className="flex gap-2">
-                      <div className="relative flex-1">
-                           <Input theme="warm" type="number" step="0.01" value={feeDiscount} onChange={(e) => setFeeDiscount(Number(e.target.value))} placeholder="例如: 0.28" className="pl-9 text-sm" />
-                           <Percent size={16} className="absolute left-3 top-3 text-[var(--text-secondary)]"/>
-                      </div>
-                      <Button theme="warm" onClick={handleSaveFeeDiscount} variant="secondary" className="shrink-0">儲存</Button>
-                  </div>
-                  <p className="text-xs text-[var(--text-secondary)] mt-2">請輸入您的券商折扣，例如 2.8 折請輸入 0.28。此設定將影響損益計算的準確性。</p>
-              </div>
-          </div>
-      </Card>
-
-
-
+      {/* 三、危險區（獨立紅區，與匯出／匯入分開） */}
+      <section className="rounded-2xl border border-[var(--gain-border)] bg-[var(--gain-soft)]/40 p-4 space-y-2.5">
+        <h3 className="text-xs font-semibold text-[var(--gain)]">危險操作</h3>
+        <p className="text-xs text-[var(--text-secondary)]">
+          清除本機所有資產、交易、固定收支、預算與連線設定，無法復原。
+        </p>
+        <Button theme="warm" onClick={handleReset} variant="danger" className="w-full text-xs font-bold">
+          <Trash2 size={15} />
+          <span>重置並清除所有本地資料</span>
+        </Button>
+      </section>
 
       <div className="text-center text-[10px] text-[var(--text-muted)] pb-4">
-          <p>FinTrack AI v{APP_VERSION}</p>
+        <p>FinTrack AI v{APP_VERSION}</p>
       </div>
 
       <Modal

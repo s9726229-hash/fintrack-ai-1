@@ -36,7 +36,7 @@ describe('Dashboard streamlined layout', () => {
     window.location.hash = '';
   });
 
-  it('removes verbose summary, debt planning center, and inline orange banner while keeping all 5 chart tabs', () => {
+  it('removes verbose summary, debt planning center, and inline orange banner with 3 flat chart tabs', () => {
     const onChangeView = vi.fn();
     const onAddTransaction = vi.fn();
     const assets: Asset[] = [
@@ -113,12 +113,13 @@ describe('Dashboard streamlined layout', () => {
     expect(window.location.hash).toBe('#debt');
     expect(onChangeView).toHaveBeenCalledWith('ASSETS');
 
-    // Item 5: Expanding 深入圖表分析 preserves all 5 chart tabs
-    fireEvent.click(screen.getByRole('button', { name: /總資產與負債趨勢/ }));
+    // Item 5: Expanding 深入圖表分析 shows 3 streamlined chart tabs and updates chart title on switch
+    fireEvent.click(screen.getByRole('button', { name: '總資產與負債趨勢' }));
     expect(screen.getByRole('button', { name: '資產趨勢' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '資產演進' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '本月金流' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '月度收支' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '年度收支' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '年度收支' }));
+    expect(screen.getByRole('button', { name: '歷史年度淨收益' })).toBeInTheDocument();
   });
 });

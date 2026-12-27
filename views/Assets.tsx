@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Asset, AssetType, Currency, RecurringItem } from '../types';
 import { calculateLoanBalance } from '../services/finance'; // Centralized function
 import { Plus } from 'lucide-react';
-import { Button, Tabs } from '../components/ui';
+import { Button, InfoHint, Tabs } from '../components/ui';
 
 // New Components
 import { AssetList } from '../components/assets/AssetList';
@@ -190,16 +190,16 @@ export const Assets: React.FC<AssetsProps> = ({
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+      <div className="flex justify-between items-center gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate">
             資產管理
           </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            帳戶餘額採手動快照制，不隨日常記帳自動扣款
-          </p>
+          <InfoHint label="資產快照說明">
+            帳戶餘額採手動快照制，不隨日常記帳自動扣款。建議定期更新各帳戶餘額以維持淨值準確。
+          </InfoHint>
         </div>
-        <Button onClick={handleAdd} className="px-3.5 md:px-4">
+        <Button onClick={handleAdd} className="px-3.5 md:px-4 shrink-0">
           <Plus size={16} />
           <span className="hidden md:inline">新增資產</span>
         </Button>

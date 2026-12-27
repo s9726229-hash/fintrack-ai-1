@@ -63,7 +63,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ currentView, o
     <>
       {moreOpen && (
         <div
-          className="md:hidden fixed inset-0 z-[55] bg-black/60 backdrop-blur-sm flex items-end"
+          className="md:hidden fixed inset-0 z-[58] bg-black/60 backdrop-blur-sm flex items-end"
           onClick={() => setMoreOpen(false)}
         >
           <div

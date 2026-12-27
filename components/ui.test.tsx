@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Amount, Badge, EmptyState, ListRow } from './ui';
+import { Amount, Badge, Card, EmptyState, InfoHint, ListRow, SectionHeader } from './ui';
 
 describe('shared UI primitives', () => {
   it('renders Amount with tabular-nums and Taiwan market colors', () => {
@@ -35,5 +35,27 @@ describe('shared UI primitives', () => {
     const row = screen.getByRole('button', { name: /台積電/ });
     fireEvent.click(row);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses mobile p-4 and desktop md:p-6 padding on Card and toggles InfoHint / SectionHeader info', () => {
+    const { container } = render(
+      <div>
+        <Card>卡片內容</Card>
+        <InfoHint label="公式說明">每月本息攤還公式</InfoHint>
+        <SectionHeader title="資產總覽" info="快照制說明文字" infoLabel="資產說明" />
+      </div>
+    );
+
+    const card = container.querySelector('.rounded-2xl');
+    expect(card?.className).toContain('p-4');
+    expect(card?.className).toContain('md:p-6');
+
+    expect(screen.queryByText('每月本息攤還公式')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '公式說明' }));
+    expect(screen.getByText('每月本息攤還公式')).toBeInTheDocument();
+
+    expect(screen.queryByText('快照制說明文字')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '資產說明' }));
+    expect(screen.getByText('快照制說明文字')).toBeInTheDocument();
   });
 });

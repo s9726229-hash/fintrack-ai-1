@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Transaction, BudgetConfig, RecurringItem } from '../types';
 import { BUDGET_CATEGORIES, BUDGET_EXCLUDED_CATEGORIES } from '../constants';
-import { Card, Button, Input, Modal, Select } from '../components/ui';
+import { Button, InfoHint, Input, Modal, Select } from '../components/ui';
 import { AlertTriangle, Plus, TrendingUp, Wallet, Calendar, Pencil, ChevronDown, Sparkles } from 'lucide-react';
 import { formatMoney } from '../services/format';
 import {
@@ -256,7 +256,7 @@ export const Budget: React.FC<BudgetProps> = ({
       ? 'bg-[var(--warn)]'
       : 'bg-[var(--loss)]';
 
-  const renderBudgetCard = (item: (typeof configuredBudgets)[number]) => {
+  const renderBudgetRow = (item: (typeof configuredBudgets)[number]) => {
     const isOver = item.percent > 100;
     const isWarn = item.percent >= 80 && !isOver;
     const barColor = isOver
@@ -264,26 +264,22 @@ export const Budget: React.FC<BudgetProps> = ({
       : isWarn
       ? 'bg-[var(--warn)]'
       : 'bg-[var(--loss)]';
-    const badgeStyle = isOver
-      ? 'bg-[var(--gain-soft)] text-[var(--gain)] border-[var(--gain-border)]'
+    const pctColor = isOver
+      ? 'text-[var(--gain)] font-semibold'
       : isWarn
-      ? 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-border)]'
-      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
+      ? 'text-[var(--warn)] font-semibold'
+      : 'text-[var(--text-secondary)]';
 
     return (
       <button
         key={item.category}
         type="button"
         onClick={() => openEditModal(item.category, item.limit)}
-        className={`text-left bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] p-4 rounded-2xl border transition-all shadow-[var(--shadow-card)] group ${
-          isOver
-            ? 'border-[var(--gain-border)]'
-            : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-        }`}
+        className="w-full text-left py-3 hover:bg-[var(--bg-surface-hover)] transition-colors space-y-2 group"
       >
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <h4 className="font-semibold text-[var(--text-primary)] text-base truncate">
+            <h4 className="font-semibold text-[var(--text-primary)] text-sm truncate">
               {item.category}
             </h4>
             {item.isCustom && (
@@ -292,31 +288,24 @@ export const Budget: React.FC<BudgetProps> = ({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              className={`text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full border ${badgeStyle}`}
-            >
-              {item.percent.toFixed(0)}%
+          <div className="flex items-center gap-2 shrink-0 tabular-nums text-xs">
+            <span className="text-[var(--text-primary)] font-medium">
+              {formatMoney(item.spent)}
+              <span className="text-[var(--text-muted)] font-normal"> / {formatMoney(item.limit)}</span>
             </span>
-            <Pencil
-              size={13}
-              className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity"
-            />
+            <span className={pctColor}>{item.percent.toFixed(0)}%</span>
           </div>
         </div>
 
-        <div className="h-1.5 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden mb-3">
+        <div className="h-1.5 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-500 ${barColor}`}
             style={{ width: `${Math.min(item.percent, 100)}%` }}
           />
         </div>
 
-        <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-          <span className="text-[var(--text-secondary)]">
-            {formatMoney(item.spent)}{' '}
-            <span className="text-[var(--text-muted)]">/ {formatMoney(item.limit)}</span>
-          </span>
+        <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+          <span className="text-[var(--text-muted)]">點擊調整上限</span>
           {item.remaining >= 0 ? (
             <span className="text-[var(--text-muted)]">剩 {formatMoney(item.remaining)}</span>
           ) : (
@@ -333,13 +322,13 @@ export const Budget: React.FC<BudgetProps> = ({
     <div className="space-y-5 animate-fade-in">
       {/* Header */}
       <div className="flex justify-between items-center gap-3 flex-wrap">
-        <div>
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate">
             預算與分析
           </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            與收支記帳共用 9 大消費分類 • 追蹤剩餘額度與大額消費
-          </p>
+          <InfoHint label="預算分類說明">
+            與收支記帳共用 9 大消費分類，追蹤本月剩餘額度與近 30 天大額消費。
+          </InfoHint>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {legacyCategories.length > 0 && (
@@ -357,15 +346,14 @@ export const Budget: React.FC<BudgetProps> = ({
         </div>
       </div>
 
-      {/* SECTION 1: Overall Budget Health */}
-      <Card className="p-5 md:p-6">
+      {/* SECTION 1: Overall Budget Health (flat) */}
+      <section className="border-y border-[var(--border-subtle)] py-4 space-y-3">
         {totalBudgetLimit > 0 ? (
           <>
-            <div className="flex flex-wrap justify-between items-end gap-3 mb-3">
+            <div className="flex flex-wrap justify-between items-end gap-3">
               <div>
-                <div className="text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5 mb-1">
-                  <Wallet size={14} className="text-[var(--accent-text)]" />
-                  <span>{currentMonthNumber} 月總預算執行率（已追蹤 {configuredBudgets.length} 類）</span>
+                <div className="text-xs font-medium text-[var(--text-secondary)] mb-1">
+                  {currentMonthNumber} 月總預算（已追蹤 {configuredBudgets.length} 類）
                 </div>
                 <div className="text-2xl md:text-3xl font-bold tracking-[-0.03em] text-[var(--text-primary)] tabular-nums">
                   {formatMoney(trackedSpend)}{' '}
@@ -374,33 +362,28 @@ export const Budget: React.FC<BudgetProps> = ({
                   </span>
                 </div>
               </div>
-              <div className="text-right">
-                <span
-                  className={`inline-flex items-center px-2.5 py-1 rounded-full text-sm font-bold tabular-nums ${
-                    totalPercent > 100
-                      ? 'bg-[var(--gain-soft)] text-[var(--gain)]'
-                      : totalPercent >= 80
-                      ? 'bg-[var(--warn-soft)] text-[var(--warn)]'
-                      : 'bg-[var(--loss-soft)] text-[var(--loss)]'
-                  }`}
-                >
-                  {totalPercent.toFixed(1)}%
-                </span>
-              </div>
+              <span
+                className={`text-sm font-bold tabular-nums ${
+                  totalPercent > 100
+                    ? 'text-[var(--gain)]'
+                    : totalPercent >= 80
+                    ? 'text-[var(--warn)]'
+                    : 'text-[var(--loss)]'
+                }`}
+              >
+                {totalPercent.toFixed(1)}%
+              </span>
             </div>
 
-            <div className="h-2 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+            <div className="h-1.5 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
               <div
                 className={`h-full ${totalBarColor} rounded-full transition-all duration-500`}
                 style={{ width: `${Math.min(totalPercent, 100)}%` }}
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 mt-3.5 pt-3 border-t border-[var(--border-subtle)] text-xs">
-              <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                <Calendar size={13} className="text-[var(--text-muted)]" />
-                <span>本月剩餘 {daysRemaining} 天</span>
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[var(--text-secondary)]">本月剩餘 {daysRemaining} 天</span>
               {totalRemaining >= 0 ? (
                 <span className="text-[var(--text-secondary)] tabular-nums">
                   剩餘{' '}
@@ -420,11 +403,11 @@ export const Budget: React.FC<BudgetProps> = ({
             </div>
           </>
         ) : (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 py-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">尚未設定分類預算</h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1">
-                挑選你想控管的變動消費（例如餐飲、購物、娛樂），即可追蹤每月進度與日均可用額度。
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">尚未設定分類預算</h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                挑選變動消費分類即可追蹤進度與日均額度。
               </p>
             </div>
             {availableNewCategories.length > 0 && (
@@ -435,50 +418,45 @@ export const Budget: React.FC<BudgetProps> = ({
             )}
           </div>
         )}
-      </Card>
+      </section>
 
       {/* Lightweight "其他" category alert */}
       {isOtherRatioHigh && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-[var(--warn-soft)] border border-[var(--warn-border)] text-xs text-[var(--warn)]">
-          <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle size={15} className="shrink-0" />
-            <span>
-              本月「其他」支出 {formatMoney(otherSpend)}（佔 {(otherRatio * 100).toFixed(0)}%），建議細分歸類讓預算更準確。
-            </span>
-          </div>
+        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--warn-soft)] border border-[var(--warn-border)] text-xs text-[var(--warn)]">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>
+            本月「其他」支出 {formatMoney(otherSpend)}（佔 {(otherRatio * 100).toFixed(0)}%），建議細分歸類。
+          </span>
         </div>
       )}
 
-      {/* SECTION 2: Active Tracked Budgets */}
+      {/* SECTION 2: Active Tracked Budgets (flat list) */}
       {primaryBudgets.length > 0 && (
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {activeBudgets.length > 0 ? '本月已動用預算（依使用率排序）' : '已追蹤預算'}
-            </h3>
-            <span className="text-xs text-[var(--text-muted)]">點擊卡片可調整或移除</span>
+        <section className="space-y-1">
+          <h3 className="text-xs font-semibold text-[var(--text-muted)] mb-1">
+            {activeBudgets.length > 0 ? '本月已動用預算（依使用率排序）' : '已追蹤預算'}
+          </h3>
+          <div className="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
+            {primaryBudgets.map(renderBudgetRow)}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-            {primaryBudgets.map(renderBudgetCard)}
-          </div>
-        </div>
+        </section>
       )}
 
-      {/* SECTION 2.5: Idle (0%) Budgets — Collapsed by default */}
+      {/* SECTION 2.5: Idle (0%) Budgets — Collapsed flat */}
       {collapsibleIdleBudgets.length > 0 && (
-        <Card className="p-0 overflow-hidden">
+        <section className="border-b border-[var(--border-subtle)] pb-2">
           <button
             type="button"
             onClick={() => setShowIdleBudgets(v => !v)}
             aria-expanded={showIdleBudgets}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 md:px-5 text-left hover:bg-[var(--bg-surface-hover)] transition-colors"
+            className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:opacity-80 transition-opacity"
           >
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-xs font-semibold text-[var(--text-secondary)]">
                 本月尚無支出（0%）的預算
               </span>
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] tabular-nums">
-                {collapsibleIdleBudgets.length} 項
+              <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                ({collapsibleIdleBudgets.length})
               </span>
             </div>
             <ChevronDown
@@ -489,21 +467,19 @@ export const Budget: React.FC<BudgetProps> = ({
             />
           </button>
           {showIdleBudgets && (
-            <div className="px-4 pb-4 md:px-5 md:pb-5 pt-3 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 animate-fade-in">
-              {collapsibleIdleBudgets.map(renderBudgetCard)}
+            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] animate-fade-in">
+              {collapsibleIdleBudgets.map(renderBudgetRow)}
             </div>
           )}
-        </Card>
+        </section>
       )}
 
-      {/* SECTION 3: Unbudgeted Categories WITH Spending This Month */}
+      {/* SECTION 3: Unbudgeted Categories WITH Spending This Month (flat) */}
       {unbudgetedSpentCategories.length > 0 && (
-        <Card className="p-4 md:p-5">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              本月未設預算支出
-            </h3>
-            <span className="text-[11px] text-[var(--text-muted)]">點擊可快速設上限</span>
+        <section className="border-b border-[var(--border-subtle)] pb-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold text-[var(--text-muted)]">本月未設預算支出</h3>
+            <span className="text-[11px] text-[var(--text-muted)]">點擊快速設上限</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {unbudgetedSpentCategories.map(item => (
@@ -524,26 +500,20 @@ export const Budget: React.FC<BudgetProps> = ({
               </button>
             ))}
           </div>
-        </Card>
+        </section>
       )}
 
-      {/* SECTION 4: Top 5 Large Single Expenses (Last 30 Days) */}
-      <Card className="p-5 md:p-6">
-        <div className="flex items-baseline justify-between gap-2 flex-wrap mb-4">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-            <TrendingUp size={15} className="text-[var(--accent-text)]" />
-            <span>近 30 天前 5 大單筆消費</span>
-          </h3>
-          <span className="text-xs text-[var(--text-muted)]">排除投資、還款與固定自動扣款</span>
+      {/* SECTION 4: Top 5 Large Single Expenses (Last 30 Days, flat) */}
+      <section className="space-y-2">
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">近 30 天前 5 大單筆消費</h3>
+          <InfoHint label="大額消費計算說明">排除投資、還款與固定自動扣款項目。</InfoHint>
         </div>
 
-        <div className="space-y-2">
-          {largeExpenses.length > 0 ? (
-            largeExpenses.map(t => (
-              <div
-                key={t.id}
-                className="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors"
-              >
+        {largeExpenses.length > 0 ? (
+          <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+            {largeExpenses.map(t => (
+              <div key={t.id} className="min-h-[52px] flex items-center justify-between gap-4 py-2.5">
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium text-[var(--text-primary)] truncate">
                     {t.item}
@@ -556,14 +526,14 @@ export const Budget: React.FC<BudgetProps> = ({
                   -{formatMoney(t.amount)}
                 </div>
               </div>
-            ))
-          ) : (
-            <div className="text-center py-8 text-[var(--text-muted)] text-xs border border-dashed border-[var(--border-subtle)] rounded-xl">
-              近 30 天無非固定大額消費紀錄
-            </div>
-          )}
-        </div>
-      </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="py-6 text-center text-[var(--text-muted)] text-xs">
+            近 30 天無非固定大額消費紀錄
+          </div>
+        )}
+      </section>
 
       {/* Add / Edit Budget Modal */}
       <Modal

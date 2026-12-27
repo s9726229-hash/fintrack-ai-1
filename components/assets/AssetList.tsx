@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Asset, AssetType, Currency } from '../../types';
 import { ASSET_TYPE_WARM_COLORS, ASSET_TYPE_LABELS } from '../../constants';
-import { Edit2, Trash2, AlertCircle, Wallet, TrendingUp, Landmark, Building2, Coins, CreditCard, MoreHorizontal } from 'lucide-react';
+import { Trash2, AlertCircle, Wallet, TrendingUp, Landmark, Building2, Coins, CreditCard, MoreHorizontal } from 'lucide-react';
 import { formatMoney } from '../../services/format';
 import { calculateStockPerformance } from '../../services/stock';
 import { resolveAssetValuation } from '../../services/finance';
@@ -69,33 +69,33 @@ export const AssetList: React.FC<AssetListProps> = ({
   const visibleSummaryCount = [showAssetsCard, showDebtCard, showNetCard].filter(Boolean).length;
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden max-h-[calc(100vh-230px)] min-h-[360px] flex flex-col">
+    <div className="space-y-2">
          {filteredAssets.length > 0 && visibleSummaryCount > 0 && (
              <div
-               className={`grid gap-2 p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] shrink-0 ${
+               className={`grid gap-3 py-3 border-b border-[var(--border-subtle)] ${
                  visibleSummaryCount === 1
                    ? 'grid-cols-1'
                    : visibleSummaryCount === 2
                    ? 'grid-cols-2'
-                   : 'grid-cols-2 sm:grid-cols-3'
+                   : 'grid-cols-3'
                }`}
              >
                  {showAssetsCard && (
-                     <div className="bg-[var(--bg-surface)] rounded-lg p-2.5 min-w-0">
-                         <div className="text-[var(--text-secondary)] text-[10px] font-bold uppercase truncate">資產小計</div>
-                         <div className="text-sm sm:text-[15px] font-bold text-[var(--text-primary)] tabular-nums whitespace-nowrap">{formatMoney(subtotalAssets)}</div>
+                     <div className="min-w-0">
+                         <div className="text-[var(--text-muted)] text-[11px] font-medium truncate">資產小計</div>
+                         <div className="text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums whitespace-nowrap mt-0.5">{formatMoney(subtotalAssets)}</div>
                      </div>
                  )}
                  {showDebtCard && (
-                     <div className="bg-[var(--bg-surface)] rounded-lg p-2.5 min-w-0">
-                         <div className="text-[var(--text-secondary)] text-[10px] font-bold uppercase truncate">負債小計</div>
-                         <div className="text-sm sm:text-[15px] font-bold text-[var(--gain)] tabular-nums whitespace-nowrap">{formatMoney(-subtotalDebt)}</div>
+                     <div className="min-w-0">
+                         <div className="text-[var(--text-muted)] text-[11px] font-medium truncate">負債小計</div>
+                         <div className="text-sm sm:text-base font-bold text-[var(--gain)] tabular-nums whitespace-nowrap mt-0.5">{formatMoney(-subtotalDebt)}</div>
                      </div>
                  )}
                  {showNetCard && (
-                     <div className="bg-[var(--bg-surface)] rounded-lg p-2.5 min-w-0 col-span-2 sm:col-span-1">
-                         <div className="text-[var(--text-secondary)] text-[10px] font-bold uppercase truncate">淨值小計</div>
-                         <div className={`text-sm sm:text-[15px] font-bold tabular-nums whitespace-nowrap ${subtotalNet < 0 ? 'text-[var(--gain)]' : 'text-[var(--text-primary)]'}`}>
+                     <div className="min-w-0">
+                         <div className="text-[var(--text-muted)] text-[11px] font-medium truncate">淨值小計</div>
+                         <div className={`text-sm sm:text-base font-bold tabular-nums whitespace-nowrap mt-0.5 ${subtotalNet < 0 ? 'text-[var(--gain)]' : 'text-[var(--text-primary)]'}`}>
                              {formatMoney(subtotalNet)}
                          </div>
                      </div>
@@ -103,59 +103,66 @@ export const AssetList: React.FC<AssetListProps> = ({
              </div>
          )}
 
-         <div className="overflow-y-auto flex-1">
-            {/* Desktop column header (mobile uses stacked 2-row cards so full names never truncate to 1 char) */}
-            <div className="hidden sm:flex sticky top-0 z-10 items-center gap-2 bg-[var(--bg-elevated)]/95 backdrop-blur-sm px-3 py-2 border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] uppercase tracking-wider font-medium">
-                <div className="flex-1 pl-10">資產名稱</div>
-                <div className="w-36 sm:w-40 flex-shrink-0 text-right pr-2">金額</div>
-                <div className="w-20 flex-shrink-0 text-center">操作</div>
-            </div>
-            <div className="divide-y divide-[var(--border-subtle)]">
-                {sortedAssets.map(asset => {
-                    const daysOld = calculateDaysSinceUpdate(asset.lastUpdated);
-                    const isStale = daysOld > 14;
-                    const warmColor = ASSET_TYPE_WARM_COLORS[asset.type] || ASSET_TYPE_WARM_COLORS.OTHER;
-                    const TypeIcon = ASSET_TYPE_ICONS[asset.type] || MoreHorizontal;
-                    const hasProgress = asset.type === AssetType.DEBT && !!asset.originalAmount && asset.originalAmount > 0;
-                    return (
-                        <div key={asset.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 p-3 hover:bg-[var(--bg-elevated)] transition-colors group">
-                            <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1 basis-[calc(100%-8rem)] sm:basis-auto">
-                                <div
-                                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border mt-0.5 sm:mt-0"
-                                  style={{ backgroundColor: warmColor.bg, color: warmColor.text, borderColor: warmColor.border || 'var(--border-subtle)' }}
-                                >
-                                    <TypeIcon size={16}/>
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="font-bold text-[var(--text-primary)] text-sm truncate">{asset.name}</span>
-                                        {isStale && asset.type !== AssetType.DEBT && <AlertCircle size={12} className="text-amber-500 shrink-0" />}
-                                    </div>
-                                    <div className="text-[11px] text-[var(--text-secondary)] truncate tabular-nums mt-0.5">
-                                        {ASSET_TYPE_LABELS[asset.type]} · {formatDate(asset.lastUpdated)}
-                                        {asset.currency !== Currency.TWD && ` · ${asset.currency} ${asset.originalAmount?.toLocaleString()}`}
-                                    </div>
-                                    {hasProgress && <DebtProgressBar asset={asset} className="mt-1" />}
-                                </div>
-                            </div>
-                            <div className="shrink-0 sm:w-36 md:w-40 text-right">
-                                <AssetAmountCell asset={asset} />
-                            </div>
-                            <div className="w-full sm:w-24 shrink-0 flex items-center justify-end sm:justify-center gap-1.5 pt-1 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
-                                <button type="button" onClick={() => onEdit(asset)} className="w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-all" title="編輯" aria-label={`編輯 ${asset.name}`}>
-                                    <Edit2 size={15}/>
-                                </button>
-                                <button type="button" onClick={() => setPendingDelete(asset)} className="w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-all" title="刪除" aria-label={`刪除 ${asset.name}`}>
-                                    <Trash2 size={15}/>
-                                </button>
-                            </div>
+         <div className="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
+            {sortedAssets.map(asset => {
+                const daysOld = calculateDaysSinceUpdate(asset.lastUpdated);
+                const isStale = daysOld > 14;
+                const warmColor = ASSET_TYPE_WARM_COLORS[asset.type] || ASSET_TYPE_WARM_COLORS.OTHER;
+                const TypeIcon = ASSET_TYPE_ICONS[asset.type] || MoreHorizontal;
+                const hasProgress = asset.type === AssetType.DEBT && !!asset.originalAmount && asset.originalAmount > 0;
+                return (
+                    <div
+                        key={asset.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => onEdit(asset)}
+                        onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onEdit(asset);
+                            }
+                        }}
+                        aria-label={`編輯 ${asset.name}`}
+                        className="min-h-[60px] flex items-center gap-2.5 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer group"
+                    >
+                        <div
+                          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+                          style={{ backgroundColor: warmColor.bg, color: warmColor.text, borderColor: warmColor.border || 'var(--border-subtle)' }}
+                        >
+                            <TypeIcon size={16}/>
                         </div>
-                    );
-                })}
-                {filteredAssets.length === 0 && (
-                    <div className="text-center py-10 text-[var(--text-secondary)] text-sm">尚無資產資料</div>
-                )}
-            </div>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-semibold text-[var(--text-primary)] text-sm truncate">{asset.name}</span>
+                                {isStale && asset.type !== AssetType.DEBT && <AlertCircle size={12} className="text-amber-500 shrink-0" />}
+                            </div>
+                            <div className="text-[11px] text-[var(--text-secondary)] truncate tabular-nums mt-0.5">
+                                {ASSET_TYPE_LABELS[asset.type]} · {formatDate(asset.lastUpdated)}
+                                {asset.currency !== Currency.TWD && ` · ${asset.currency} ${asset.originalAmount?.toLocaleString()}`}
+                            </div>
+                            {hasProgress && <DebtProgressBar asset={asset} className="mt-1" />}
+                        </div>
+                        <div className="shrink-0 text-right">
+                            <AssetAmountCell asset={asset} />
+                        </div>
+                        <button
+                            type="button"
+                            onClick={e => {
+                                e.stopPropagation();
+                                setPendingDelete(asset);
+                            }}
+                            className="w-11 h-11 -mr-1.5 rounded-xl shrink-0 flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--gain-soft)] hover:text-[var(--gain)] transition-colors"
+                            title="刪除"
+                            aria-label={`刪除 ${asset.name}`}
+                        >
+                            <Trash2 size={15}/>
+                        </button>
+                    </div>
+                );
+            })}
+            {filteredAssets.length === 0 && (
+                <div className="text-center py-10 text-[var(--text-secondary)] text-sm">尚無資產，點右上角新增</div>
+            )}
          </div>
          <Modal
            isOpen={pendingDelete !== null}
