@@ -154,7 +154,7 @@ describe('Settings safe backup and restore flows', () => {
   it('shows the release version and accurate backup privacy copy', () => {
     render(<Settings onDataChange={vi.fn()} />);
 
-    expect(screen.getByText('FinTrack AI v8.1.1')).toBeInTheDocument();
+    expect(screen.getByText('FinTrack AI v8.1.2')).toBeInTheDocument();
     expect(screen.getByText(/備份不包含 FinMind Token、發票存摺金鑰、NAS 同步密碼與本機設定/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('資料已加密');
   });

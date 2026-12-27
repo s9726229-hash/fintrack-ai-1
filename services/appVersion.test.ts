@@ -5,7 +5,7 @@ import { APP_VERSION } from './appVersion';
 describe('APP_VERSION', () => {
   it('matches package.json and the planned release', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-    expect(pkg.version).toBe('8.1.1');
+    expect(pkg.version).toBe('8.1.2');
     expect(APP_VERSION).toBe(pkg.version);
   });
 

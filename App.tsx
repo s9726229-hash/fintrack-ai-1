@@ -283,6 +283,10 @@ export default function App() {
               await writerGate.beginImport();
             }}
             onImportFinish={writerGate.finishImport}
+            hasAppUpdate={pwaUpdate.needRefresh}
+            isCheckingUpdate={pwaUpdate.isChecking}
+            onCheckAppUpdate={pwaUpdate.checkForUpdate}
+            onApplyAppUpdate={pwaUpdate.applyUpdate}
           />
         )}
         {(pwaUpdate.needRefresh || (deleteUndo.label && writersEnabled) || toast) && (

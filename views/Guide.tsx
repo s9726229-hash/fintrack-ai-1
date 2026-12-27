@@ -11,9 +11,18 @@ interface ReleaseEntry {
 
 const RELEASES: ReleaseEntry[] = [
   {
+    version: 'V8.1.2',
+    title: 'V8.1.2 PWA 快取更新強化與手動檢查更新',
+    badge: 'Latest',
+    summary: '解除舊版快取卡死問題，導航改為網路優先並於設定頁新增「檢查更新」按鈕。',
+    details: [
+      'Service Worker 排除 index.html 靜態鎖死快取，改採 NetworkFirst 導航策略，並啟用自動接管與舊快取清理。',
+      '開啟、回到前景與定時皆主動檢查更新；設定頁底部新增「檢查更新」按鈕可手動檢查並一鍵套用新版。',
+    ],
+  },
+  {
     version: 'V8.1.1',
     title: 'V8.1.1 全站平放清單統一、PWA 新版提示與細節打磨',
-    badge: 'Latest',
     summary: '全站統一無卡平放清單與金額右緣對齊、加入新版更新提示，並精簡負債數字與通知遮擋。',
     details: [
       '修正 PWA 快取清理並新增「發現新版本，可立即更新」提示，確保部署新版後可安全一鍵套用且不遺失本機資料。',

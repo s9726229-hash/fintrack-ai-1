@@ -56,11 +56,17 @@ import { recordBackup } from '../services/backup/status';
 import { BackupStatusPanel } from '../components/BackupStatusPanel';
 import { BackupIgnoredFields } from '../components/BackupIgnoredFields';
 
+import type { ManualUpdateCheckResult } from '../hooks/usePwaUpdate';
+
 interface SettingsProps {
   onDataChange: () => void;
   reloadPage?: () => void;
   onImportStart?: () => Promise<void>;
   onImportFinish?: () => void;
+  hasAppUpdate?: boolean;
+  isCheckingUpdate?: boolean;
+  onCheckAppUpdate?: () => Promise<ManualUpdateCheckResult>;
+  onApplyAppUpdate?: () => Promise<void>;
 }
 
 
@@ -71,7 +77,12 @@ export const Settings: React.FC<SettingsProps> = ({
   reloadPage = () => window.location.reload(),
   onImportStart = () => Promise.resolve(),
   onImportFinish = () => undefined,
+  hasAppUpdate = false,
+  isCheckingUpdate = false,
+  onCheckAppUpdate,
+  onApplyAppUpdate,
 }) => {
+  const [updateCheckMsg, setUpdateCheckMsg] = useState<string | null>(null);
   const [notification, setNotification] = useState<{type: 'success' | 'error', message: string} | null>(null);
   const [feeDiscount, setFeeDiscount] = useState(0.28);
 
@@ -1150,8 +1161,52 @@ export const Settings: React.FC<SettingsProps> = ({
         </Button>
       </section>
 
-      <div className="text-center text-[10px] text-[var(--text-muted)] pb-4">
-        <p>FinTrack AI v{APP_VERSION}</p>
+      <div className="border-t border-[var(--border-subtle)] pt-4 pb-4 flex flex-col items-center gap-2 text-center">
+        <p className="text-xs text-[var(--text-muted)]">FinTrack AI v{APP_VERSION}</p>
+        <div className="flex items-center gap-2 flex-wrap justify-center">
+          {hasAppUpdate && onApplyAppUpdate ? (
+            <Button
+              variant="primary"
+              onClick={() => void onApplyAppUpdate()}
+              className="h-9 px-3.5 text-xs"
+            >
+              <RefreshCw size={14} />
+              <span>立即套用新版本</span>
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              disabled={isCheckingUpdate}
+              loading={isCheckingUpdate}
+              onClick={async () => {
+                setUpdateCheckMsg(null);
+                if (!onCheckAppUpdate) {
+                  setUpdateCheckMsg('目前環境未啟用自動更新檢查，可直接重新整理頁面。');
+                  return;
+                }
+                const res = await onCheckAppUpdate();
+                if (res === 'update-available') {
+                  setUpdateCheckMsg('發現新版本！請點擊「立即套用新版本」。');
+                } else if (res === 'up-to-date') {
+                  setUpdateCheckMsg(`目前已是最新版本（v${APP_VERSION}）。`);
+                } else if (res === 'unsupported') {
+                  setUpdateCheckMsg('目前環境未啟用離線快取，重新整理即可載入最新版。');
+                } else {
+                  setUpdateCheckMsg('檢查更新失敗，請確認網路連線後再試。');
+                }
+              }}
+              className="h-9 px-3.5 text-xs"
+            >
+              {!isCheckingUpdate && <RefreshCw size={14} />}
+              <span>檢查更新</span>
+            </Button>
+          )}
+        </div>
+        {updateCheckMsg && (
+          <p role="status" className="text-xs text-[var(--text-secondary)]">
+            {updateCheckMsg}
+          </p>
+        )}
       </div>
 
       <Modal

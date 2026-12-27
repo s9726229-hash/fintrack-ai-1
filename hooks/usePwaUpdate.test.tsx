@@ -5,7 +5,7 @@ import { usePwaUpdate } from './usePwaUpdate';
 const mockUpdateSW = vi.fn().mockResolvedValue(undefined);
 let capturedCallbacks: {
   onNeedRefresh?: () => void;
-  onRegisteredSW?: (swUrl: string, reg?: { update: () => Promise<void> }) => void;
+  onRegisteredSW?: (swUrl: string, reg?: any) => void;
 } = {};
 
 vi.mock('virtual:pwa-register', () => ({
@@ -16,12 +16,22 @@ vi.mock('virtual:pwa-register', () => ({
 }));
 
 describe('usePwaUpdate', () => {
+  let controllerChangeListeners: Array<() => void> = [];
+
   beforeEach(() => {
     capturedCallbacks = {};
+    controllerChangeListeners = [];
     mockUpdateSW.mockClear();
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,
-      value: {},
+      value: {
+        controller: {},
+        addEventListener: vi.fn((event: string, cb: () => void) => {
+          if (event === 'controllerchange') controllerChangeListeners.push(cb);
+        }),
+        removeEventListener: vi.fn(),
+        getRegistration: vi.fn().mockResolvedValue(null),
+      },
     });
   });
 
@@ -29,27 +39,7 @@ describe('usePwaUpdate', () => {
     vi.restoreAllMocks();
   });
 
-  it('exposes needRefresh when SW detects a new version and triggers updateSW(true) on applyUpdate', async () => {
-    const { result } = renderHook(() => usePwaUpdate());
-    expect(result.current.needRefresh).toBe(false);
-
-    await waitFor(() => {
-      expect(typeof capturedCallbacks.onNeedRefresh).toBe('function');
-    });
-
-    act(() => {
-      capturedCallbacks.onNeedRefresh?.();
-    });
-    expect(result.current.needRefresh).toBe(true);
-
-    await act(async () => {
-      await result.current.applyUpdate();
-    });
-    expect(mockUpdateSW).toHaveBeenCalledWith(true);
-    expect(result.current.needRefresh).toBe(false);
-  });
-
-  it('triggers registration.update() when tab becomes visible', async () => {
+  it('calls registration.update() immediately on registration and on visibilitychange', async () => {
     const updateMock = vi.fn().mockResolvedValue(undefined);
     renderHook(() => usePwaUpdate());
 
@@ -58,8 +48,14 @@ describe('usePwaUpdate', () => {
     });
 
     act(() => {
-      capturedCallbacks.onRegisteredSW?.('/sw.js', { update: updateMock });
+      capturedCallbacks.onRegisteredSW?.('/sw.js', {
+        update: updateMock,
+        addEventListener: vi.fn(),
+      });
     });
+
+    // Immediate check on register
+    expect(updateMock).toHaveBeenCalledTimes(1);
 
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
@@ -69,6 +65,49 @@ describe('usePwaUpdate', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
 
-    expect(updateMock).toHaveBeenCalledTimes(1);
+    expect(updateMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('surfaces needRefresh on controllerchange when a previous controller existed', async () => {
+    const { result } = renderHook(() => usePwaUpdate());
+    expect(result.current.needRefresh).toBe(false);
+
+    act(() => {
+      controllerChangeListeners.forEach(fn => fn());
+    });
+
+    expect(result.current.needRefresh).toBe(true);
+  });
+
+  it('supports manual checkForUpdate returning up-to-date or update-available', async () => {
+    const updateMock = vi.fn().mockResolvedValue(undefined);
+    const reg: any = {
+      update: updateMock,
+      waiting: null,
+      installing: null,
+      addEventListener: vi.fn(),
+    };
+    const { result } = renderHook(() => usePwaUpdate());
+
+    await waitFor(() => {
+      expect(typeof capturedCallbacks.onRegisteredSW).toBe('function');
+    });
+
+    act(() => {
+      capturedCallbacks.onRegisteredSW?.('/sw.js', reg);
+    });
+
+    let status = '';
+    await act(async () => {
+      status = await result.current.checkForUpdate();
+    });
+    expect(status).toBe('up-to-date');
+
+    reg.waiting = { postMessage: vi.fn() };
+    await act(async () => {
+      status = await result.current.checkForUpdate();
+    });
+    expect(status).toBe('update-available');
+    expect(result.current.needRefresh).toBe(true);
   });
 });
